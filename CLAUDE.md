@@ -13,28 +13,46 @@ The access rules still apply: no git, no DB connections — sample T-SQL is teac
 ## What it is
 
 A static, single-page, interactive SQL Server learning guide for beginners / 15-year-olds
-(loan-company examples: Loan, Borrower, Broker tables). 33 topics, animated demos, sample
+(loan-company examples: Loan, Borrower, Broker tables). 45 topics plus a cheat sheet, a quiz on every topic, animated demos, sample
 T-SQL, a checklist, and green **"Why?"** lines that explain the reason behind every tip.
 No build step, no dependencies — open `index.html` in a browser.
 
 Also published as a private Claude Artifact: https://claude.ai/artifact/69BExZcdfMmarmUnoKWKp9
-(version 12). Republish to that same URL so the link keeps working: publish `index.html`
+(version 14). Republish to that same URL so the link keeps working: publish `index.html`
 with `files` mapping `style.css` and `script.js` (or inline them back into one page).
 
 ## Files
 
 | File | What |
 |---|---|
-| `index.html` | Head (title, Google Fonts, `style.css`) + all 33 `<section class="topic">` blocks, then `<script src="script.js">` at the end of `<body>`. |
+| `index.html` | Head (title, Google Fonts, `style.css`) + all `<section class="topic">` blocks, then `<script src="script.js">` at the end of `<body>`. |
 | `style.css` | All styles. Colour tokens on `:root`, dark mode redefined under `prefers-color-scheme` and `[data-theme]`. Lesson styles follow the base styles, each block prefixed. |
-| `script.js` | One IIFE. Helpers first (`$ $$ wait fmt esc hl seg fcard`, KW/FN highlighter sets), then each section's demo code in page order. Runs after the DOM because it loads at the end of `<body>`. |
+| `script.js` | One IIFE. Helpers first (`$ $$ wait fmt esc hl seg fcard`, KW/FN highlighter sets), then each section's demo code in page order, then the quiz engine with `QZ_DATA`. Runs after the DOM because it loads at the end of `<body>`. |
 
 ## Lesson prefixes (ids, classes, functions)
 
 lock (locking), sec/pm (security), bk (backup), ha (high availability), qs (Query Store),
 prt (partitioning — not `pt`), cst (columnstore — not `cs`), xpl (execution plans),
-sdd (statistics), ixs (indexing strategy). A new lesson gets a new unique prefix.
+sdd (statistics), ixs (indexing strategy), nul (NULL traps), cns (constraints), wfn (window
+functions — `wfn`/`wgen` alone are taken by older code, so names are `wfnX…`), ctv (CTEs, views,
+functions), dtm (dates — older #types code already owns `dtm`, `dtmR`, `dtmRender`, so names are
+`dtmL…/dtmD…/dtmZ…`), sfx (safe data fixes), exi (EXISTS/IN/JOIN), trg (triggers), spr (stored
+procedures), stc (strings and collations), xmx (XML), jsn (JSON), qz (quizzes + cheat sheet).
+A new lesson gets a new unique prefix.
 Avoid the old generic classes `.tl .flow .part .msg .axis .dot .mk` — they already have styles.
+
+## Quizzes and cheat sheet
+
+- All quiz questions and cheat-sheet lines live in one object, `const QZ_DATA = {...}` near the end
+  of `script.js`, keyed by section id: `{ quiz: [{ q, options[], answer (0-based), why }], cheat: [{ rule, why }] }`.
+  Plain text only; wrap code in backticks (rendered as `<code>`).
+- The quiz box is created at runtime at the end of each section that has data — no HTML needed.
+  The `#cheatsheet` section (before Five habits) shows the score, topic chips, the searchable
+  cheat sheet and a print button.
+- Answers are saved in `localStorage` key `sqlguide-quiz` (try/catch). A topic whose quiz is all
+  right gets a ✓ in the TOC.
+- New lesson → add its entry to `QZ_DATA` (4 questions, 4–5 cheat lines) and have it fact-checked
+  like the lesson itself.
 
 ## Adding a lesson
 
@@ -56,7 +74,7 @@ Avoid the old generic classes `.tl .flow .part .msg .axis .dot .mk` — they alr
 - Phone width 375px with no page scroll: `min-width:0`, stacking grids, `select{max-width:100%}`.
   Wide tables/code may scroll inside `.tbl-wrap` / `.codewrap` — that's fine.
 - Animations use `wait()` (respects reduced motion) and a generation counter so a new click cancels the old run.
-- `localStorage` only for the checklist (`sqlguide-checklist`), always in try/catch.
+- `localStorage` only for the checklist (`sqlguide-checklist`) and quiz answers (`sqlguide-quiz`), always in try/catch.
 - No raw apostrophe inside a single-quoted JS string — use `\x27` or a curly `’`.
 - Strings passed through `esc()` can't hold HTML.
 - Every tip/rule gets a why-line: `<span class="whyline"><b>Why?</b> Because …</span>` inside the

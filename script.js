@@ -7,8 +7,8 @@ const fmt = n => typeof n === 'number' ? n.toLocaleString('en-AU') : n;
 const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 
 /* ---------- syntax highlight + copy ---------- */
-const KW = new Set(('SELECT FROM WHERE AND OR NOT IN EXISTS JOIN LEFT INNER ON AS GROUP BY ORDER DESC ASC TOP INSERT INTO VALUES UPDATE SET DELETE OUTPUT CREATE ALTER DROP TABLE INDEX NONCLUSTERED CLUSTERED COLUMNSTORE INCLUDE PROCEDURE IF ELSE BEGIN END TRY CATCH TRAN COMMIT ROLLBACK THROW DECLARE EXEC WHILE BREAK OVER PARTITION ROWS UNBOUNDED PRECEDING CROSS OUTER APPLY WITH OPTION RECOMPILE OPTIMIZE FOR UNKNOWN NULL IS CASE WHEN THEN ADD NOCOUNT XACT_ABORT DATABASE CURRENT OF WITHIN LIKE ALL PERSISTED STATISTICS IO TIME OFF SEQUENCE NEXT VALUE START PATH JSON PRIMARY KEY INT CHAR VARCHAR NVARCHAR DECIMAL MAX IMMEDIATE READ_COMMITTED_SNAPSHOT QUERY_STORE UPDLOCK HOLDLOCK WAITFOR DELAY DELETED INSERTED FUNCTION RETURNS RETURN UNION CURSOR LOCAL FAST_FORWARD FETCH OPEN CLOSE DEALLOCATE FULLSCAN OFFSET ONLY EXCEPT INTERSECT TIES ROWVERSION BETWEEN MAXRECURSION RECONFIGURE FILE FILENAME SIZE FILEGROWTH DISTINCT HAVING FULL RIGHT ROLLUP CUBE SETS UNIQUEIDENTIFIER IDENTITY NEWSEQUENTIALID FILLFACTOR REBUILD FLOAT DATETIME DATETIME2 DEFAULT CONSTRAINT REFERENCES CHECK UNIQUE TRANSACTION ISOLATION LEVEL SNAPSHOT SERIALIZABLE REPEATABLE COMMITTED UNCOMMITTED ALLOW_SNAPSHOT_ISOLATION READPAST ROWLOCK NOLOCK TABLOCK XLOCK LOCK_ESCALATION LOCK_TIMEOUT AUTO GRANT DENY REVOKE TO ROLE LOGIN USER SCHEMA MEMBER WINDOWS EXECUTE CERTIFICATE SIGNATURE ENCRYPTION PASSWORD SUBJECT MASKED SCHEMABINDING SECURITY POLICY FILTER BLOCK PREDICATE AFTER STATE GO AUDIT SPECIFICATION ALGORITHM SERVER BACKUP PRIVATE REVERT USE WITHOUT UNMASK RESTORE DISK DIFFERENTIAL COMPRESSION CHECKSUM STATS COPY_ONLY NORECOVERY RECOVERY NO_TRUNCATE REPLACE MOVE STOPAT VERIFYONLY SIMPLE BULK_LOGGED PAGE PAGE_VERIFY DBCC CHECKDB NO_INFOMSGS ALL_ERRORMSGS LOG AVAILABILITY GROUP REPLICA ENDPOINT_URL AVAILABILITY_MODE SYNCHRONOUS_COMMIT ASYNCHRONOUS_COMMIT FAILOVER_MODE AUTOMATIC MANUAL SECONDARY_ROLE PRIMARY_ROLE ALLOW_CONNECTIONS READ_ONLY AUTOMATED_BACKUP_PREFERENCE SECONDARY LISTENER IP PORT MODIFY READ_ONLY_ROUTING_LIST READ_ONLY_ROUTING_URL FAILOVER FORCE_FAILOVER_ALLOW_DATA_LOSS OPERATION_MODE READ_WRITE QUERY_CAPTURE_MODE MAX_STORAGE_SIZE_MB INTERVAL_LENGTH_MINUTES CLEANUP_POLICY STALE_QUERY_THRESHOLD_DAYS SIZE_BASED_CLEANUP_MODE WAIT_STATS_CAPTURE_MODE AUTOMATIC_TUNING FORCE_LAST_GOOD_PLAN COMPATIBILITY_LEVEL MAXDOP RANGE SCHEME SWITCH MERGE SPLIT USED TRUNCATE PARTITIONS DATA_COMPRESSION INCREMENTAL BIGINT DATE COLUMNSTORE_ARCHIVE COMPRESS_ALL_ROW_GROUPS COMPRESSION_DELAY REORGANIZE DROP_EXISTING ONLINE XML SHOWPLAN_XML SCOPED CONFIGURATION LAST_QUERY_PLAN_STATS HINT SAMPLE PERCENT RESAMPLE NORECOMPUTE PERSIST_SAMPLE_PERCENT AUTO_CREATE_STATISTICS AUTO_UPDATE_STATISTICS AUTO_UPDATE_STATISTICS_ASYNC LEGACY_CARDINALITY_ESTIMATION SHOW_STATISTICS HISTOGRAM DISABLE SHRINKDATABASE RESUMABLE MAX_DURATION MINUTES ANSI_NULLS QUOTED_IDENTIFIER OPTIMIZE_FOR_SEQUENTIAL_KEY').split(' '));
-const FN = new Set(('SUM COUNT ROW_NUMBER LAG LEAD STRING_AGG STRING_SPLIT GREATEST LEAST TRY_CAST TRY_CONVERT OPENJSON OBJECT_ID COL_LENGTH QUOTENAME GETDATE YEAR SUBSTRING DATALENGTH OBJECT_NAME OBJECT_SCHEMA_NAME GENERATE_SERIES DB_ID sp_executesql sp_query_store_force_plan MIN MAX DATEDIFF DATEADD APPROX_COUNT_DISTINCT HASHBYTES FORMAT ISNULL COALESCE CONCAT CONVERT CAST ERROR_NUMBER sp_configure NEWID GROUPING IIF SYSUTCDATETIME IS_MEMBER SESSION_CONTEXT sp_set_session_context fn_my_permissions HAS_PERMS_BY_NAME sp_getapplock USER_NAME DB_NAME xp_cmdshell JSON_VALUE sp_query_store_unforce_plan sp_query_store_set_hints sp_query_store_clear_hints STUFF OBJECTPROPERTY NULLIF sp_updatestats').split(' '));
+const KW = new Set(('SELECT FROM WHERE AND OR NOT IN EXISTS JOIN LEFT INNER ON AS GROUP BY ORDER DESC ASC TOP INSERT INTO VALUES UPDATE SET DELETE OUTPUT CREATE ALTER DROP TABLE INDEX NONCLUSTERED CLUSTERED COLUMNSTORE INCLUDE PROCEDURE IF ELSE BEGIN END TRY CATCH TRAN COMMIT ROLLBACK THROW DECLARE EXEC WHILE BREAK OVER PARTITION ROWS UNBOUNDED PRECEDING CROSS OUTER APPLY WITH OPTION RECOMPILE OPTIMIZE FOR UNKNOWN NULL IS CASE WHEN THEN ADD NOCOUNT XACT_ABORT DATABASE CURRENT OF WITHIN LIKE ALL PERSISTED STATISTICS IO TIME OFF SEQUENCE NEXT VALUE START PATH JSON PRIMARY KEY INT CHAR VARCHAR NVARCHAR DECIMAL MAX IMMEDIATE READ_COMMITTED_SNAPSHOT QUERY_STORE UPDLOCK HOLDLOCK WAITFOR DELAY DELETED INSERTED FUNCTION RETURNS RETURN UNION CURSOR LOCAL FAST_FORWARD FETCH OPEN CLOSE DEALLOCATE FULLSCAN OFFSET ONLY EXCEPT INTERSECT TIES ROWVERSION BETWEEN MAXRECURSION RECONFIGURE FILE FILENAME SIZE FILEGROWTH DISTINCT HAVING FULL RIGHT ROLLUP CUBE SETS UNIQUEIDENTIFIER IDENTITY NEWSEQUENTIALID FILLFACTOR REBUILD FLOAT DATETIME DATETIME2 DEFAULT CONSTRAINT REFERENCES CHECK UNIQUE TRANSACTION ISOLATION LEVEL SNAPSHOT SERIALIZABLE REPEATABLE COMMITTED UNCOMMITTED ALLOW_SNAPSHOT_ISOLATION READPAST ROWLOCK NOLOCK TABLOCK XLOCK LOCK_ESCALATION LOCK_TIMEOUT AUTO GRANT DENY REVOKE TO ROLE LOGIN USER SCHEMA MEMBER WINDOWS EXECUTE CERTIFICATE SIGNATURE ENCRYPTION PASSWORD SUBJECT MASKED SCHEMABINDING SECURITY POLICY FILTER BLOCK PREDICATE AFTER STATE GO AUDIT SPECIFICATION ALGORITHM SERVER BACKUP PRIVATE REVERT USE WITHOUT UNMASK RESTORE DISK DIFFERENTIAL COMPRESSION CHECKSUM STATS COPY_ONLY NORECOVERY RECOVERY NO_TRUNCATE REPLACE MOVE STOPAT VERIFYONLY SIMPLE BULK_LOGGED PAGE PAGE_VERIFY DBCC CHECKDB NO_INFOMSGS ALL_ERRORMSGS LOG AVAILABILITY GROUP REPLICA ENDPOINT_URL AVAILABILITY_MODE SYNCHRONOUS_COMMIT ASYNCHRONOUS_COMMIT FAILOVER_MODE AUTOMATIC MANUAL SECONDARY_ROLE PRIMARY_ROLE ALLOW_CONNECTIONS READ_ONLY AUTOMATED_BACKUP_PREFERENCE SECONDARY LISTENER IP PORT MODIFY READ_ONLY_ROUTING_LIST READ_ONLY_ROUTING_URL FAILOVER FORCE_FAILOVER_ALLOW_DATA_LOSS OPERATION_MODE READ_WRITE QUERY_CAPTURE_MODE MAX_STORAGE_SIZE_MB INTERVAL_LENGTH_MINUTES CLEANUP_POLICY STALE_QUERY_THRESHOLD_DAYS SIZE_BASED_CLEANUP_MODE WAIT_STATS_CAPTURE_MODE AUTOMATIC_TUNING FORCE_LAST_GOOD_PLAN COMPATIBILITY_LEVEL MAXDOP RANGE SCHEME SWITCH MERGE SPLIT USED TRUNCATE PARTITIONS DATA_COMPRESSION INCREMENTAL BIGINT DATE COLUMNSTORE_ARCHIVE COMPRESS_ALL_ROW_GROUPS COMPRESSION_DELAY REORGANIZE DROP_EXISTING ONLINE XML SHOWPLAN_XML SCOPED CONFIGURATION LAST_QUERY_PLAN_STATS HINT SAMPLE PERCENT RESAMPLE NORECOMPUTE PERSIST_SAMPLE_PERCENT AUTO_CREATE_STATISTICS AUTO_UPDATE_STATISTICS AUTO_UPDATE_STATISTICS_ASYNC LEGACY_CARDINALITY_ESTIMATION SHOW_STATISTICS HISTOGRAM DISABLE SHRINKDATABASE RESUMABLE MAX_DURATION MINUTES ANSI_NULLS QUOTED_IDENTIFIER OPTIMIZE_FOR_SEQUENTIAL_KEY FOREIGN CASCADE ACTION NO VIEW BULK CHECK_CONSTRAINTS CHECKCONSTRAINTS FOLLOWING ROW WINDOW VIEW NOEXPAND COLUMN LANGUAGE DATEFORMAT DATEFIRST AT ZONE SMALLDATETIME DATETIMEOFFSET TINYINT SMALLINT BIT ROW PRINT TRIGGER INSTEAD RECURSIVE_TRIGGERS FIRE_TRIGGERS COLLATE ESCAPE DATABASE_DEFAULT XMLNAMESPACES ROOT ELEMENTS XSINIL ROOT INCLUDE_NULL_VALUES WITHOUT_ARRAY_WRAPPER').split(' '));
+const FN = new Set(('SUM COUNT ROW_NUMBER LAG LEAD STRING_AGG STRING_SPLIT GREATEST LEAST TRY_CAST TRY_CONVERT OPENJSON OBJECT_ID COL_LENGTH QUOTENAME GETDATE YEAR SUBSTRING DATALENGTH OBJECT_NAME OBJECT_SCHEMA_NAME GENERATE_SERIES DB_ID sp_executesql sp_query_store_force_plan MIN MAX DATEDIFF DATEADD APPROX_COUNT_DISTINCT HASHBYTES FORMAT ISNULL COALESCE CONCAT CONVERT CAST ERROR_NUMBER sp_configure NEWID GROUPING IIF SYSUTCDATETIME IS_MEMBER SESSION_CONTEXT sp_set_session_context fn_my_permissions HAS_PERMS_BY_NAME sp_getapplock USER_NAME DB_NAME xp_cmdshell JSON_VALUE sp_query_store_unforce_plan sp_query_store_set_hints sp_query_store_clear_hints STUFF OBJECTPROPERTY NULLIF sp_updatestats AVG CONCAT_WS RANK DENSE_RANK NTILE FIRST_VALUE LAST_VALUE AVG sp_refreshview COUNT_BIG AVG MONTH EOMONTH DATEFROMPARTS DATETRUNC DATEPART DATENAME MONTH DATEDIFF_BIG SYSDATETIME COLUMNS_UPDATED TRIGGER_NESTLEVEL ORIGINAL_LOGIN sp_settriggerorder SCOPE_IDENTITY ERROR_MESSAGE LEN TRIM LTRIM RTRIM SERVERPROPERTY DATABASEPROPERTYEX nodes exist query modify JSON_QUERY ISJSON JSON_MODIFY JSON_PATH_EXISTS JSON_OBJECT JSON_ARRAY').split(' '));
 function hl(src){
   return esc(src).replace(/(--[^\n]*)|(N?'(?:[^'\n]|'')*')|(@@?\w+|#\w+)|(\b\d+(?:\.\d+)?\b)|\b([A-Za-z_][A-Za-z0-9_]*)\b/g,
     (m, com, str, v, num, w) => {
@@ -3013,5 +3013,2346 @@ function ixsCRender(){
   $('#ixsCV').textContent = k.v;
 }
 $('#ixsCK').addEventListener('change', ixsCRender); $('#ixsCR').addEventListener('input', ixsCRender); ixsCRender();
+
+
+/* ---------- NULL traps: shared ---------- */
+const nulCell = (k, v, c) => '<div><div class="k">' + k + '</div><div class="v"' + (c ? ' style="color:var(--' + c + ')"' : '') + '>' + v + '</div></div>';
+const NUL_WORD = {T:'TRUE', F:'FALSE', U:'UNKNOWN'};
+const nulChip = r => '<i class="nul-r nul-' + r.toLowerCase() + '">' + NUL_WORD[r] + '</i>';
+const nulNullTag = '<span class="nullc">NULL</span>';
+const nulLit = v => v == null ? 'NULL' : typeof v === 'number' ? String(v) : '\x27' + v + '\x27';
+const nulShow = v => v == null ? nulNullTag : esc(typeof v === 'number' ? fmt(v) : v);
+function nulCmp(a, b, op){
+  if (a == null || b == null) return 'U';
+  const ok = op === '=' ? a === b : op === '<>' ? a !== b : a > b;
+  return ok ? 'T' : 'F';
+}
+const nulNot = r => r === 'T' ? 'F' : r === 'F' ? 'T' : 'U';
+const nulAnd = rs => rs.includes('F') ? 'F' : rs.includes('U') ? 'U' : 'T';
+const nulOr = rs => rs.includes('T') ? 'T' : rs.includes('U') ? 'U' : 'F';
+
+/* ---------- NULL traps: WHERE playground ---------- */
+const NUL_B = [
+  {id:1, n:'Ava', st:'NSW', inc:92000},
+  {id:2, n:'Ben', st:'VIC', inc:61000},
+  {id:3, n:'Chloe', st:null, inc:75000},
+  {id:4, n:'Dev', st:'NSW', inc:null},
+  {id:5, n:'Ella', st:'QLD', inc:48000},
+  {id:6, n:'Finn', st:null, inc:null},
+  {id:7, n:'Grace', st:'VIC', inc:105000},
+  {id:8, n:'Hamish', st:'NSW', inc:54000}];
+const NUL_P = [
+  {q:"State = 'NSW'", f:b => [nulCmp(b.st, 'NSW', '='), nulLit(b.st) + " = 'NSW'"]},
+  {q:"State <> 'NSW'", f:b => [nulCmp(b.st, 'NSW', '<>'), nulLit(b.st) + " <> 'NSW'"]},
+  {q:'State = NULL', f:b => ['U', nulLit(b.st) + ' = NULL']},
+  {q:'State IS NULL', f:b => [b.st == null ? 'T' : 'F', nulLit(b.st) + ' IS NULL']},
+  {q:"State NOT IN ('NSW', 'VIC', NULL)", f:b => { const p = [nulCmp(b.st, 'NSW', '<>'), nulCmp(b.st, 'VIC', '<>'), 'U']; return [nulAnd(p), p.map(x => NUL_WORD[x]).join(' AND ')]; }},
+  {q:"State <> 'NSW' OR State IS NULL", f:b => { const p = [nulCmp(b.st, 'NSW', '<>'), b.st == null ? 'T' : 'F']; return [nulOr(p), p.map(x => NUL_WORD[x]).join(' OR ')]; }},
+  {q:"State IS DISTINCT FROM 'NSW'", f:b => [b.st === 'NSW' ? 'F' : 'T', nulLit(b.st) + " IS DISTINCT FROM 'NSW'"]},
+  {q:"ISNULL(State, '') <> 'NSW'", f:b => { const v = b.st == null ? '' : b.st; return [nulCmp(v, 'NSW', '<>'), nulLit(v) + " <> 'NSW'"]; }},
+  {q:'Income > 60000', f:b => [nulCmp(b.inc, 60000, '>'), nulLit(b.inc) + ' > 60000']},
+  {q:'NOT (Income > 60000)', f:b => { const r = nulCmp(b.inc, 60000, '>'); return [nulNot(r), 'NOT ' + NUL_WORD[r]]; }}];
+const NUL_PV = [
+  'Ava, Dev and Hamish are in NSW. Chloe and Finn have no state, so "is it NSW?" is UNKNOWN and they’re dropped. Fair enough here.',
+  'The opposite filter should find the other 5 borrowers, but it finds only 3. Chloe and Finn are UNKNOWN for both = and <>, so they fall into neither list. Add OR State IS NULL if blanks count as “not NSW”.',
+  'Zero rows and no error. Comparing anything with NULL gives UNKNOWN, even when the State really is NULL. This bug often ships because the query still runs.',
+  'IS NULL is the one test that asks “is this value missing?” and gets a real TRUE or FALSE back. Use it, and IS NOT NULL, every time.',
+  'Nothing comes back. NSW and VIC rows are FALSE, and every other row hits “<> NULL”, which is UNKNOWN. One NULL in a NOT IN list empties the result (see Query patterns).',
+  'All 5 borrowers outside NSW, including the 2 with no state. Each part of the OR is a normal test, so an index on State can still be used.',
+  'SQL Server 2022+ (compatibility level 160): never UNKNOWN. A NULL is “distinct from” any real value, and two NULLs are not distinct from each other. Same 5 rows as the OR version, in one step.',
+  'Right answer (5 rows): the blanks become empty strings before the test. But wrapping the column in a function usually stops SQL Server seeking an index on State.',
+  'Four borrowers earn more than $60,000. Dev and Finn have no income on file, so the test is UNKNOWN and they’re dropped.',
+  'NOT flips TRUE and FALSE, but NOT UNKNOWN is still UNKNOWN. So only 2 rows come back, and 4 + 2 is 6, not 8. Dev and Finn are in neither list.'];
+let nulWGen = 0;
+function nulWRender(animate){
+  const i = +$('#nulWP').value, P = NUL_P[i], gen = ++nulWGen;
+  const res = NUL_B.map(b => P.f(b));
+  const n = {T:0, F:0, U:0}; res.forEach(r => n[r[0]]++);
+  $('#nulWQ').innerHTML = hl('SELECT BorrowerId, Name, State, Income\nFROM dbo.Borrower\nWHERE ' + P.q + ';');
+  $('#nulWT').innerHTML = '<thead><tr><th class="num">Id</th><th>Name</th><th>State</th><th class="num">Income</th><th>Test</th><th>Result</th></tr></thead><tbody>' +
+    NUL_B.map((b, j) => '<tr data-r="' + res[j][0] + '"><td class="num">' + b.id + '</td><td>' + esc(b.n) + '</td><td>' + nulShow(b.st) + '</td><td class="num">' + nulShow(b.inc) + '</td><td class="nul-test">' + esc(res[j][1]) + '</td><td class="nul-res"></td></tr>').join('') + '</tbody>';
+  $('#nulWS').innerHTML = nulCell('Kept (TRUE)', n.T + ' of 8', n.T ? 'good' : 'bad') + nulCell('Dropped: FALSE', n.F) + nulCell('Dropped: UNKNOWN', n.U, n.U ? 'hot' : 'good');
+  const bad = [1, 2, 4, 9].includes(i);
+  $('#nulWV').className = 'verdict' + (bad ? ' bad' : [3, 5, 6].includes(i) ? ' good' : '');
+  $('#nulWV').textContent = NUL_PV[i];
+  const rows = $$('#nulWT tbody tr');
+  const show = (tr, j) => { tr.classList.add('nul-' + res[j][0].toLowerCase() + 'row'); $('.nul-res', tr).innerHTML = nulChip(res[j][0]); };
+  if (!animate){ rows.forEach(show); return; }
+  (async () => {
+    for (let j = 0; j < rows.length; j++){
+      if (gen !== nulWGen) return;
+      rows[j].classList.add('nul-now');
+      await wait(140);
+      if (gen !== nulWGen) return;
+      rows[j].classList.remove('nul-now');
+      show(rows[j], j);
+    }
+  })();
+}
+$('#nulWP').addEventListener('change', () => nulWRender(true));
+
+/* ---------- NULL traps: aggregate calculator ---------- */
+const NUL_AFILL = {4:70000, 6:39000};
+let nulAInc = NUL_B.map(b => b.inc), nulAMode = 'raw';
+function nulAgg(vals, mode){
+  const v = mode === 'zero' ? vals.map(x => x == null ? 0 : x) : vals.filter(x => x != null);
+  const sum = v.length ? v.reduce((s, x) => s + x, 0) : null;
+  return {rows:vals.length, cnt:v.length, sum, avg:v.length ? sum / v.length : null, min:v.length ? Math.min(...v) : null, max:v.length ? Math.max(...v) : null};
+}
+const nulMoney = v => v == null ? nulNullTag : '$' + fmt(Math.round(v * 100) / 100);
+function nulARender(){
+  const z = nulAMode === 'zero', A = nulAgg(nulAInc, nulAMode), R = nulAgg(nulAInc, 'raw'), Z = nulAgg(nulAInc, 'zero');
+  const blanks = nulAInc.filter(x => x == null).length;
+  $('#nulAT').innerHTML = '<thead><tr><th>Name</th><th>State</th><th class="num">Income (click)</th></tr></thead><tbody>' +
+    NUL_B.map((b, j) => '<tr><td>' + esc(b.n) + '</td><td>' + nulShow(b.st) + '</td><td class="num"><button type="button" class="nul-ib' + (nulAInc[j] == null ? ' nul-ibn' : '') + '" data-j="' + j + '" aria-label="Toggle income for ' + esc(b.n) + '">' + (nulAInc[j] == null ? 'NULL' : fmt(nulAInc[j])) + (nulAInc[j] == null && z ? ' → 0' : '') + '</button></td></tr>').join('') + '</tbody>';
+  const e = z ? 'ISNULL(Income, 0)' : 'Income';
+  $('#nulAQ').innerHTML = hl('SELECT COUNT(*), COUNT(' + e + '), SUM(' + e + '),\n       AVG(' + e + '), MIN(' + e + '), MAX(' + e + ')\nFROM dbo.Borrower;');
+  $('#nulAS').innerHTML =
+    nulCell('COUNT(*)', A.rows) +
+    nulCell(z ? 'COUNT(ISNULL(…))' : 'COUNT(Income)', A.cnt, A.cnt < A.rows ? 'hot' : '') +
+    nulCell('SUM', nulMoney(A.sum), A.sum == null ? 'bad' : '') +
+    nulCell('AVG', nulMoney(A.avg), A.avg == null ? 'bad' : z && blanks ? 'bad' : 'good') +
+    nulCell('MIN', nulMoney(A.min), z && blanks ? 'bad' : '') +
+    nulCell('MAX', nulMoney(A.max));
+  $('#nulAW').textContent = !z && blanks ? 'Messages tab: “Warning: Null value is eliminated by an aggregate or other SET operation.” That’s SQL Server telling you some NULLs were skipped (here ' + blanks + ').' : '';
+  let v, c = '';
+  if (blanks === 8 && !z){ c = 'bad'; v = 'Every income is NULL: COUNT(Income) is 0, but SUM, AVG, MIN and MAX are all NULL, not 0. A report would print a blank total. Wrap it: ISNULL(SUM(Income), 0).'; }
+  else if (blanks === 8){ c = 'bad'; v = 'Every blank is now 0: SUM and AVG are $0, not NULL. No blank total on the report, but it claims all 8 borrowers earn nothing, which nobody actually told you.'; }
+  else if (!blanks){ c = 'good'; v = 'No blanks, so both versions agree: average $' + fmt(Math.round(R.avg)) + ' over all 8 borrowers.'; }
+  else if (z){ c = 'bad'; v = 'Average drops from $' + fmt(Math.round(R.avg)) + ' to $' + fmt(Math.round(Z.avg)) + ', and MIN becomes $0. The ' + blanks + ' borrower' + (blanks === 1 ? '' : 's') + ' who left income blank now look like they earn nothing.'; }
+  else { c = 'good'; v = 'AVG is $' + fmt(Math.round(R.avg)) + ': the average of the ' + R.cnt + ' incomes we know, divided by ' + R.cnt + ', not by 8. COUNT(*) still says 8 rows, so you can report “' + R.cnt + ' of 8 borrowers gave an income”.'; }
+  $('#nulAV').className = 'verdict ' + c; $('#nulAV').textContent = v;
+}
+$('#nulAT').addEventListener('click', e => {
+  const b = e.target.closest('button[data-j]'); if (!b) return;
+  const j = +b.dataset.j, orig = NUL_B[j].inc != null ? NUL_B[j].inc : NUL_AFILL[NUL_B[j].id];
+  nulAInc[j] = nulAInc[j] == null ? orig : null;
+  nulARender();
+  const nb = $('#nulAT button[data-j="' + j + '"]'); if (nb) nb.focus();
+});
+$('#nulAReset').addEventListener('click', () => { nulAInc = NUL_B.map(b => b.inc); nulARender(); });
+seg($('#nulA .seg'), v => { nulAMode = v; nulARender(); });
+
+/* ---------- NULL traps: building strings ---------- */
+const NUL_N = [
+  {t:'Ms', f:'Ava', m:null, l:'Nguyen'},
+  {t:'Mr', f:'Ben', m:'James', l:'Carter'},
+  {t:null, f:'Chloe', m:null, l:'Smith'},
+  {t:'Dr', f:'Dev', m:'Raj', l:'Patel'},
+  {t:'Mr', f:'Finn', m:'', l:'Lee'}];
+const NUL_CM = {
+  plus:{q:"Title + ' ' + FirstName + ' ' + MiddleName + ' ' + LastName", f:r => [r.t, r.f, r.m, r.l].some(x => x == null) ? null : [r.t, r.f, r.m, r.l].join(' ')},
+  concat:{q:"CONCAT(Title, ' ', FirstName, ' ', MiddleName, ' ', LastName)", f:r => [r.t, r.f, r.m, r.l].map(x => x == null ? '' : x).join(' ')},
+  ws:{q:"CONCAT_WS(' ', Title, FirstName, MiddleName, LastName)", f:r => [r.t, r.f, r.m, r.l].filter(x => x != null).join(' ')},
+  wsn:{q:"CONCAT_WS(' ', Title, FirstName, NULLIF(MiddleName, ''), LastName)", f:r => [r.t, r.f, r.m === '' ? null : r.m, r.l].filter(x => x != null).join(' ')}};
+const NUL_CV = {
+  plus:'Two of the five names come back as NULL, so those letters would have no name at all. One missing title or middle name wipes out the whole string. Finn also gets a double space.',
+  concat:'No NULLs now, but look at the gaps: double spaces where the middle name was missing, and a leading space for Chloe, who has no title.',
+  ws:'Much better: NULL parts and their spaces are skipped. Only Finn still has a double space, because his middle name is an empty string, which isn’t NULL, so CONCAT_WS keeps it.',
+  wsn:'All five names are clean. NULLIF(MiddleName, \x27\x27) turns the empty string into NULL, and CONCAT_WS skips it. Better still: fix the data so blanks are stored one way.'};
+const nulVis = s => s == null ? nulNullTag : '<span class="nul-str">' + esc(s).replace(/ /g, '<span class="nul-sp">·</span>') + '</span>';
+const nulClean = s => s != null && !/^ | $|  /.test(s);
+function nulCRender(k){
+  const M = NUL_CM[k], out = NUL_N.map(M.f);
+  $('#nulCQ').innerHTML = hl('SELECT ' + M.q + '\nFROM dbo.Borrower;');
+  const part = v => v == null ? nulNullTag : v === '' ? '<span class="nul-empty">\x27\x27</span>' : esc(v);
+  $('#nulCT').innerHTML = '<thead><tr><th>Title</th><th>First</th><th>Middle</th><th>Last</th><th>Result</th></tr></thead><tbody>' +
+    NUL_N.map((r, j) => '<tr><td>' + part(r.t) + '</td><td>' + part(r.f) + '</td><td>' + part(r.m) + '</td><td>' + part(r.l) + '</td><td class="' + (nulClean(out[j]) ? 'nul-ok' : 'nul-bad') + '">' + nulVis(out[j]) + '</td></tr>').join('') + '</tbody>';
+  const nNull = out.filter(s => s == null).length, nClean = out.filter(nulClean).length;
+  $('#nulCS').innerHTML = nulCell('Clean names', nClean + ' of 5', nClean === 5 ? 'good' : '') + nulCell('Messy spaces', 5 - nClean - nNull, 5 - nClean - nNull ? 'hot' : 'good') + nulCell('Whole name NULL', nNull, nNull ? 'bad' : 'good');
+  $('#nulCV').className = 'verdict ' + (nClean === 5 ? 'good' : nNull ? 'bad' : '');
+  $('#nulCV').textContent = NUL_CV[k];
+}
+seg($('#nulC .seg'), nulCRender);
+
+nulWRender(false);
+nulARender();
+nulCRender('plus');
+
+
+/* ---------- constraints: shared ---------- */
+const cnsCell = (k, v, c) => '<div><div class="k">' + k + '</div><div class="v"' + (c ? ' style="color:var(--' + c + ')"' : '') + '>' + v + '</div></div>';
+function cnsSay(id, cls, txt){ const e = $(id); e.className = 'verdict' + (cls ? ' ' + cls : ''); e.textContent = txt; }
+
+/* ---------- constraints: which rule stopped my row ---------- */
+const CNS_GATES = [
+  {k:'nn', n:'NOT NULL', d:'LoanRef, BorrowerId, Amount, Status, AppliedDate'},
+  {k:'pk', n:'PK_Loan', d:'LoanId unique (IDENTITY fills it)'},
+  {k:'uq', n:'UQ_Loan_LoanRef', d:'no two loans share a reference'},
+  {k:'ux', n:'UX_Loan_OneOpenPerBorrower', d:'unique filtered index: one open application each'},
+  {k:'fk', n:'FK_Loan_Borrower', d:'BorrowerId exists in dbo.Borrower'},
+  {k:'ca', n:'CK_Loan_Amount', d:'Amount > 0'},
+  {k:'cs', n:'CK_Loan_Status', d:'Status is one of 5 allowed values'},
+  {k:'cd', n:'CK_Loan_Dates', d:'ApprovedDate >= AppliedDate'}];
+const CNS_DB = 'LoanDb';
+const CNS_R = [
+  {s:'INSERT dbo.Loan (LoanRef, BorrowerId, Amount)\nVALUES (\x27LN-9001\x27, 1077, 450000);', def:'Status = \x27Draft\x27, AppliedDate = today', f:null,
+   v:'In. DEFAULTs filled the two columns the INSERT left out, and the row passed all 8 checks.'},
+  {s:'INSERT dbo.Loan (LoanRef, BorrowerId, Amount)\nVALUES (\x27LN-9002\x27, NULL, 320000);', def:'Status = \x27Draft\x27, AppliedDate = today', f:'nn', no:515, lv:16, st:2,
+   m:'Cannot insert the value NULL into column \x27BorrowerId\x27, table \x27' + CNS_DB + '.dbo.Loan\x27; column does not allow nulls. INSERT fails.',
+   v:'Stopped by NOT NULL. A loan with no borrower has nobody to repay it. Error 515 names the column, not a constraint, because NOT NULL is part of the column itself.'},
+  {s:'INSERT dbo.Loan (LoanRef, BorrowerId, Amount)\nVALUES (\x27LN-9003\x27, 777, 275000);', def:'Status = \x27Draft\x27, AppliedDate = today', f:'fk', no:547, lv:16, st:0,
+   m:'The INSERT statement conflicted with the FOREIGN KEY constraint "FK_Loan_Borrower". The conflict occurred in database "' + CNS_DB + '", table "dbo.Borrower", column \x27BorrowerId\x27.',
+   v:'Stopped by the foreign key. Borrower 777 doesn’t exist, so this would be an orphan: a loan owed by nobody. Note the message names the parent table, dbo.Borrower.'},
+  {s:'INSERT dbo.Loan (LoanRef, BorrowerId, Amount)\nVALUES (\x27LN-9004\x27, 1077, -500);', def:'Status = \x27Draft\x27, AppliedDate = today', f:'ca', no:547, lv:16, st:0,
+   m:'The INSERT statement conflicted with the CHECK constraint "CK_Loan_Amount". The conflict occurred in database "' + CNS_DB + '", table "dbo.Loan", column \x27Amount\x27.',
+   v:'Stopped by CK_Loan_Amount. It’s error 547 again, the same number as a foreign key, so the constraint name is what tells you which rule broke.'},
+  {s:'INSERT dbo.Loan (LoanRef, BorrowerId, Amount)\nVALUES (\x27LN-5521\x27, 1077, 380000);', def:'Status = \x27Draft\x27, AppliedDate = today', f:'uq', no:2627, lv:14, st:1,
+   m:'Violation of UNIQUE KEY constraint \x27UQ_Loan_LoanRef\x27. Cannot insert duplicate key in object \x27dbo.Loan\x27. The duplicate key value is (LN-5521).',
+   v:'Stopped by UQ_Loan_LoanRef. Two loans with one reference would send repayments to the wrong loan. The message even shows the duplicate value.'},
+  {s:'INSERT dbo.Loan (LoanRef, BorrowerId, Amount, Status)\nVALUES (\x27LN-9005\x27, 1077, 510000, \x27Pending\x27);', def:'AppliedDate = today', f:'cs', no:547, lv:16, st:0,
+   m:'The INSERT statement conflicted with the CHECK constraint "CK_Loan_Status". The conflict occurred in database "' + CNS_DB + '", table "dbo.Loan", column \x27Status\x27.',
+   v:'Stopped by CK_Loan_Status. ‘Pending’ isn’t on the list, so a report that counts loans by status can’t silently miss it.'},
+  {s:'INSERT dbo.Loan (LoanRef, BorrowerId, Amount, Status, AppliedDate, ApprovedDate)\nVALUES (\x27LN-9006\x27, 1077, 600000, \x27Approved\x27, \x272026-11-20\x27, \x272026-11-02\x27);', def:'nothing: every column was given', f:'cd', no:547, lv:16, st:0,
+   m:'The INSERT statement conflicted with the CHECK constraint "CK_Loan_Dates". The conflict occurred in database "' + CNS_DB + '", table "dbo.Loan".',
+   v:'Stopped by CK_Loan_Dates, a rule across two columns: approved on 2 Nov for an application made on 20 Nov is impossible. No column is named, because the rule belongs to the whole row.'},
+  {s:'INSERT dbo.Loan (LoanRef, BorrowerId, Amount)\nVALUES (\x27LN-9007\x27, 1042, 300000);\n-- borrower 1042 already has LN-5521, Status = \x27Submitted\x27', def:'Status = \x27Draft\x27 (an open status), AppliedDate = today', f:'ux', no:2601, lv:14, st:1,
+   m:'Cannot insert duplicate key row in object \x27dbo.Loan\x27 with unique index \x27UX_Loan_OneOpenPerBorrower\x27. The duplicate key value is (1042).',
+   v:'Stopped by the unique filtered index. Borrower 1042 already has an application in progress. It’s 2601 (unique index), not 2627 (unique constraint), so catch both.'}];
+let cnsGGen = 0;
+function cnsGPaint(r, upto){
+  $('#cnsGL').innerHTML = CNS_GATES.map((g, i) => {
+    const done = i < upto, bad = done && g.k === r.f;
+    const cls = !done ? 'cns-wait' : bad ? 'cns-fail' : 'cns-pass';
+    const pill = !done ? '<span class="pill mute">waiting</span>' : bad ? '<span class="pill bad">broken</span>' : '<span class="pill good">pass</span>';
+    return '<div class="cns-gate ' + cls + '"><b>' + esc(g.n) + '</b><span>' + esc(g.d) + '</span>' + pill + '</div>';
+  }).join('');
+}
+function cnsGFinish(r){
+  const m = $('#cnsGM');
+  if (r.f){
+    m.className = 'cns-msg cns-err';
+    m.textContent = 'Msg ' + r.no + ', Level ' + r.lv + ', State ' + r.st + ', Line 1\n' + r.m + '\nThe statement has been terminated.';
+  } else { m.className = 'cns-msg cns-ok'; m.textContent = '(1 row affected)'; }
+  const gate = CNS_GATES.find(g => g.k === r.f);
+  $('#cnsGT').innerHTML = cnsCell('Error', r.f ? 'Msg ' + r.no : 'none', r.f ? 'bad' : 'good') +
+    cnsCell('Caught by', r.f ? esc(gate.n) : 'nothing', r.f ? 'bad' : 'good') +
+    cnsCell('Rows inserted', r.f ? '0' : '1', r.f ? 'bad' : 'good');
+  cnsSay('#cnsGV', r.f ? '' : 'good', r.v);
+}
+function cnsGShow(){
+  const r = CNS_R[+$('#cnsGS').value];
+  $('#cnsGQ').innerHTML = hl(r.s);
+  $('#cnsGD').innerHTML = '<span class="pill">DEFAULT</span><span>fills first: ' + esc(r.def) + '</span>';
+  return r;
+}
+function cnsGStatic(){
+  cnsGGen++;
+  const r = cnsGShow();
+  cnsGPaint(r, CNS_GATES.length);
+  cnsGFinish(r);
+}
+async function cnsGRun(){
+  const g = ++cnsGGen, r = cnsGShow();
+  $('#cnsGM').className = 'cns-msg'; $('#cnsGM').textContent = 'Running…';
+  $('#cnsGT').innerHTML = ''; cnsSay('#cnsGV', '', '');
+  for (let i = 0; i <= CNS_GATES.length; i++){
+    cnsGPaint(r, i);
+    await wait(170);
+    if (g !== cnsGGen) return;
+  }
+  cnsGFinish(r);
+}
+$('#cnsGS').addEventListener('change', cnsGRun);
+$('#cnsGGo').addEventListener('click', cnsGRun);
+
+/* ---------- constraints: join elimination and contradictions ---------- */
+const CNS_LP = 12500, CNS_BP = 4000, CNS_LR = 1000000;
+const CNS_JQ = {
+  view:'SELECT LoanRef, Amount\nFROM dbo.vLoanDetail;          -- the view joins Loan to Borrower',
+  name:'SELECT LoanRef, Amount, BorrowerName\nFROM dbo.vLoanDetail;',
+  del:'SELECT LoanRef, Amount\nFROM dbo.Loan\nWHERE Status = \x27Deleted\x27;        -- CK_Loan_Status forbids this value'};
+let cnsJQv = 'view', cnsJTv = 't', cnsJNv = 'nn';
+function cnsJPlan(q, trusted, notNull){
+  const scanL = extra => ({t:'Clustered Index Scan', o:'dbo.Loan' + (extra || ''), p:CNS_LP});
+  const scanB = {t:'Clustered Index Scan', o:'dbo.Borrower', p:CNS_BP};
+  const join = {t:'Hash Match', o:'(Inner Join)', kids:[scanL(), scanB]};
+  if (q === 'del'){
+    if (trusted) return {tree:{t:'SELECT', kids:[{t:'Constant Scan', o:'(no table touched)', p:0, cheap:true}]}, skip:['dbo.Loan'], pages:0, rows:0, tables:0, c:'good',
+      v:'Contradiction detected. The trusted CHECK says Status can never be ‘Deleted’, so the optimiser answers “no rows” without reading a single page.'};
+    return {tree:{t:'SELECT', kids:[scanL(' · Status = \x27Deleted\x27')]}, skip:[], pages:CNS_LP, rows:0, tables:1, c:'bad',
+      v:'Same answer, 0 rows, but 12,500 pages read to find it. An untrusted CHECK might have old rows that break it, so SQL Server has to look. (BorrowerId’s setting doesn’t matter here.)'};
+  }
+  if (q === 'name') return {tree:{t:'SELECT', kids:[join]}, skip:[], pages:CNS_LP + CNS_BP, rows:CNS_LR, tables:2, c:'',
+    v:'Both tables read whatever the constraints say: the query asks for BorrowerName, which only Borrower has. Join elimination only removes tables whose columns you don’t use.'};
+  if (!trusted) return {tree:{t:'SELECT', kids:[join]}, skip:[], pages:CNS_LP + CNS_BP, rows:CNS_LR, tables:2, c:'bad',
+    v:'Join kept. The foreign key is untrusted, so some loans might point at missing borrowers, and the inner join would have to drop them. SQL Server reads all 4,000 Borrower pages just to check.'};
+  if (notNull) return {tree:{t:'SELECT', kids:[scanL()]}, skip:['dbo.Borrower'], pages:CNS_LP, rows:CNS_LR, tables:1, c:'good',
+    v:'Join removed. A trusted foreign key on a NOT NULL column promises every loan has exactly one real borrower, so the join can’t change the result. Borrower is never read: 4,000 pages saved.'};
+  return {tree:{t:'SELECT', kids:[scanL(' · BorrowerId IS NOT NULL')]}, skip:['dbo.Borrower'], pages:CNS_LP, rows:CNS_LR, tables:1, c:'good',
+    v:'Join still removed, but SQL Server adds a filter, BorrowerId IS NOT NULL, because an inner join drops loans with no borrower. NOT NULL on the column makes even that filter unnecessary.'};
+}
+function cnsJNode(n){
+  const me = '<div class="cns-node' + (n.cheap ? ' cns-cheap' : '') + '"><b>' + esc(n.t) + '</b>' + (n.o ? '<span>' + esc(n.o) + '</span>' : '') +
+    (n.p !== undefined ? '<em>' + fmt(n.p) + ' pages</em>' : '') + '</div>';
+  return n.kids ? me + '<div class="cns-kids">' + n.kids.map(cnsJNode).join('') + '</div>' : me;
+}
+function cnsJRender(){
+  const P = cnsJPlan(cnsJQv, cnsJTv === 't', cnsJNv === 'nn');
+  $('#cnsJQ').innerHTML = hl(CNS_JQ[cnsJQv]);
+  $('#cnsJP').innerHTML = cnsJNode(P.tree) + (P.skip.length ? '<div class="cns-skip">Not in the plan: ' + P.skip.map(s => '<s>' + esc(s) + '</s>').join('') + '</div>' : '');
+  $('#cnsJS').innerHTML = cnsCell('Tables read', P.tables, P.tables === 2 ? 'hot' : 'good') +
+    cnsCell('Pages read', fmt(P.pages), P.pages > CNS_LP ? 'bad' : P.pages === 0 ? 'good' : '') +
+    cnsCell('Rows returned', fmt(P.rows));
+  cnsSay('#cnsJV', P.c, P.v);
+}
+seg($('#cnsJQs'), v => { cnsJQv = v; cnsJRender(); });
+seg($('#cnsJTs'), v => { cnsJTv = v; cnsJRender(); });
+seg($('#cnsJNs'), v => { cnsJNv = v; cnsJRender(); });
+
+/* ---------- constraints: FK index and cascades ---------- */
+const CNS_PP = 250000, CNS_PAY = 36;
+let cnsFIv = 'no', cnsFWv = 'test', cnsFAv = 'na', cnsFGen = 0;
+function cnsFPlan(ix, real, cas){
+  const loans = real ? 3 : 0, pays = loans * CNS_PAY, S = [];
+  S.push({t:'Find borrower 5001 in dbo.Borrower and delete it', how:'Clustered Index Seek', p:3});
+  if (!cas){
+    S.push({t:'Check dbo.Loan: does any loan still point at borrower 5001?', how:ix ? 'Index Seek on IX_Loan_BorrowerId' : 'Clustered Index Scan: no index on BorrowerId', p:ix ? 3 : CNS_LP, upTo:!ix && loans > 0});
+    if (loans) return {S, err:true, del:0, pages:3 + (ix ? 3 : CNS_LP), upTo:!ix};
+    return {S, err:false, del:1, pages:3 + (ix ? 3 : CNS_LP), upTo:false};
+  }
+  S.push({t:'Cascade: find and delete the loans of borrower 5001 (' + loans + ' found)', how:ix ? 'Index Seek on IX_Loan_BorrowerId' : 'Clustered Index Scan: no index on BorrowerId', p:ix ? 3 : CNS_LP});
+  if (loans) S.push({t:'Cascade: find and delete the payments of those ' + loans + ' loans (' + pays + ' found)', how:ix ? 'Index Seek on IX_LoanPayment_LoanId, once per loan' : 'Clustered Index Scan: no index on LoanId', p:ix ? 3 * loans : CNS_PP});
+  return {S, err:false, del:1 + loans + pays, pages:S.reduce((a, x) => a + x.p, 0), upTo:false, loans, pays};
+}
+function cnsFVerdict(P, ix, real, cas){
+  if (P.err) return ['good', 'Refused with error 547: borrower 5001 still has 3 loans, so NO ACTION protects them. To remove the borrower, someone must deal with the loans first, on purpose.' + (ix ? ' The index made the check 3 pages.' : ' Without the index even the refusal can read up to 12,500 pages: the scan stops at the first loan it finds.')];
+  if (cas && real) return ['bad', 'One DELETE of one borrower silently removed ' + fmt(P.del) + ' rows: 3 loans and ' + P.pays + ' payments. No error, no warning.' + (ix ? ' The indexes made it fast (' + P.pages + ' pages), but fast is not the same as safe.' : ' And with no indexes it read ' + fmt(P.pages) + ' pages to find them.')];
+  if (!ix) return ['bad', 'Deleted, but to prove borrower 5001 had no loans, SQL Server read all 12,500 pages of dbo.Loan. Every borrower delete pays that again. Index Loan.BorrowerId.'];
+  return ['good', 'Deleted after a 3-page seek proved no loan points at borrower 5001. This is the setup you want.' + (cas ? ' CASCADE had nothing to do this time, but it’s armed for the next borrower.' : '')];
+}
+function cnsFStep(x, state){
+  const pages = (x.upTo ? 'up to ' : '') + fmt(x.p) + ' pages';
+  const pill = state === 'wait' ? '<span class="pill mute">pending</span>' : '<span class="pill ' + (x.p > 1000 ? 'bad' : 'good') + '">' + pages + '</span>';
+  return '<div class="stmt' + (state === 'run' ? ' run' : state === 'done' ? (x.p > 1000 ? ' err' : ' ok') : '') + '"><span class="src">' + esc(x.t) + '<small>' + esc(x.how) + '</small></span>' + pill + '</div>';
+}
+function cnsFPaint(P, upto, finished){
+  const ix = cnsFIv === 'yes', real = cnsFWv === 'real', cas = cnsFAv === 'cas';
+  let h = P.S.map((x, i) => cnsFStep(x, i < upto ? 'done' : i === upto && !finished ? 'run' : 'wait')).join('');
+  if (finished && P.err) h += '<div class="cns-msg cns-err">Msg 547, Level 16, State 0, Line 1\nThe DELETE statement conflicted with the REFERENCE constraint "FK_Loan_Borrower". The conflict occurred in database "' + CNS_DB + '", table "dbo.Loan", column \x27BorrowerId\x27.\nThe statement has been terminated.</div>';
+  $('#cnsFL').innerHTML = h;
+  if (!finished){ $('#cnsFS').innerHTML = ''; cnsSay('#cnsFV', '', ''); return; }
+  $('#cnsFS').innerHTML = cnsCell('Pages read', (P.upTo ? 'up to ' : '') + fmt(P.pages), P.pages > 1000 ? 'bad' : 'good') +
+    cnsCell('Rows deleted', fmt(P.del), P.del > 1 ? 'bad' : P.del === 1 ? 'good' : '') +
+    cnsCell('Result', P.err ? 'Error 547' : 'Deleted', P.err ? 'hot' : P.del > 1 ? 'bad' : 'good');
+  const V = cnsFVerdict(P, ix, real, cas);
+  cnsSay('#cnsFV', V[0], V[1]);
+}
+function cnsFNow(){ return cnsFPlan(cnsFIv === 'yes', cnsFWv === 'real', cnsFAv === 'cas'); }
+function cnsFStatic(){ cnsFGen++; const P = cnsFNow(); cnsFPaint(P, P.S.length, true); }
+async function cnsFRun(){
+  const g = ++cnsFGen, P = cnsFNow();
+  for (let i = 0; i < P.S.length; i++){
+    cnsFPaint(P, i, false);
+    await wait(650);
+    if (g !== cnsFGen) return;
+  }
+  cnsFPaint(P, P.S.length, true);
+}
+seg($('#cnsFIs'), v => { cnsFIv = v; cnsFStatic(); });
+seg($('#cnsFWs'), v => { cnsFWv = v; cnsFStatic(); });
+seg($('#cnsFAs'), v => { cnsFAv = v; cnsFStatic(); });
+$('#cnsFGo').addEventListener('click', cnsFRun);
+
+cnsGStatic();
+cnsJRender();
+cnsFStatic();
+
+
+/* ---------- window functions deep dive: ranking ties ---------- */
+const wfnCell = (k, v, c) => '<div><div class="k">' + k + '</div><div class="v"' + (c ? ' style="color:var(--' + c + ')"' : '') + '>' + v + '</div></div>';
+const wfnBrk = {
+  nt: [['Apex',950],['Bluegum',910],['Coastal',870],['Delta',840],['Eastside',820],['Fairway',760],['Granite',700],['Harbour',640]],
+  tie: [['Apex',950],['Bluegum',950],['Coastal',870],['Delta',870],['Eastside',820],['Fairway',760],['Granite',760],['Harbour',640]]
+};
+let wfnRData = 'nt', wfnRFn = 'rn', wfnRFlip = false;
+function wfnRank(rows, flip){
+  const groups = [];
+  rows.forEach(r => { const g = groups[groups.length - 1]; if (g && g[0][1] === r[1]) g.push(r); else groups.push([r]); });
+  const out = []; let rn = 0, dr = 0;
+  groups.forEach(g => {
+    dr++; const rk = rn + 1;
+    (flip ? g.slice().reverse() : g).forEach(r => { rn++; out.push({n:r[0], t:r[1], rn, rk, dr, tie:g.length > 1}); });
+  });
+  return out;
+}
+function wfnRRender(){
+  const out = wfnRank(wfnBrk[wfnRData], wfnRFlip), f = wfnRFn;
+  const cols = [['rn','ROW_NUMBER'],['rk','RANK'],['dr','DENSE_RANK']];
+  let h = '<thead><tr><th>Broker</th><th class="num">Lent ($k)</th>' + cols.map(c => '<th class="num' + (c[0] === f ? ' wfn-col' : '') + '">' + c[1] + '</th>').join('') + '</tr></thead><tbody>';
+  out.forEach(r => {
+    h += '<tr' + (r[f] <= 3 ? ' class="wfn-win"' : '') + '><td>' + r.n + '</td><td class="num' + (r.tie ? ' wfn-tie' : '') + '">' + fmt(r.t) + '</td>' +
+      cols.map(c => '<td class="num ' + (c[0] === f ? 'wfn-col' : 'wfn-off') + '">' + r[c[0]] + '</td>').join('') + '</tr>';
+  });
+  $('#wfnRT').innerHTML = h + '</tbody>';
+  const paid = out.filter(r => r[f] <= 3), low = Math.min(...paid.map(r => r.t));
+  const left = out.filter(r => r[f] > 3 && r.t === low);
+  const last = Math.max(...out.map(r => r[f]));
+  $('#wfnRS').innerHTML = wfnCell('Brokers paid', paid.length, paid.length === 3 ? '' : 'hot') +
+    wfnCell('Left out on a tie', left.length, left.length ? 'bad' : 'good') + wfnCell('Highest number used', last);
+  const v = $('#wfnRV');
+  if (wfnRData === 'nt'){
+    v.className = 'verdict good';
+    v.textContent = 'No ties, so all three functions agree: 1 to 8, and the same 3 brokers get the bonus. They only disagree when totals tie. Switch to With ties.';
+  } else if (f === 'rn'){
+    const won = out.find(r => r.rn === 3).n;
+    v.className = 'verdict bad';
+    v.textContent = 'ROW_NUMBER never repeats a number, so exactly 3 brokers get paid. Coastal and Delta both lent $870k, but only ' + won + ' gets the bonus, and nothing guarantees which one. Press Run again: a different plan can swap them. Add a tiebreaker to ORDER BY.';
+  } else if (f === 'rk'){
+    v.className = 'verdict good';
+    v.textContent = 'RANK gives ties the same number, then skips: 1, 1, 3, 3, 5. Coastal and Delta share 3rd place, so 4 brokers get paid. Fair to ties, but “top 3” can mean more than 3 brokers.';
+  } else {
+    v.className = 'verdict';
+    v.textContent = 'DENSE_RANK never skips: 1, 1, 2, 2, 3. “Rank 3 or better” now reaches Eastside, only the 5th-biggest total, so 5 brokers get paid. Right for “the top 3 amounts”, surprising for “the top 3 brokers”.';
+  }
+}
+seg($('#wfnRD'), v => { wfnRData = v; wfnRRender(); });
+seg($('#wfnRF'), v => { wfnRFn = v; wfnRRender(); });
+$('#wfnRAgain').addEventListener('click', () => { wfnRFlip = !wfnRFlip; wfnRRender(); });
+
+/* ---------- window functions deep dive: RANGE vs ROWS ---------- */
+const wfnPay = [
+  {id:1, d:'2026-02-03', a:500},{id:2, d:'2026-02-10', a:300},{id:3, d:'2026-02-10', a:200},{id:4, d:'2026-02-17', a:400},
+  {id:5, d:'2026-02-24', a:250},{id:6, d:'2026-02-24', a:150},{id:7, d:'2026-02-24', a:100},{id:8, d:'2026-03-03', a:600}];
+const wfnFrameOf = (mode, i) => wfnPay.map((r, j) => (mode === 'range' ? r.d <= wfnPay[i].d : j <= i) ? j : -1).filter(j => j >= 0);
+const wfnTot = (mode, i) => wfnFrameOf(mode, i).reduce((s, j) => s + wfnPay[j].a, 0);
+const wfnDay = d => { const p = d.split('-'); return p[2] + ' ' + ['Jan','Feb','Mar'][+p[1] - 1]; };
+const wfnFExpr = {
+  range: 'SUM(Amount) OVER (ORDER BY PaidDate)   -- = RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW',
+  rows: 'SUM(Amount) OVER (ORDER BY PaidDate, RepaymentId ROWS UNBOUNDED PRECEDING)'
+};
+let wfnFMode = 'range', wfnFGen = 0;
+function wfnFRender(cur, filled){
+  const fr = cur >= 0 ? wfnFrameOf(wfnFMode, cur) : [];
+  const head = (k, lab) => '<th class="num' + (k === wfnFMode ? ' wfn-col' : '') + '">' + lab + '</th>';
+  let h = '<thead><tr><th class="num">Id</th><th>PaidDate</th><th class="num">Amount</th>' + head('range', 'RANGE total') + head('rows', 'ROWS total') + '</tr></thead><tbody>';
+  wfnPay.forEach((r, j) => {
+    let cls = '';
+    if (cur >= 0){ if (j === cur) cls = 'is-cur'; else if (fr.includes(j)) cls = j > cur ? 'wfn-peer' : 'in-frame'; }
+    const diff = wfnTot('range', j) !== wfnTot('rows', j);
+    const cell = k => {
+      const on = k === wfnFMode, show = !on || j < filled;
+      return '<td class="num ' + (on ? 'res' : 'wfn-off') + (diff && show ? ' wfn-diff' : '') + '">' + (show ? fmt(wfnTot(k, j)) : '') + '</td>';
+    };
+    h += '<tr class="' + cls + '"><td class="num">' + r.id + '</td><td>' + wfnDay(r.d) + '</td><td class="num">' + fmt(r.a) + '</td>' + cell('range') + cell('rows') + '</tr>';
+  });
+  $('#wfnFT').innerHTML = h + '</tbody>';
+  $('#wfnFE').textContent = wfnFExpr[wfnFMode];
+  const diffIds = wfnPay.filter((r, j) => wfnTot('range', j) !== wfnTot('rows', j)).map(r => r.id);
+  const isR = wfnFMode === 'range';
+  $('#wfnFS').innerHTML = wfnCell('Rows that differ', diffIds.length + ' of ' + wfnPay.length, 'bad') +
+    wfnCell('Worktable (row mode)', isR ? 'On disk' : 'In memory', isR ? 'bad' : 'good') +
+    wfnCell('Final total', fmt(wfnTot(wfnFMode, wfnPay.length - 1)));
+  const v = $('#wfnFV');
+  v.className = 'verdict ' + (isR ? 'bad' : 'good');
+  v.textContent = isR
+    ? 'The default frame is RANGE. Rows ' + diffIds.join(', ').replace(/, (\d+)$/, ' and $1') + ' show totals that already include later payments from the same day: row 2 says ' + fmt(wfnTot('range', 1)) + ', but only ' + fmt(wfnTot('rows', 1)) + ' had been paid by then. The final total is still right, so the bug hides in the middle rows.'
+    : 'ROWS adds exactly one row at a time, so every payment gets its own running total: ' + wfnPay.slice(0, 3).map((r, j) => fmt(wfnTot('rows', j))).join(', ') + ' and so on. RepaymentId in ORDER BY keeps same-day payments in the same order every run.';
+}
+seg($('#wfnFM'), v => { wfnFMode = v; wfnFGen++; wfnFRender(-1, wfnPay.length); });
+$('#wfnFPlay').addEventListener('click', async () => {
+  const g = ++wfnFGen;
+  for (let i = 0; i < wfnPay.length; i++){ wfnFRender(i, i + 1); await wait(900); if (g !== wfnFGen) return; }
+  wfnFRender(-1, wfnPay.length);
+});
+
+/* ---------- window functions deep dive: frame picker ---------- */
+const wfnMon = [['Jan',120],['Feb',150],['Mar',90],['Apr',180],['May',210],['Jun',160],['Jul',240],['Aug',200]];
+const wfnLast = wfnMon.length - 1;
+const wfnSpan = (a, b) => { const o = []; for (let j = Math.max(0, a); j <= Math.min(wfnLast, b); j++) o.push(j); return o; };
+const wfnSumOf = js => js.reduce((s, j) => s + wfnMon[j][1], 0);
+const wfnAvgOf = js => (wfnSumOf(js) / js.length).toFixed(1);
+const wfnSign = n => (n > 0 ? '+' : '') + fmt(n);
+function wfnNtile(pos, n, k){
+  const s = Math.floor(n / k), r = n % k; let start = 0;
+  for (let t = 1; t <= k; t++){ const len = s + (t <= r ? 1 : 0); if (pos < start + len) return t; start += len; }
+  return k;
+}
+const wfnByVol = wfnMon.map((m, i) => i).sort((a, b) => wfnMon[b][1] - wfnMon[a][1]);
+const wfnAll = () => wfnSpan(0, wfnLast);
+const wfnMF = [
+  {h:'RunningTotal', e:'SUM(Volume) OVER (ORDER BY LoanMonth ROWS UNBOUNDED PRECEDING)', f:i => wfnSpan(0, i), c:(i, fr) => fmt(wfnSumOf(fr)),
+    n:'The frame grows by one row each month. Here the default frame would give the same numbers only because LoanMonth has no ties. Write ROWS anyway.'},
+  {h:'MovingAvg3', e:'AVG(Volume * 1.0) OVER (ORDER BY LoanMonth ROWS BETWEEN 2 PRECEDING AND CURRENT ROW)', f:i => wfnSpan(i - 2, i), c:(i, fr) => wfnAvgOf(fr),
+    n:'The frame slides: this month and the 2 before. Jan and Feb average fewer than 3 months, because there aren’t 2 earlier rows yet.'},
+  {h:'CentredAvg', e:'AVG(Volume * 1.0) OVER (ORDER BY LoanMonth ROWS BETWEEN 1 PRECEDING AND 1 FOLLOWING)', f:i => wfnSpan(i - 1, i + 1), c:(i, fr) => wfnAvgOf(fr),
+    n:'FOLLOWING looks ahead too: last month, this month and next month. The first and last months only have 2 rows to average.'},
+  {h:'PctOfTotal', e:'100.0 * Volume / SUM(Volume) OVER ()', f:wfnAll, c:i => (100 * wfnMon[i][1] / wfnSumOf(wfnAll())).toFixed(1) + '%',
+    n:'OVER () with nothing inside means every row. Each month is divided by the grand total of ' + fmt(wfnSumOf(wfnAll())) + ', and the shares add up to 100%.'},
+  {h:'Change', e:'Volume - LAG(Volume) OVER (ORDER BY LoanMonth)', f:i => i > 0 ? [i - 1] : [], c:i => i ? wfnSign(wfnMon[i][1] - wfnMon[i - 1][1]) : 'NULL',
+    n:'LAG reads 1 row back. January has no earlier row, so LAG returns NULL and the change is NULL too. No self-join needed.'},
+  {h:'NextMonth', e:'LEAD(Volume, 1, 0) OVER (ORDER BY LoanMonth)', f:i => i < wfnLast ? [i + 1] : [], c:i => i < wfnLast ? fmt(wfnMon[i + 1][1]) : '0',
+    n:'LEAD reads 1 row ahead. The 3rd argument (0) replaces the NULL on the last row. Careful: a 0 can look like a real month with no loans.'},
+  {h:'LastValue', e:'LAST_VALUE(Volume) OVER (ORDER BY LoanMonth)', f:i => wfnSpan(0, i), c:(i, fr) => fmt(wfnMon[fr[fr.length - 1]][1]), bad:true,
+    n:'The trap. With ORDER BY and no frame, the frame stops at the current row, so (with no ties) the “last” row it sees is the current row. Every month just gets its own Volume back.'},
+  {h:'LastValue', e:'LAST_VALUE(Volume) OVER (ORDER BY LoanMonth ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING)', f:wfnAll, c:() => fmt(wfnMon[wfnLast][1]), good:true,
+    n:'Fixed: the frame now runs to the end of the partition, so every month sees August (' + wfnMon[wfnLast][1] + '). FIRST_VALUE(Volume) OVER (ORDER BY LoanMonth DESC) gives the same answer.'},
+  {h:'Quartile', e:'NTILE(4) OVER (ORDER BY Volume DESC)', f:wfnAll, c:i => wfnNtile(wfnByVol.indexOf(i), wfnMon.length, 4),
+    n:'NTILE(4) deals the 8 months into 4 buckets by Volume, 2 per bucket: 1 is the busiest. With 10 rows the buckets would hold 3, 3, 2 and 2: spare rows go to the first buckets.'}
+];
+let wfnMGen = 0;
+function wfnMRender(){
+  const F = wfnMF[+$('#wfnMQ').value], cur = +$('#wfnMR').value, fr = F.f(cur);
+  $('#wfnMN').textContent = wfnMon[cur][0];
+  $('#wfnME').textContent = F.e;
+  let h = '<thead><tr><th>LoanMonth</th><th class="num">Volume</th><th class="num">' + F.h + '</th></tr></thead><tbody>';
+  wfnMon.forEach((m, j) => {
+    const cls = j === cur ? 'is-cur' : fr.includes(j) ? 'in-frame' : '';
+    h += '<tr class="wfn-click ' + cls + '" data-i="' + j + '"><td>' + m[0] + ' 2026</td><td class="num">' + fmt(m[1]) + '</td><td class="num res">' + F.c(j, F.f(j)) + '</td></tr>';
+  });
+  $('#wfnMT').innerHTML = h + '</tbody>';
+  $('#wfnMS').innerHTML = wfnCell('Current row', wfnMon[cur][0] + ' (' + wfnMon[cur][1] + ')') +
+    wfnCell('Rows it sees', fr.length + ' of ' + wfnMon.length) + wfnCell('Result', F.c(cur, fr), F.bad ? 'bad' : F.good ? 'good' : '');
+  $('#wfnMV').className = 'verdict' + (F.bad ? ' bad' : F.good ? ' good' : '');
+  $('#wfnMV').textContent = F.n;
+}
+$('#wfnMQ').addEventListener('change', () => { wfnMGen++; wfnMRender(); });
+$('#wfnMR').addEventListener('input', () => { wfnMGen++; wfnMRender(); });
+$('#wfnMT').addEventListener('click', e => {
+  const tr = e.target.closest('tr[data-i]'); if (!tr) return;
+  wfnMGen++; $('#wfnMR').value = tr.dataset.i; wfnMRender();
+});
+$('#wfnMPlay').addEventListener('click', async () => {
+  const g = ++wfnMGen;
+  for (let i = 0; i < wfnMon.length; i++){ $('#wfnMR').value = i; wfnMRender(); await wait(800); if (g !== wfnMGen) return; }
+});
+
+wfnRRender();
+wfnFRender(-1, wfnPay.length);
+wfnMRender();
+
+
+/* ---------- CTEs, views and functions: shared ---------- */
+const ctvCell = (k, v, c) => '<div><div class="k">' + k + '</div><div class="v"' + (c ? ' style="color:var(--' + c + ')"' : '') + '>' + v + '</div></div>';
+const ctvLane = (lab, pct, val, cls) => '<div class="ctv-lane"><span class="ctv-ll">' + lab + '</span><div class="ctv-lt"><div class="ctv-lf ' + cls + '" style="width:' + pct.toFixed(2) + '%"></div></div><span class="ctv-lv">' + val + '</span></div>';
+
+/* ---------- CTEs: how many times does the work run ---------- */
+const CTV_SCAN = 12500, CTV_TMP = 10;
+let ctvCRefs = 1, ctvCMode = 'cte', ctvCGen = 0;
+function ctvCQuery(k, mode){
+  const body = 'SELECT BrokerId, MONTH(CreatedDate) AS Mon, SUM(Amount) AS Total\n    FROM dbo.Loan\n    GROUP BY BrokerId, MONTH(CreatedDate)';
+  const src = mode === 'cte' ? 'm' : '#m';
+  let q = k === 1
+    ? 'SELECT BrokerId, Mon, Total\nFROM ' + src + '\nORDER BY Total DESC;'
+    : 'SELECT cur.BrokerId, cur.Mon, cur.Total - prev.Total AS Change' + (k === 3 ? ', a.AvgTotal' : '') + '\nFROM ' + src + ' cur\nJOIN ' + src + ' prev ON prev.BrokerId = cur.BrokerId AND prev.Mon = cur.Mon - 1' +
+      (k === 3 ? '\nJOIN (SELECT Mon, AVG(Total) AS AvgTotal FROM ' + src + ' GROUP BY Mon) a ON a.Mon = cur.Mon' : '') + ';';
+  const uses = '   -- ' + src + ' used ' + (k === 1 ? 'once' : k === 2 ? 'twice' : '3 times');
+  return mode === 'cte'
+    ? 'WITH m AS (\n    ' + body + '\n)\n' + q + uses
+    : body.replace(/\n {4}/g, '\n').replace('FROM dbo.Loan', 'INTO #m\nFROM dbo.Loan') + ';   -- runs once\n\n' + q + uses;
+}
+function ctvCPlan(k, mode){
+  const lanes = [];
+  if (mode === 'cte'){
+    for (let i = 1; i <= k; i++) lanes.push({lab:'Use ' + i + ': scan + SUM dbo.Loan', v:CTV_SCAN, cls:'ctv-hot'});
+  } else {
+    lanes.push({lab:'Load #m: scan + SUM once', v:CTV_SCAN, cls:'ctv-acc'});
+    for (let i = 1; i <= k; i++) lanes.push({lab:'Use ' + i + ': read #m', v:CTV_TMP, cls:'ctv-good'});
+  }
+  return {lanes, reads:lanes.reduce((a, x) => a + x.v, 0), runs:mode === 'cte' ? k : 1,
+    other:mode === 'cte' ? CTV_SCAN + CTV_TMP * k : CTV_SCAN * k};
+}
+function ctvCVerdict(k, mode, P){
+  if (mode === 'cte' && k === 1) return ['good', 'One use, one scan: ' + fmt(P.reads) + ' reads. A #temp table would only add a write step here (' + fmt(P.other) + ' reads). Keep the CTE.'];
+  if (mode === 'cte') return ['bad', 'The CTE is pasted in ' + (k === 2 ? 'twice' : k + ' times') + ', so dbo.Loan is usually scanned and summed ' + (k === 2 ? 'twice' : k + ' times') + ': ' + fmt(P.reads) + ' reads for a 1,200-row answer. A #temp table loaded once needs ' + fmt(P.other) + '.'];
+  if (k === 1) return ['', fmt(P.reads) + ' reads plus writing 10 pages into tempdb, a little more than the plain CTE (' + fmt(P.other) + '). With one use, the #temp table is just an extra step.'];
+  return ['good', 'dbo.Loan is scanned once (12,500 reads). Each use after that reads the 10-page saved result: ' + fmt(P.reads) + ' reads in total, against ' + fmt(P.other) + ' for the CTE. Saved ' + fmt(P.other - P.reads) + ' reads.'];
+}
+function ctvCStats(P, reads, done){
+  $('#ctvCS').innerHTML = ctvCell('Times the SUM ran', P.runs, P.runs > 1 ? 'bad' : 'good') +
+    ctvCell('Pages read', fmt(reads), done ? (P.reads > P.other ? 'bad' : 'good') : '') +
+    ctvCell(ctvCMode === 'cte' ? 'The #temp way' : 'The CTE way', fmt(P.other) + ' reads');
+}
+function ctvCRender(animate){
+  const k = ctvCRefs, P = ctvCPlan(k, ctvCMode), gen = ++ctvCGen;
+  $('#ctvCQ').innerHTML = hl(ctvCQuery(k, ctvCMode));
+  const pct = v => Math.max(0.6, v / CTV_SCAN * 100);
+  $('#ctvCL').innerHTML = P.lanes.map(x => ctvLane(esc(x.lab), animate ? 0 : pct(x.v), animate ? '…' : fmt(x.v), x.cls)).join('');
+  const [vc, vt] = ctvCVerdict(k, ctvCMode, P);
+  const fin = () => { ctvCStats(P, P.reads, true); $('#ctvCV').className = 'verdict ' + vc; $('#ctvCV').textContent = vt; };
+  if (!animate){ fin(); return; }
+  ctvCStats(P, 0, false); $('#ctvCV').className = 'verdict'; $('#ctvCV').textContent = '';
+  (async () => {
+    let sum = 0;
+    const els = $$('#ctvCL .ctv-lane');
+    for (let i = 0; i < els.length; i++){
+      await wait(150);
+      if (gen !== ctvCGen) return;
+      $('.ctv-lf', els[i]).style.width = pct(P.lanes[i].v) + '%';
+      await wait(550);
+      if (gen !== ctvCGen) return;
+      sum += P.lanes[i].v;
+      $('.ctv-lv', els[i]).textContent = fmt(P.lanes[i].v);
+      ctvCStats(P, sum, false);
+    }
+    if (gen === ctvCGen) fin();
+  })();
+}
+seg($$('#ctvC .seg')[0], v => { ctvCRefs = +v; ctvCRender(false); });
+seg($$('#ctvC .seg')[1], v => { ctvCMode = v; ctvCRender(false); });
+$('#ctvCGo').addEventListener('click', () => ctvCRender(true));
+
+/* ---------- views: SELECT * and table changes ---------- */
+const CTV_BASE = ['LoanId', 'Amount', 'Status'];
+const CTV_ROWS = [{LoanId:1001, Amount:250000, Status:'Open', Rate:6.24}, {LoanId:1002, Amount:410000, Status:'Settled', Rate:5.89}];
+const CTV_VT = {add:['LoanId', 'Amount', 'Status', 'Rate'], drop:['LoanId', 'Status'], swap:['LoanId', 'Status', 'Rate']};
+const CTV_E4502 = ['Msg 4502: View or function \x27dbo.vLoan\x27 has more column names specified than columns defined.', 'Msg 4413: Could not use view or function \x27dbo.vLoan\x27 because of binding errors.'];
+const CTV_E207 = ['Msg 207: Invalid column name \x27Amount\x27.', 'Msg 4413: Could not use view or function \x27dbo.vLoan\x27 because of binding errors.'];
+const CTV_E5074 = ['ALTER TABLE dbo.Loan DROP COLUMN Amount;', 'Msg 5074: The object \x27vLoan\x27 is dependent on column \x27Amount\x27.', 'Msg 4922: ALTER TABLE DROP COLUMN Amount failed because one or more objects access this column.'];
+let ctvVChange = 'add', ctvVRef = 0;
+function ctvVPlan(style, change, refreshed){
+  const breaking = change !== 'add';
+  if (style === 'bound'){
+    const table = breaking ? CTV_BASE : CTV_VT.add;
+    return {table, saved:CTV_BASE, heads:CTV_BASE, src:CTV_BASE, refused:breaking ? CTV_E5074 : null, c:'good',
+      v:breaking ? 'Blocked at deploy time. The ALTER TABLE fails, so the table and the view stay as they were. Whoever changes the table has to change the view first, on purpose.'
+                 : 'Allowed and harmless. Schemabinding only blocks changes to columns the view uses, so adding Rate is fine.' + (refreshed ? ' sp_refreshview changes nothing here.' : '')};
+  }
+  const table = CTV_VT[change];
+  if (style === 'named'){
+    if (!breaking) return {table, saved:CTV_BASE, heads:CTV_BASE, src:CTV_BASE, c:'good',
+      v:'Unaffected. Rate isn’t in the view because nobody listed it. Add it to the view on purpose when a caller needs it.'};
+    return {table, saved:CTV_BASE, err:CTV_E207, c:refreshed ? 'bad' : '',
+      v:refreshed ? 'sp_refreshview can’t help: it fails with the same error, because the view names a column that no longer exists. Fix the view’s definition.'
+                  : 'Loud failure when the view is queried. Better than wrong data, but it shows up when a user runs the report, not when the table was changed.'};
+  }
+  if (refreshed) return {table, saved:table, heads:table, src:table, c:breaking ? '' : 'good',
+    v:breaking ? 'Refreshed: the view works again with the table’s current columns. Any report that read Amount from it now gets a clear error instead.'
+               : 'Refreshed: the saved list now matches the table, so Rate appears. Fixed until the next table change, and only if someone remembers to refresh.'};
+  if (table.length < CTV_BASE.length) return {table, saved:CTV_BASE, err:CTV_E4502, c:'bad',
+    v:'Broken. The view saved 3 columns but the table now has 2, so every query on the view fails until someone refreshes or fixes it.'};
+  const src = table.slice(0, CTV_BASE.length), wrong = src.some((x, i) => x !== CTV_BASE[i]);
+  return {table, saved:CTV_BASE, heads:CTV_BASE, src, c:wrong ? 'bad' : '',
+    v:wrong ? 'Silently wrong, the worst case. There are still 3 columns, so no error. Columns are matched by position, so the "Amount" heading now shows Status values and "Status" shows Rate. Reports keep running with nonsense in them.'
+            : 'Stale. Rate is in the table but not in the view: it still serves the 3 columns it saved on creation day. Run sp_refreshview (or ALTER VIEW) to pick it up.'};
+}
+function ctvVVal(r, c){ const v = r[c]; return typeof v === 'number' && c === 'Amount' ? fmt(v) : String(v); }
+function ctvVRender(){
+  const style = $('#ctvVS').value, P = ctvVPlan(style, ctvVChange, ctvVRef);
+  const chip = (t, cls) => '<span class="ctv-chip' + (cls ? ' ' + cls : '') + '">' + esc(t) + '</span>';
+  const gone = CTV_BASE.filter(c => !P.table.includes(c));
+  $('#ctvVT').innerHTML = P.table.map(c => chip(c, CTV_BASE.includes(c) ? '' : 'ctv-new')).join('') + gone.map(c => chip(c, 'ctv-gone')).join('');
+  $('#ctvVC').innerHTML = P.saved.map((c, i) => chip(c, !P.table.includes(c) ? 'ctv-gone' : P.src && P.src[i] !== c ? 'ctv-off' : '')).join('');
+  const box = (lines, cls) => '<div class="ctv-err ' + cls + '">' + lines.map(l => '<span>' + esc(l) + '</span>').join('') + '</div>';
+  let h = '';
+  if (P.refused) h += box(P.refused, 'ctv-refused');
+  if (P.err) h += box(P.err, '');
+  else {
+    h += '<div class="tbl-wrap"><table class="grid ctv-vt"><thead><tr>' + P.heads.map(c => '<th>' + esc(c) + '</th>').join('') + '</tr></thead><tbody>' +
+      CTV_ROWS.map(r => '<tr>' + P.src.map((c, i) => '<td' + (c !== P.heads[i] ? ' class="ctv-wrong"' : '') + '>' + esc(ctvVVal(r, c)) + '</td>').join('') + '</tr>').join('') + '</tbody></table></div>';
+  }
+  $('#ctvVR').innerHTML = h;
+  $('#ctvVV').className = 'verdict ' + P.c; $('#ctvVV').textContent = P.v;
+}
+$('#ctvVS').addEventListener('change', ctvVRender);
+seg($$('#ctvV .seg')[0], v => { ctvVChange = v; ctvVRender(); });
+seg($$('#ctvV .seg')[1], v => { ctvVRef = +v; ctvVRender(); });
+
+/* ---------- functions: estimate vs actual ---------- */
+const CTV_FE = {inline:{10:12, 10000:9400, 1000000:1020000}, m110:1, m130:100};
+const CTV_BORROWER = 5000;
+let ctvFRows = 10;
+function ctvFPlan(t, n){
+  const est = t === 'inline' ? CTV_FE.inline[n] : t === 'm140' ? n : CTV_FE[t];
+  const nl = est * 3 < CTV_BORROWER, reads = nl ? n * 3 : CTV_BORROWER, best = Math.min(n * 3, CTV_BORROWER);
+  return {t, n, est, nl, join:nl ? 'Nested Loops' : 'Hash Match', reads, best, right:reads === best};
+}
+function ctvFVerdict(P){
+  if (P.t === 'inline') return ['good', 'The inline function is expanded like a view, so the optimiser estimates from real statistics (' + fmt(P.est) + ' rows) and picks ' + P.join + ': ' + fmt(P.reads) + ' reads of dbo.Borrower.'];
+  if (P.t === 'm140') return ['good', 'Interleaved execution (SQL Server 2017+, compat 140+) runs the function first, then plans the join with the real ' + fmt(P.n) + ' rows: ' + P.join + ', ' + fmt(P.reads) + ' reads. The table variable is still filled first, and this only applies in read-only queries.'];
+  if (P.right) return ['', 'The fixed guess of ' + fmt(P.est) + (P.est === 1 ? ' row' : ' rows') + ' is wrong, but harmless at this size: Nested Loops is the right join for ' + fmt(P.n) + ' rows anyway. The function still writes its rows into a table variable first.'];
+  return ['bad', 'Guessed ' + fmt(P.est) + ', got ' + fmt(P.n) + '. Planned for a handful of rows, it looks borrowers up one at a time: ' + fmt(P.reads) + ' reads instead of 5,000 with a Hash Match, ' + fmt(P.reads / CTV_BORROWER) + '× the work. Memory for sorts and hashes is sized from the same bad guess.'];
+}
+function ctvFRender(){
+  const P = ctvFPlan($('#ctvFT').value, ctvFRows), inl = P.t === 'inline';
+  const lg = v => Math.max(0.6, Math.log10(v + 1) / Math.log10(1e6 + 1) * 100);
+  const close = P.est / P.n >= 0.5 && P.est / P.n <= 2;
+  $('#ctvFB').innerHTML = ctvLane('Estimated rows', lg(P.est), fmt(P.est), close ? 'ctv-good' : 'ctv-hot') + ctvLane('Actual rows', lg(P.n), fmt(P.n), 'ctv-acc');
+  $('#ctvFC').innerHTML = [
+    ['Function', inl ? 'Expanded into the query' : 'Fills a table variable', inl ? 'planned with dbo.Loan statistics' : fmt(P.n) + ' rows written first', inl ? 'ok' : ''],
+    ['Join chosen', P.join, 'planned for ' + fmt(P.est) + (P.est === 1 ? ' row' : ' rows'), P.right ? 'ok' : 'no'],
+    ['dbo.Borrower', fmt(P.reads) + ' page reads', P.nl ? fmt(P.n) + ' lookups × 3 pages' : 'one full read of 5,000 pages', P.right ? 'ok' : 'no']].map(fcard).join('');
+  $('#ctvFS').innerHTML = ctvCell('Estimated rows', fmt(P.est), close ? 'good' : 'hot') + ctvCell('Actual rows', fmt(P.n)) + ctvCell('Join', P.join, P.right ? 'good' : 'bad') + ctvCell('Borrower reads', fmt(P.reads), P.right ? 'good' : 'bad');
+  const [c, v] = ctvFVerdict(P);
+  $('#ctvFV').className = 'verdict ' + c; $('#ctvFV').textContent = v;
+}
+$('#ctvFT').addEventListener('change', ctvFRender);
+seg($('#ctvF .seg'), v => { ctvFRows = +v; ctvFRender(); });
+
+ctvCRender(false); ctvVRender(); ctvFRender();
+
+
+/* ---------- dates: shared ---------- */
+const dtmCell = (k, v, c) => '<div><div class="k">' + k + '</div><div class="v"' + (c ? ' style="color:var(--' + c + ')"' : '') + '>' + v + '</div></div>';
+const dtmP2 = n => String(n).padStart(2, '0');
+const DTM_MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const DTM_DOW = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const dtmUtc = (y, m, d, h) => Date.UTC(y, m - 1, d, h || 0);
+const dtmDim = (y, m) => new Date(Date.UTC(y, m, 0)).getUTCDate();
+const dtmShort = a => a[2] + ' ' + DTM_MON[a[1] - 1] + ' ' + a[0];
+
+/* ---------- dates: literals ---------- */
+// a, b = the two small numbers in the order written; m, d = what the writer meant
+const DTM_LITS = [
+  {s:'20260304', k:'iso', a:3, b:4, m:3, d:4},
+  {s:'2026-03-04', k:'ydash', a:3, b:4, m:3, d:4},
+  {s:'2026-03-04T09:30:00', k:'iso', a:3, b:4, m:3, d:4, t:'09:30:00'},
+  {s:'04/03/2026', k:'num', a:4, b:3, m:3, d:4},
+  {s:'2026-03-13', k:'ydash', a:3, b:13, m:3, d:13},
+  {s:'13/03/2026', k:'num', a:13, b:3, m:3, d:13}];
+const DTM_TYPES = ['DATE', 'DATETIME', 'DATETIME2'];
+let dtmLType = 'DATETIME', dtmLLang = 'dmy';
+function dtmRead(L, type, lang){
+  let m, d, how;
+  if (L.k === 'iso'){ m = L.a; d = L.b; how = 'ISO: year, month, day'; }
+  else if (L.k === 'ydash'){
+    if (type === 'DATETIME' && lang === 'dmy'){ m = L.b; d = L.a; how = 'year, DAY, month'; }
+    else { m = L.a; d = L.b; how = type === 'DATETIME' ? 'year, month, day (mdy)' : type + ': always ISO'; }
+  }
+  else if (lang === 'mdy'){ m = L.a; d = L.b; how = 'month first (mdy)'; }
+  else { m = L.b; d = L.a; how = 'day first (dmy)'; }
+  const err = m < 1 || m > 12 || d < 1 || d > dtmDim(2026, m);
+  return {m, d, how, err, ok:!err && m === L.m && d === L.d};
+}
+function dtmStore(type, r, t){
+  if (r.err) return 'Conversion error';
+  const day = '2026-' + dtmP2(r.m) + '-' + dtmP2(r.d), tm = t || '00:00:00';
+  return type === 'DATE' ? day : type === 'DATETIME' ? day + ' ' + tm + '.000' : day + ' ' + tm + '.0000000';
+}
+const dtmSafe = L => DTM_TYPES.every(ty => ['mdy','dmy'].every(lg => dtmRead(L, ty, lg).ok));
+function dtmLRender(){
+  const i = +$('#dtmLS').value, L = DTM_LITS[i], r = dtmRead(L, dtmLType, dtmLLang), stored = dtmStore(dtmLType, r, L.t);
+  const lang = dtmLLang === 'dmy' ? 'British' : 'us_english';
+  $('#dtmLQ').innerHTML = hl('SET LANGUAGE ' + lang + ';   -- DATEFORMAT ' + dtmLLang + '\nSELECT CAST(\x27' + L.s + '\x27 AS ' + dtmLType + ');   -- ' + stored);
+  const meant = L.d + ' ' + DTM_MON[L.m - 1] + ' 2026' + (L.t ? ' ' + L.t.slice(0, 5) : '');
+  $('#dtmLB').innerHTML = dtmCell('Read as', esc(r.how), r.ok ? '' : 'bad') + dtmCell('Stored', esc(stored), r.ok ? 'good' : 'bad') + dtmCell('You meant', meant);
+  let h = '<thead><tr><th>Literal (' + lang + ')</th>' + DTM_TYPES.map(t => '<th>' + t + '</th>').join('') + '</tr></thead><tbody>';
+  DTM_LITS.forEach((x, j) => {
+    h += '<tr' + (j === i ? ' class="dtm-row"' : '') + '><td>' + esc('\x27' + x.s + '\x27') + '</td>' + DTM_TYPES.map(ty => {
+      const q = dtmRead(x, ty, dtmLLang), txt = q.err ? 'error' : q.d + ' ' + DTM_MON[q.m - 1];
+      return '<td class="' + (q.ok ? 'dtm-ok' : 'dtm-bad') + (j === i && ty === dtmLType ? ' dtm-sel' : '') + '">' + txt + '</td>';
+    }).join('') + '</tr>';
+  });
+  $('#dtmLM').innerHTML = h + '</tbody>';
+  let v, c;
+  if (r.err){ c = 'bad'; v = 'Conversion error: SQL Server read month ' + r.m + ', and there are only 12. At least this one fails loudly, so you find out today and not at month end.'; }
+  else if (!r.ok){ c = 'bad'; v = 'Wrong date, and no error. SQL Server stored ' + r.d + ' ' + DTM_MON[r.m - 1] + ' instead of ' + L.d + ' ' + DTM_MON[L.m - 1] + '. A repayment due in March now shows as due in ' + DTM_MON[r.m - 1] + ', and nothing warns anyone.'; }
+  else if (dtmSafe(L)){ c = 'good'; v = 'Safe. ' + (L.t ? 'The T between date and time makes this ISO 8601, which' : 'Eight digits with no separators') + ' means the same date under every language, DATEFORMAT and date type.'; }
+  else { c = ''; v = 'Right this time, but only by luck. Change the language' + (L.k === 'ydash' ? ' or the column type' : '') + ' and the same text gives a different date or an error. Look down the table for the red cells.'; }
+  $('#dtmLV').className = 'verdict ' + c; $('#dtmLV').textContent = v;
+}
+$('#dtmLS').addEventListener('change', dtmLRender);
+seg($('#dtmLT'), v => { dtmLType = v; dtmLRender(); });
+seg($('#dtmLG'), v => { dtmLLang = v; dtmLRender(); });
+
+/* ---------- dates: DATEDIFF boundaries ---------- */
+const DTM_PAIRS = [
+  {a:[2025,12,31], b:[2026,1,1]},
+  {a:[2026,1,31], b:[2026,2,1]},
+  {a:[2026,3,7], b:[2026,3,8]},
+  {a:[2008,9,15], b:[2026,3,1], age:true},
+  {a:[2026,1,1], b:[2026,12,31]}];
+const DTM_UN = {YEAR:'year', MONTH:'month', WEEK:'week', DAY:'day'};
+let dtmDUnit = 'YEAR', dtmDGen = 0;
+const dtmDays = (a, b) => Math.round((dtmUtc(...b) - dtmUtc(...a)) / 864e5);
+function dtmBounds(a, b, u){
+  const out = [];
+  if (u === 'YEAR') for (let y = a[0] + 1; y <= b[0]; y++) out.push([y, 1, 1]);
+  else if (u === 'MONTH'){
+    let y = a[0], m = a[1];
+    for (;;){ m++; if (m > 12){ m = 1; y++; } if (y > b[0] || (y === b[0] && m > b[1])) break; out.push([y, m, 1]); }
+  }
+  else {
+    for (let t = dtmUtc(...a) + 864e5, end = dtmUtc(...b); t <= end; t += 864e5){
+      const x = new Date(t);
+      if (u === 'DAY' || x.getUTCDay() === 0) out.push([x.getUTCFullYear(), x.getUTCMonth() + 1, x.getUTCDate()]);
+    }
+  }
+  return out;
+}
+function dtmWhole(a, b, u){
+  if (u === 'YEAR') return b[0] - a[0] - (b[1] < a[1] || (b[1] === a[1] && b[2] < a[2]) ? 1 : 0);
+  if (u === 'MONTH') return (b[0] - a[0]) * 12 + b[1] - a[1] - (b[2] < a[2] ? 1 : 0);
+  if (u === 'WEEK') return Math.floor(dtmDays(a, b) / 7);
+  return dtmDays(a, b);
+}
+const dtmPl = (n, u) => fmt(n) + ' ' + DTM_UN[u] + (n === 1 ? '' : 's');
+function dtmDRender(shown){
+  const P = DTM_PAIRS[+$('#dtmDP').value], B = dtmBounds(P.a, P.b, dtmDUnit), n = B.length, whole = dtmWhole(P.a, P.b, dtmDUnit);
+  const iso = x => '\x27' + x[0] + dtmP2(x[1]) + dtmP2(x[2]) + '\x27';
+  $('#dtmDQ').innerHTML = hl('SELECT DATEDIFF(' + dtmDUnit + ', ' + iso(P.a) + ', ' + iso(P.b) + ');   -- ' + n);
+  const t0 = dtmUtc(...P.a), span = dtmUtc(...P.b) - t0, pos = x => 4 + (dtmUtc(...x) - t0) / span * 92;
+  const vis = shown === undefined ? n : shown;
+  let h = '<div class="dtm-line"></div><i class="dtm-end" style="left:4%"></i><i class="dtm-end" style="left:96%"></i>';
+  if (n > 300) h += '<div class="dtm-band" style="left:' + pos(B[0]).toFixed(2) + '%;width:' + (96 - pos(B[0])).toFixed(2) + '%;opacity:' + (vis ? 0.75 : 0) + '"></div>';
+  else h += B.map((x, j) => { const p = pos(x); return '<i class="dtm-tick' + (j < vis ? '' : ' dtm-hide') + '" style="left:' + p.toFixed(2) + '%">' + (n <= 3 ? '<b class="' + (p > 70 ? 'dtm-r' : p < 30 ? 'dtm-l' : '') + '">' + dtmShort(x) + '</b>' : '') + '</i>'; }).join('');
+  h += '<div class="dtm-tl"><span>' + dtmShort(P.a) + '</span><span>' + dtmShort(P.b) + '</span></div>';
+  $('#dtmDT').innerHTML = h;
+  const same = n === whole;
+  $('#dtmDS').innerHTML = dtmCell('DATEDIFF says', fmt(Math.min(vis, n)), same ? 'good' : 'bad') + dtmCell('Whole ' + DTM_UN[dtmDUnit] + 's passed', fmt(whole), 'good') + dtmCell('Days apart', fmt(dtmDays(P.a, P.b)));
+  let v;
+  const bnd = k => fmt(k) + ' ' + {YEAR:k === 1 ? 'year boundary (a 1 January)' : 'year boundaries (each a 1 January)', MONTH:k === 1 ? 'month boundary (a 1st)' : 'month boundaries (each a 1st)', WEEK:k === 1 ? 'Sunday' : 'Sundays', DAY:k === 1 ? 'midnight' : 'midnights'}[dtmDUnit];
+  if (same && dtmDUnit === 'DAY') v = 'They agree: ' + dtmPl(n, dtmDUnit) + '. On plain dates DAY always agrees, because every day is exactly one midnight.';
+  else if (same && n === 0) v = 'They agree: 0. No boundary was crossed and no full ' + DTM_UN[dtmDUnit] + ' passed, but that’s luck, not a rule.';
+  else if (same) v = 'They agree: ' + dtmPl(n, dtmDUnit) + '. Each boundary crossed happens to be a full ' + DTM_UN[dtmDUnit] + ' here, but that’s luck, not a rule.';
+  else v = 'DATEDIFF says ' + fmt(n) + ', but only ' + dtmPl(whole, dtmDUnit) + ' really passed. It counted ' + bnd(n) + ' crossed.' + (P.age && dtmDUnit === 'YEAR' ? ' An "18 or over" check on DATEDIFF(YEAR) would approve this 17-year-old borrower.' : '');
+  $('#dtmDV').className = 'verdict ' + (same ? 'good' : 'bad'); $('#dtmDV').textContent = v;
+}
+async function dtmDCount(){
+  const g = ++dtmDGen, n = dtmBounds(DTM_PAIRS[+$('#dtmDP').value].a, DTM_PAIRS[+$('#dtmDP').value].b, dtmDUnit).length;
+  const step = Math.max(1, Math.ceil(n / 30));
+  dtmDRender(0); await wait(300); if (g !== dtmDGen) return;
+  for (let k = step; k < n + step; k += step){ dtmDRender(Math.min(k, n)); await wait(n <= 3 ? 500 : 70); if (g !== dtmDGen) return; }
+  dtmDRender();
+}
+$('#dtmDP').addEventListener('change', () => { dtmDGen++; dtmDRender(); });
+seg($('#dtmDU'), v => { dtmDUnit = v; dtmDGen++; dtmDRender(); });
+$('#dtmDGo').addEventListener('click', dtmDCount);
+
+/* ---------- dates: time zones ---------- */
+const DTM_Z = {apr:dtmUtc(2026, 4, 4, 10), oct:dtmUtc(2026, 10, 3, 10)};
+// Sydney 2026: AEDT (+11) until 4 Apr 16:00 UTC, AEST (+10) until 3 Oct 16:00 UTC, then AEDT again
+const dtmSydOff = t => t >= dtmUtc(2026, 4, 4, 16) && t < dtmUtc(2026, 10, 3, 16) ? 10 : 11;
+let dtmZWin = 'apr', dtmZGen = 0;
+function dtmWall(t, off){ const x = new Date(t + off * 36e5); return DTM_DOW[x.getUTCDay()] + ' ' + x.getUTCDate() + ' ' + DTM_MON[x.getUTCMonth()] + ' ' + dtmP2(x.getUTCHours()) + ':' + dtmP2(x.getUTCMinutes()); }
+const dtmHour = (t, off) => new Date(t + off * 36e5).getUTCHours();
+const dtmOffS = o => '+' + dtmP2(o) + ':00';
+function dtmZHours(){
+  const base = DTM_Z[dtmZWin], hrs = [];
+  for (let i = 0; i < 24; i++){ const t = base + i * 36e5; const o = dtmSydOff(t); hrs.push({t, off:o, h:dtmHour(t, o), key:Math.floor((t + o * 36e5) / 36e5)}); }
+  hrs.forEach((x, i) => { x.rep = hrs.some((y, j) => j !== i && y.key === x.key); x.gapBefore = i > 0 && (x.h - hrs[i - 1].h + 24) % 24 === 2; });
+  return hrs;
+}
+function dtmZRender(){
+  const i = +$('#dtmZR').value, hrs = dtmZHours(), cur = hrs[i], t = cur.t, off = cur.off;
+  $('#dtmZN').textContent = dtmWall(t, 0);
+  $('#dtmZC').innerHTML = hrs.map((x, j) => (x.gapBefore ? '<span class="dtm-gap">' + dtmP2(hrs[j - 1].h + 1) + ':00 skipped</span>' : '') + '<span class="' + [x.rep ? 'dtm-rep' : '', j === i ? 'dtm-cur' : ''].join(' ').trim() + '">' + (x.h === 0 ? 'Sun ' : '') + dtmP2(x.h) + ':00</span>').join('');
+  const naiveWrong = off !== 10;
+  const row = (a, b, c, cls) => '<tr' + (cls ? ' class="' + cls + '"' : '') + '><td>' + a + '</td><td>' + b + '</td><td>' + c + '</td></tr>';
+  $('#dtmZT').innerHTML = '<thead><tr><th>Shown as</th><th>Wall clock</th><th>Offset</th></tr></thead><tbody>' +
+    row('CreatedUtc (stored)', dtmWall(t, 0), '+00:00') +
+    row('Sydney (AUS Eastern)', dtmWall(t, off), dtmOffS(off) + (off === 11 ? ' AEDT' : ' AEST')) +
+    row('Brisbane (E. Australia)', dtmWall(t, 10), '+10:00 all year') +
+    row('Perth (W. Australia)', dtmWall(t, 8), '+08:00 all year') +
+    row('DATEADD(HOUR, 10, CreatedUtc)', dtmWall(t, 10), naiveWrong ? 'wrong for Sydney' : 'right, today', naiveWrong ? 'dtm-wrong' : '') + '</tbody>';
+  $('#dtmZS').innerHTML = dtmCell('Sydney offset', dtmOffS(off), off === 11 ? 'hot' : '') + dtmCell('Sydney wall clock', dtmP2(cur.h) + ':00', cur.rep ? 'hot' : '') + dtmCell('Add-10-hours error', naiveWrong ? '1 hour' : 'none', naiveWrong ? 'bad' : 'good');
+  let v = naiveWrong ? 'Daylight saving is on in Sydney (UTC+11), so the add-10-hours shortcut shows ' + dtmP2(dtmHour(t, 10)) + ':00 instead of ' + dtmP2(cur.h) + ':00. Brisbane really is +10; Sydney isn’t, for half the year.' : 'Sydney is on standard time (UTC+10), so the add-10-hours shortcut happens to be right tonight. It will be an hour out again ' + (dtmZWin === 'oct' ? 'from tonight’s change.' : 'from October.');
+  if (cur.rep) v += ' Careful: Sydney’s ' + dtmP2(cur.h) + ':00 happens twice tonight, once at +11 and once at +10. A local time alone can’t say which loan came first; the UTC value can.';
+  else if (hrs.some(x => x.gapBefore)) v += ' Tonight Sydney jumps from 01:59 to 03:00, so a local time of 02:30 never exists. UTC has no gap.';
+  $('#dtmZV').className = 'verdict ' + (naiveWrong ? 'bad' : ''); $('#dtmZV').textContent = v;
+}
+async function dtmZPlay(){
+  const g = ++dtmZGen;
+  for (let i = 0; i < 24; i++){ $('#dtmZR').value = i; dtmZRender(); await wait(450); if (g !== dtmZGen) return; }
+}
+seg($('#dtmZW'), v => { dtmZWin = v; dtmZGen++; dtmZRender(); });
+$('#dtmZR').addEventListener('input', () => { dtmZGen++; dtmZRender(); });
+$('#dtmZGo').addEventListener('click', dtmZPlay);
+
+dtmLRender(); dtmDRender(); dtmZRender();
+
+
+/* ---------- data fixes: shared ---------- */
+const sfxCell = (k, v, c) => '<div><div class="k">' + k + '</div><div class="v"' + (c ? ' style="color:var(--' + c + ')"' : '') + '>' + v + '</div></div>';
+const sfxPill = (t, c) => '<span class="pill' + (c ? ' ' + c : '') + '">' + esc(t) + '</span>';
+
+/* ---------- data fixes: what F5 runs ---------- */
+const SFX_HL = [
+  'SET XACT_ABORT ON;',
+  'BEGIN TRAN;',
+  'UPDATE dbo.Loan SET BrokerId = 17',
+  "WHERE BrokerId = 9 AND Status = 'Open';",
+  "IF @@ROWCOUNT <> 212 BEGIN ROLLBACK; THROW 50001, 'Wrong count', 1; END;",
+  'COMMIT;'];
+const SFX_HSEL = {all:[0, 5], l3:[2, 2], l23:[1, 2], l24:[1, 3]};
+const SFX_HTOTAL = 48000, SFX_HWANT = 212;
+let sfxHMode = 'all', sfxHGen = 0;
+function sfxHPlan(mode){
+  const r = SFX_HSEL[mode], st = {}, out = [];
+  let tran = 'none', rows = 0;
+  for (let i = r[0]; i <= r[1]; i++){
+    st[i] = 'ok';
+    if (i === 1) tran = 'open';
+    else if (i === 2){ rows = r[1] >= 3 ? SFX_HWANT : SFX_HTOTAL; out.push({t:'(' + rows + ' rows affected)'}); }
+    else if (i === 4 && rows !== SFX_HWANT){ st[i] = 'err'; out.push({t:'Msg 50001: Wrong count', e:true}); tran = 'rolled'; rows = 0; break; }
+    else if (i === 5){ tran = 'committed'; }
+  }
+  if (tran === 'none' && rows) tran = 'auto';
+  return {r, st, out, tran, rows};
+}
+const SFX_HTRAN = {none:['none', ''], auto:['none (autocommit)', 'bad'], open:['OPEN, @@TRANCOUNT = 1', 'hot'], committed:['committed', 'good'], rolled:['rolled back', 'good']};
+function sfxHVerdict(p){
+  if (p.tran === 'committed') return {c:'good', t:'Everything ran: the change, the guard (212 = 212) and the COMMIT. Exactly the 212 open loans of broker 9 moved to broker 17.'};
+  if (p.tran === 'auto') return {c:'bad', t:'All 48,000 loans now belong to broker 17. With no BEGIN TRAN, SQL Server saved the change the moment it finished. Typing ROLLBACK now only gets error 3903 (no matching BEGIN TRANSACTION). It’s time to restore a copy from backup.'};
+  if (p.rows === SFX_HTOTAL) return {c:'', t:'Close call. 48,000 rows changed, but inside an open transaction, so ROLLBACK still undoes it all. Do it now: that many row locks is far past the ~5,000-lock escalation point, so the whole table is probably locked and everyone else is waiting.'};
+  return {c:'', t:'Right rows, but the guard and the COMMIT never ran. The 212 changed loans stay locked until you COMMIT or ROLLBACK, and if you close the tab SSMS asks whether to commit.'};
+}
+function sfxHPaint(mode, st, out, fin){
+  const r = SFX_HSEL[mode], shade = mode !== 'all';
+  $('#sfxHE').innerHTML = SFX_HL.map((s, i) => {
+    const inSel = i >= r[0] && i <= r[1], k = st[i] || (fin && !inSel ? 'off' : '');
+    const pill = k === 'ok' ? sfxPill('ran', 'good') : k === 'err' ? sfxPill('THROW', 'bad') : k === 'run' ? sfxPill('running') : k === 'off' ? sfxPill('not run', 'mute') : '';
+    return '<div class="sfx-ln' + (shade && inSel ? ' sfx-sel' : '') + (k ? ' sfx-' + k : '') + '"><span class="sfx-no">' + (i + 1) + '</span><code>' + hl(s) + '</code>' + pill + '</div>';
+  }).join('');
+  $('#sfxHO').innerHTML = '<b>Messages</b>' + (out.length ? out.map(o => '<span' + (o.e ? ' class="sfx-e"' : '') + '>' + esc(o.t) + '</span>').join('') : '<span class="sfx-dim">Press F5 to run.</span>');
+}
+function sfxHFinal(){
+  const p = sfxHPlan(sfxHMode), tr = SFX_HTRAN[p.tran], v = sfxHVerdict(p);
+  sfxHPaint(sfxHMode, p.st, p.out, true);
+  $('#sfxHS').innerHTML = sfxCell('Lines run', p.r[0] === p.r[1] ? String(p.r[0] + 1) : (p.r[0] + 1) + '–' + (p.r[1] + 1)) +
+    sfxCell('Rows changed', fmt(p.rows), p.rows === SFX_HTOTAL ? 'bad' : '') +
+    sfxCell('Transaction', tr[0], tr[1]) +
+    sfxCell('Saved for good?', p.tran === 'committed' ? 'yes, as planned' : p.tran === 'auto' ? 'yes, instantly' : p.tran === 'open' ? 'not yet' : 'no', p.tran === 'auto' ? 'bad' : p.tran === 'open' ? 'hot' : 'good');
+  $('#sfxHV').className = 'verdict ' + v.c; $('#sfxHV').textContent = v.t;
+}
+seg($('#sfxH .seg'), v => { sfxHMode = v; sfxHGen++; sfxHFinal(); });
+$('#sfxHGo').addEventListener('click', async () => {
+  const g = ++sfxHGen, p = sfxHPlan(sfxHMode), st = {}, out = [];
+  $('#sfxHS').innerHTML = ''; $('#sfxHV').textContent = '';
+  for (let i = p.r[0]; i <= p.r[1]; i++){
+    if (!p.st[i]) break;
+    st[i] = 'run'; sfxHPaint(sfxHMode, st, out, false);
+    await wait(500); if (g !== sfxHGen) return;
+    st[i] = p.st[i];
+    if (i === 2) out.push(p.out[0]);
+    if (p.st[i] === 'err') out.push(p.out[p.out.length - 1]);
+  }
+  sfxHFinal();
+});
+sfxHFinal();
+
+/* ---------- data fixes: row-count guard ---------- */
+const SFX_GWHERE = "WHERE l.BrokerId = 9 AND l.Status = 'Open';";
+const SFX_G = {
+  ok:{n:212, w:SFX_GWHERE},
+  new:{n:213, w:SFX_GWHERE},
+  typo:{n:640, w:'WHERE l.BrokerId = 9;'},
+  print:{n:212, w:SFX_GWHERE, pr:true}};
+const SFX_GEXP = 212;
+let sfxGGuard = 'on', sfxGGen = 0;
+function sfxGPlan(k, guard){
+  const s = SFX_G[k], on = guard === 'on', saw = s.pr ? 0 : s.n, pass = !on || saw === SFX_GEXP;
+  const L = [{src:'SELECT ... ' + SFX_GWHERE + '   -- earlier', pill:[SFX_GEXP + ' rows', '']},
+    {src:'BEGIN TRAN;', pill:['ok', 'good']},
+    {src:'UPDATE l SET l.BrokerId = 17 OUTPUT deleted.LoanId, deleted.BrokerId INTO dbo.Fix_T1234_Backup ... ' + s.w, pill:[fmt(s.n) + ' rows', s.n === SFX_GEXP ? 'good' : 'hot']}];
+  if (s.pr) L.push({src:"PRINT 'Broker 9 loans moved';", pill:['ok', 'good']});
+  if (on){
+    L.push({src:'SET @Actual = @@ROWCOUNT;', pill:['@Actual = ' + saw, saw === SFX_GEXP ? 'good' : 'hot']});
+    L.push(pass ? {src:'IF @Actual <> @Expected ...', pill:['passed', 'good']}
+      : {src:'IF @Actual <> @Expected BEGIN ROLLBACK; THROW ... END;', pill:['ROLLBACK', 'bad'], err:true, m:'Msg 50001: Row count does not match. Nothing was changed.'});
+  }
+  L.push(pass ? {src:'COMMIT;', pill:['ok', 'good']} : {src:'COMMIT;', pill:['not run', 'mute'], skip:true});
+  return {L, on, saw, pass, n:s.n, k};
+}
+const SFX_GV = {
+  on:{ok:['good', 'Counts match (212 = 212), so it commits. 212 loans moved, and their 212 old broker ids sit in the backup table in case anyone needs them back.'],
+    new:['good', 'Stopped. 213 ≠ 212: a loan matched that wasn’t there when you looked. Everything rolled back, backup rows included. Look at the new loan, then rerun with @Expected = 213 if it really belongs.'],
+    typo:['good', 'Caught. Without the Status filter the UPDATE hit 640 loans, closed ones too. The guard saw 640 ≠ 212 and rolled back, so nothing changed.'],
+    print:['', 'A false alarm, but a safe one. The UPDATE changed the right 212 rows, but PRINT reset @@ROWCOUNT to 0 before it was saved, so the guard saw 0 and rolled back. Capture @@ROWCOUNT on the very next line.']},
+  off:{ok:['', 'Committed 212 rows. Right this time, but only because nothing went wrong. Nothing would have stopped it if something had.'],
+    new:['bad', 'Committed 213 rows, including a loan you never looked at. Maybe it should have moved, maybe not. Nobody will know until a broker complains.'],
+    typo:['bad', 'Committed 640 rows: 428 closed loans moved to broker 17 as well. The backup table holds their old values, so you can put them back, but only because you saved them.'],
+    print:['', 'Committed 212 rows. Fine, but nothing was checked: with the Status filter missing it would have committed 640 just as happily.']}};
+function sfxGPaint(p, upto){
+  $('#sfxGL').innerHTML = p.L.map((s, i) => {
+    const done = upto === undefined || i < upto, cur = upto === i;
+    const cls = cur ? 'run' : !done ? '' : s.err ? 'err' : s.skip ? 'skip' : 'ok';
+    const pill = cur ? sfxPill('running') : done ? sfxPill(s.pill[0], s.pill[1]) : '';
+    return '<div class="stmt ' + cls + '"><span class="src">' + hl(s.src) + '</span>' + pill + (done && s.m ? '<div class="sfx-m">' + esc(s.m) + '</div>' : '') + '</div>';
+  }).join('');
+}
+function sfxGFinal(){
+  const p = sfxGPlan($('#sfxGS').value, sfxGGuard), v = SFX_GV[sfxGGuard][p.k], kept = p.pass ? p.n : 0;
+  sfxGPaint(p);
+  $('#sfxGT').innerHTML = sfxCell('Guard saw', p.on ? fmt(p.saw) : 'no guard', !p.on ? 'muted' : p.saw === SFX_GEXP ? 'good' : 'hot') +
+    sfxCell('Outcome', p.pass ? 'COMMIT' : 'ROLLBACK', p.pass ? (p.n === SFX_GEXP ? 'good' : 'bad') : 'good') +
+    sfxCell('Loans changed', fmt(kept), kept && kept !== SFX_GEXP ? 'bad' : '') +
+    sfxCell('Backup rows', fmt(kept));
+  $('#sfxGV').className = 'verdict ' + v[0]; $('#sfxGV').textContent = v[1];
+}
+seg($('#sfxG .seg'), v => { sfxGGuard = v; sfxGGen++; sfxGFinal(); });
+$('#sfxGS').addEventListener('change', () => { sfxGGen++; sfxGFinal(); });
+$('#sfxGGo').addEventListener('click', async () => {
+  const g = ++sfxGGen, p = sfxGPlan($('#sfxGS').value, sfxGGuard);
+  $('#sfxGT').innerHTML = ''; $('#sfxGV').textContent = '';
+  for (let i = 0; i < p.L.length; i++){ sfxGPaint(p, i); await wait(p.L[i].skip ? 200 : 550); if (g !== sfxGGen) return; }
+  sfxGFinal();
+});
+sfxGFinal();
+
+/* ---------- data fixes: UPDATE ... FROM with duplicate matches ---------- */
+const SFX_JL = [{id:5521, r:6.49}, {id:5522, r:6.79}, {id:5523, r:7.05}];
+const SFX_JI = [{id:5521, r:5.89, t:'09:02'}, {id:5521, r:6.19, t:'09:15'}, {id:5522, r:6.29, t:'09:04'}, {id:5523, r:6.55, t:'09:05'}];
+let sfxJMode = 'raw', sfxJGen = 0, sfxJHist = [];
+function sfxJRun(mode, coin){
+  if (mode === 'merge') return {win:-1, rows:0, err:true, rate:SFX_JL[0].r};
+  const win = mode === 'dedup' ? 1 : (coin < 0.5 ? 0 : 1);
+  return {win, rows:SFX_JL.length, err:false, rate:SFX_JI[win].r};
+}
+function sfxJPaint(res, scan){
+  const dd = sfxJMode === 'dedup';
+  $('#sfxJI').innerHTML = '<thead><tr><th colspan="' + (dd ? 4 : 3) + '">dbo.RateImport</th></tr><tr><th class="num">LoanId</th><th class="num">NewRate</th><th>ImportedAt</th>' + (dd ? '<th class="num">rn</th>' : '') + '</tr></thead><tbody>' +
+    SFX_JI.map((x, i) => {
+      const dup = x.id === 5521, c = [];
+      if (scan === i) c.push('is-cur');
+      else if (res && dup && !res.err) c.push(i === res.win ? 'sfx-win' : 'sfx-lose');
+      else if (dup) c.push('sfx-dup');
+      const rn = i === 0 ? 2 : 1;
+      return '<tr class="' + c.join(' ') + '"><td class="num">' + x.id + '</td><td class="num">' + x.r.toFixed(2) + '</td><td>' + x.t + '</td>' + (dd ? '<td class="num">' + rn + '</td>' : '') + '</tr>';
+    }).join('') + '</tbody>';
+  $('#sfxJL').innerHTML = '<thead><tr><th colspan="3">dbo.Loan</th></tr><tr><th class="num">LoanId</th><th class="num">Rate before</th><th class="num">Rate after</th></tr></thead><tbody>' +
+    SFX_JL.map((l, i) => {
+      let after = '–';
+      if (res) after = res.err ? l.r.toFixed(2) : (i === 0 ? res.rate : SFX_JI[i + 1].r).toFixed(2);
+      return '<tr' + (res && i === 0 && !res.err ? ' class="' + (res.win === 1 ? 'sfx-win' : 'sfx-bad') + '"' : '') + '><td class="num">' + l.id + '</td><td class="num">' + l.r.toFixed(2) + '</td><td class="num res">' + after + '</td></tr>';
+    }).join('') + '</tbody>';
+}
+function sfxJShow(res){
+  sfxJPaint(res);
+  $('#sfxJH').innerHTML = sfxJMode === 'merge' ? '' : '<span class="sfx-hl">Loan 5521, run by run:</span>' +
+    sfxJHist.map((r, i) => '<span class="pill ' + (r === 6.19 ? 'good' : 'bad') + '">' + (i + 1) + ': ' + r.toFixed(2) + '</span>').join('');
+  $('#sfxJS').innerHTML = sfxCell('Import rows', '4') +
+    sfxCell('@@ROWCOUNT', String(res.rows), res.err ? 'bad' : '') +
+    sfxCell('Loan 5521 rate', res.rate.toFixed(2) + (res.err ? ' (unchanged)' : ''), res.err ? '' : res.win === 1 ? 'good' : 'bad') +
+    sfxCell('Error', res.err ? 'Msg 8672' : 'none', res.err ? 'bad' : (sfxJMode === 'raw' ? 'hot' : 'good'));
+  let c, t;
+  if (res.err){ c = ''; t = 'Msg 8672: the MERGE statement attempted to UPDATE or DELETE the same row more than once. The whole statement failed and no loan changed. Loud is better than silently wrong: de-duplicate the source and run again.'; }
+  else if (sfxJMode === 'dedup'){ c = 'good'; t = 'ROW_NUMBER numbers the import rows per loan, newest first, and the join keeps only rn = 1. Loan 5521 gets the 09:15 correction, 6.19, on every run and every plan.'; }
+  else { c = 'bad'; t = 'Loan 5521 got ' + res.rate.toFixed(2) + '. No error and @@ROWCOUNT = 3, so even the row-count guard is happy. ' + (res.win === 0 ? 'This time SQL Server used the older, wrong rate.' : 'This time it happened to use the correction. Run it again.') + ' Nothing promises which of the two rows wins.'; }
+  $('#sfxJV').className = 'verdict ' + c; $('#sfxJV').textContent = t;
+}
+function sfxJOnce(){ const res = sfxJRun(sfxJMode, Math.random()); if (!res.err) sfxJHist = sfxJHist.concat(res.rate).slice(-8); return res; }
+seg($('#sfxJ .seg'), v => { sfxJMode = v; sfxJGen++; sfxJHist = []; sfxJShow(sfxJOnce()); });
+$('#sfxJGo').addEventListener('click', async () => {
+  const g = ++sfxJGen;
+  $('#sfxJS').innerHTML = ''; $('#sfxJV').textContent = '';
+  for (let i = 0; i < SFX_JI.length; i++){ sfxJPaint(null, i); await wait(380); if (g !== sfxJGen) return; }
+  sfxJShow(sfxJOnce());
+});
+sfxJShow(sfxJOnce());
+
+
+/* ---------- EXISTS vs IN vs JOIN: shared ---------- */
+const exiCell = (k, v, c) => '<div><div class="k">' + k + '</div><div class="v"' + (c ? ' style="color:var(--' + c + ')"' : '') + '>' + v + '</div></div>';
+const EXI_B = [
+  {id:1, n:'Ava',   L:[{id:101, a:0}, {id:102, a:1}, {id:103, a:1}]},
+  {id:2, n:'Ben',   L:[]},
+  {id:3, n:'Chloe', L:[{id:104, a:1}, {id:105, a:1}, {id:106, a:1}]},
+  {id:4, n:'Dev',   L:[{id:107, a:0}, {id:108, a:1}]},
+  {id:5, n:'Emma',  L:[]},
+  {id:6, n:'Finn',  L:[{id:109, a:1}, {id:110, a:0}]}];
+
+/* ---------- EXISTS vs IN vs JOIN: who has a loan in arrears ---------- */
+const EXI_MFROM = "FROM dbo.Borrower AS b\nJOIN dbo.Loan AS l ON l.BorrowerId = b.BorrowerId\nWHERE l.Status = 'Arrears';";
+const EXI_MQ = {
+  join: 'SELECT b.BorrowerId, b.Name\n' + EXI_MFROM,
+  distinct: 'SELECT DISTINCT b.BorrowerId, b.Name\n' + EXI_MFROM,
+  exists: "SELECT b.BorrowerId, b.Name\nFROM dbo.Borrower AS b\nWHERE EXISTS (SELECT 1 FROM dbo.Loan AS l\n              WHERE l.BorrowerId = b.BorrowerId\n                AND l.Status = 'Arrears');",
+  in: "SELECT b.BorrowerId, b.Name\nFROM dbo.Borrower AS b\nWHERE b.BorrowerId IN (SELECT l.BorrowerId FROM dbo.Loan AS l\n                       WHERE l.Status = 'Arrears');"};
+const EXI_MPLAN = {join:'Inner Join', distinct:'Inner Join + Sort (Distinct)', exists:'Left Semi Join', in:'Left Semi Join'};
+let exiMMode = 'join', exiMGen = 0;
+function exiMTrace(mode){
+  const semi = mode === 'exists' || mode === 'in', ev = [];
+  EXI_B.forEach((b, bi) => {
+    if (!b.L.length){ ev.push({bi, li:-1, hit:false}); return; }
+    for (let li = 0; li < b.L.length; li++){
+      const hit = b.L[li].a === 1;
+      ev.push({bi, li, hit, stop:semi && hit});
+      if (semi && hit) break;
+    }
+  });
+  return ev;
+}
+function exiMStats(mode){
+  const ev = exiMTrace(mode), out = ev.filter(e => e.hit).map(e => EXI_B[e.bi].n), uniq = [...new Set(out)];
+  return {ev, out, uniq, rows:mode === 'join' ? out.length : uniq.length, dupes:out.length - uniq.length, reads:ev.filter(e => e.li >= 0).length};
+}
+function exiMPaint(mode, n, fin){
+  const s = exiMStats(mode), done = s.ev.slice(0, n), cur = !fin && n > 0 ? done[n - 1] : null, st = {};
+  done.forEach(e => { if (e.li >= 0) st[e.bi + '-' + e.li] = e.hit ? 'hit' : 'miss'; });
+  const passed = bi => fin || (cur && bi < cur.bi) || done.some(e => e.bi === bi && e.stop);
+  $('#exiMB').innerHTML = EXI_B.map((b, bi) => {
+    const hits = done.filter(e => e.bi === bi && e.hit).length, semi = mode === 'exists' || mode === 'in';
+    const chips = b.L.length ? b.L.map((l, li) => {
+      const k = st[bi + '-' + li], now = cur && cur.bi === bi && cur.li === li;
+      const c = now ? ' exi-cur' : k ? ' exi-' + k : passed(bi) ? ' exi-skip' : '';
+      return '<span class="chip exi-l' + (l.a ? ' exi-ar' : '') + c + '">#' + l.id + (l.a ? ' late' : ' ok') + '</span>';
+    }).join('') : '<span class="exi-none">no loans</span>';
+    let tag = '';
+    if (hits) tag = semi ? '<span class="pill good">yes</span>' : '<span class="pill' + (hits > 1 ? ' hot' : '') + '">' + hits + (hits > 1 ? ' rows' : ' row') + '</span>';
+    else if (passed(bi)) tag = '<span class="pill mute">' + (semi ? 'no' : '0 rows') + '</span>';
+    return '<div class="exi-row' + (cur && cur.bi === bi ? ' on' : '') + '"><span class="exi-nm">' + b.n + '</span><div class="chips">' + chips + '</div>' + tag + '</div>';
+  }).join('');
+  const seen = {};
+  const res = done.filter(e => e.hit).map(e => {
+    const nm = EXI_B[e.bi].n, dup = seen[nm]; seen[nm] = 1;
+    const c = dup ? (mode === 'distinct' && fin ? ' exi-gone' : ' exi-dup') : ' hit';
+    return '<span class="chip' + c + '">' + nm + '</span>';
+  });
+  $('#exiMR').innerHTML = res.length ? res.join('') : '<span class="note">empty</span>';
+}
+const EXI_MV = {
+  join:['bad', '7 rows for 4 borrowers. Chloe comes out 3 times and Ava twice: one row per arrears loan, not per borrower. Chloe gets three phone calls, and a COUNT(*) over this says 7.'],
+  distinct:['', 'Right answer, 4 borrowers, but the long way round. The join still made 7 rows, then an extra Sort (or Hash) step threw 3 away. Worse, DISTINCT would also hide a join on the wrong column.'],
+  exists:['good', '4 borrowers, each once. EXISTS only needs a yes, so it stopped at each borrower’s first arrears loan: 6 loan rows read instead of 10, and nothing to clean up.'],
+  in:['good', 'The same 4 borrowers and the same 6 reads. The optimiser turns IN (subquery) into the same Left Semi Join as EXISTS, so pick whichever reads better. Just don’t flip it to NOT IN.']};
+function exiMFinal(){
+  const s = exiMStats(exiMMode), v = EXI_MV[exiMMode], semi = exiMMode === 'exists' || exiMMode === 'in';
+  $('#exiMQ').innerHTML = hl(EXI_MQ[exiMMode]);
+  exiMPaint(exiMMode, s.ev.length, true);
+  $('#exiMS').innerHTML = exiCell('Rows returned', String(s.rows), exiMMode === 'join' ? 'bad' : 'good') +
+    exiCell('Duplicates', semi ? 'none' : exiMMode === 'join' ? s.dupes + ' in the result' : s.dupes + ' made, then removed', semi ? 'good' : exiMMode === 'join' ? 'bad' : 'hot') +
+    exiCell('Loan rows read', String(s.reads)) +
+    exiCell('Plan (typical)', EXI_MPLAN[exiMMode]);
+  $('#exiMV').className = 'verdict ' + v[0]; $('#exiMV').textContent = v[1];
+}
+seg($('#exiM .seg'), v => { exiMMode = v; exiMGen++; exiMFinal(); });
+$('#exiMGo').addEventListener('click', async () => {
+  const g = ++exiMGen, s = exiMStats(exiMMode);
+  $('#exiMS').innerHTML = ''; $('#exiMV').textContent = '';
+  for (let n = 1; n <= s.ev.length; n++){ exiMPaint(exiMMode, n, false); await wait(s.ev[n - 1].li < 0 ? 300 : 480); if (g !== exiMGen) return; }
+  exiMFinal();
+});
+exiMFinal();
+
+/* ---------- EXISTS vs IN vs JOIN: borrowers with no loans ---------- */
+const EXI_AQ = {
+  notexists: 'SELECT b.BorrowerId, b.Name\nFROM dbo.Borrower AS b\nWHERE NOT EXISTS (SELECT 1 FROM dbo.Loan AS l\n                  WHERE l.BorrowerId = b.BorrowerId);',
+  notin: 'SELECT b.BorrowerId, b.Name\nFROM dbo.Borrower AS b\nWHERE b.BorrowerId NOT IN (SELECT l.BorrowerId FROM dbo.Loan AS l);',
+  leftjoin: 'SELECT b.BorrowerId, b.Name\nFROM dbo.Borrower AS b\nLEFT JOIN dbo.Loan AS l ON l.BorrowerId = b.BorrowerId\nWHERE l.LoanId IS NULL;   -- the key: never NULL in a real loan',
+  except: 'SELECT BorrowerId FROM dbo.Borrower\nEXCEPT\nSELECT BorrowerId FROM dbo.Loan;   -- ids only'};
+const EXI_APLAN = {notexists:'Left Anti Semi Join', notin:'Anti Semi Join + NULL checks', leftjoin:'Left Outer Join + Filter', except:'Left Anti Semi Join'};
+const EXI_AGET = {notexists:'any Borrower column', notin:'any Borrower column', leftjoin:'any column', except:'BorrowerId only'};
+let exiAMode = 'notexists', exiANull = false, exiAGen = 0;
+function exiATest(mode, b, nul){
+  const n = b.L.length;
+  if (mode === 'notexists') return n ? {t:n + ' loans found', k:false} : {t:'no loan found', k:true};
+  if (mode === 'notin') return n ? {t:b.id + ' is in the list: FALSE', k:false} : nul ? {t:b.id + ' <> NULL: UNKNOWN', k:false} : {t:b.id + ' differs from all: TRUE', k:true};
+  if (mode === 'leftjoin') return n ? {t:n + ' joined rows, LoanId not NULL', k:false} : {t:'1 row, LoanId IS NULL', k:true};
+  return n ? {t:b.id + ' is in Loan', k:false} : {t:b.id + ' is not in Loan', k:true};
+}
+function exiAStats(mode, nul){
+  const kept = EXI_B.filter(b => exiATest(mode, b, nul).k);
+  return {kept, made:mode === 'leftjoin' ? EXI_B.reduce((s, b) => s + Math.max(1, b.L.length), 0) : 0, ok:kept.length === 2};
+}
+function exiAPaint(cur, fin){
+  const m = exiAMode, ids = [];
+  EXI_B.forEach(b => b.L.forEach(() => ids.push(b.id)));
+  $('#exiAL').innerHTML = ids.map(v => '<span class="chip">' + v + '</span>').join('') + (exiANull ? '<span class="chip null">NULL</span>' : '');
+  $('#exiAT').innerHTML = '<thead><tr><th>Borrower</th><th class="num">Loans</th><th>Test</th><th>Kept?</th></tr></thead><tbody>' +
+    EXI_B.map((b, i) => {
+      const show = fin || i <= cur, r = exiATest(m, b, exiANull), cls = i === cur && !fin ? 'is-cur' : show ? (r.k ? 'exi-keep' : 'exi-drop') : '';
+      return '<tr class="' + cls + '"><td>' + b.n + ' (' + b.id + ')</td><td class="num">' + b.L.length + '</td><td>' + (show ? esc(r.t) : '') + '</td><td>' + (show ? (r.k ? '<span class="pill good">kept</span>' : '<span class="pill mute">dropped</span>') : '') + '</td></tr>';
+    }).join('') + '</tbody>';
+  const kept = EXI_B.filter((b, i) => (fin || i <= cur) && exiATest(m, b, exiANull).k);
+  $('#exiAR').innerHTML = kept.length ? kept.map(b => '<span class="chip hit">' + (m === 'except' ? b.id : b.n) + '</span>').join('') : (fin ? '<span class="pill bad">0 rows, no error</span>' : '<span class="note">…</span>');
+}
+function exiAVerdict(m, nul, s){
+  if (m === 'notexists') return ['good', 'Ben and Emma. NOT EXISTS asks each borrower "is there any loan row for you?" ' + (nul ? 'The unlinked loan matches nobody, so it changes nothing.' : 'Add the unlinked loan: the answer won’t move.')];
+  if (m === 'notin') return nul ? ['bad', '0 rows, and no error. Ben’s test is now 2 <> 1 AND 2 <> 3 … AND 2 <> NULL, and that last part is UNKNOWN, so nobody passes. One bad import row empties the whole report.']
+    : ['', 'Ben and Emma: correct today. But Loan.BorrowerId allows NULL, so the plan already carries extra NULL checks, and one unlinked loan will empty this report. Click “Add a loan with BorrowerId = NULL”.'];
+  if (m === 'leftjoin') return ['good', 'Ben and Emma, correct. But the join first built ' + s.made + ' rows (every matching borrower–loan pair, plus one empty row each for Ben and Emma), then the Filter threw ' + (s.made - 2) + ' away. It works; NOT EXISTS just says it more directly.'];
+  return ['good', 'Ids 2 and 5: correct' + (nul ? ', and the NULL does no harm: EXCEPT compares whole rows and treats NULL as equal to NULL.' : '. Add the unlinked loan: EXCEPT treats NULL as equal to NULL, so it won’t break.') + ' But you only get the columns both sides list (BorrowerId), with duplicates removed. Join back for names.'];
+}
+function exiAFinal(){
+  const s = exiAStats(exiAMode, exiANull), v = exiAVerdict(exiAMode, exiANull, s);
+  $('#exiAQ').innerHTML = hl(EXI_AQ[exiAMode]);
+  $('#exiANul').textContent = exiANull ? 'Remove the unlinked loan' : 'Add a loan with BorrowerId = NULL';
+  exiAPaint(-1, true);
+  $('#exiAS').innerHTML = exiCell('Rows returned', String(s.kept.length), s.ok ? 'good' : 'bad') +
+    exiCell('Right answer?', s.ok ? 'yes' : 'no', s.ok ? 'good' : 'bad') +
+    exiCell('Plan (typical)', EXI_APLAN[exiAMode]) +
+    exiCell('You get', EXI_AGET[exiAMode], exiAMode === 'except' ? 'hot' : '');
+  $('#exiAV').className = 'verdict ' + v[0]; $('#exiAV').textContent = v[1];
+}
+seg($('#exiA .seg'), v => { exiAMode = v; exiAGen++; exiAFinal(); });
+$('#exiANul').addEventListener('click', () => { exiANull = !exiANull; exiAGen++; exiAFinal(); });
+$('#exiAGo').addEventListener('click', async () => {
+  const g = ++exiAGen;
+  $('#exiAS').innerHTML = ''; $('#exiAV').textContent = '';
+  for (let i = 0; i < EXI_B.length; i++){ exiAPaint(i, false); await wait(520); if (g !== exiAGen) return; }
+  exiAFinal();
+});
+exiAFinal();
+
+/* ---------- EXISTS vs IN vs JOIN: pick the right tool ---------- */
+const EXI_QZ = [
+  {q:'List every loan with its broker’s name.', a:'join', w:'You need Broker.Name in the output, so you need a JOIN. Each loan has one broker, so nothing multiplies.'},
+  {q:'Which brokers have written at least one loan over $1 million?', a:'exists', w:'You only want broker rows, once each. A broker with nine big loans is still one “yes”.'},
+  {q:'Which borrowers have never taken out a loan?', a:'notexists', w:'A “no match” question. NOT EXISTS stays right even if Loan.BorrowerId holds a NULL.'},
+  {q:'Show each borrower with the total amount they have borrowed.', a:'join', w:'The total comes from Loan.Amount, so join and GROUP BY. A LEFT JOIN keeps borrowers with no loans (their total is NULL).'},
+  {q:'Which loans have had no payment in the last 60 days?', a:'notexists', w:'“No LoanPayment row since a date”: put the date test inside the NOT EXISTS subquery.'},
+  {q:'Which borrowers have at least one loan with a missed payment?', a:'exists', w:'Two tables deep, but still a yes or no. EXISTS over Loan joined to LoanPayment returns each borrower once.'}];
+const EXI_QL = {join:'JOIN', exists:'EXISTS', notexists:'NOT EXISTS'};
+let exiQA = [];
+function exiQScore(){
+  const n = exiQA.filter(x => x).length, r = EXI_QZ.filter((q, i) => exiQA[i] === q.a).length;
+  $('#exiQS').innerHTML = exiCell('Answered', n + ' of ' + EXI_QZ.length) + exiCell('Right', String(r), r === n && n ? 'good' : '') + exiCell('Score', n ? Math.round(r / n * 100) + '%' : '–');
+  const v = $('#exiQV');
+  if (n < EXI_QZ.length){ v.className = 'verdict'; v.textContent = n ? 'Keep going.' : 'Pick an answer for each request.'; return; }
+  v.className = 'verdict ' + (r === EXI_QZ.length ? 'good' : '');
+  v.textContent = r === EXI_QZ.length ? 'All 6 right. You can tell “columns from B” apart from “is there a match in B?”.' : r + ' of 6. Read the notes on the ones you missed, then change your answer: it’s the question, not the tables, that picks the tool.';
+}
+function exiQFb(i){
+  const q = EXI_QZ[i], a = exiQA[i], el = $('#exiQL').children[i];
+  if (!el) return;
+  $('.exi-fb', el).innerHTML = !a ? '' : (a === q.a ? '<span class="pill good">Right</span> ' : '<span class="pill bad">Not quite: ' + EXI_QL[q.a] + '</span> ') + esc(q.w);
+  el.className = 'exi-qi' + (a ? (a === q.a ? ' exi-right' : ' exi-wrong') : '');
+}
+function exiQRender(){
+  exiQA = EXI_QZ.map(() => null);
+  $('#exiQL').innerHTML = EXI_QZ.map((q, i) => '<div class="exi-qi"><p><b>' + (i + 1) + '.</b> ' + esc(q.q) + '</p><div class="seg mono" role="group" aria-label="Answer ' + (i + 1) + '">' +
+    Object.keys(EXI_QL).map(k => '<button type="button" data-v="' + k + '" aria-pressed="false">' + EXI_QL[k] + '</button>').join('') + '</div><div class="exi-fb"></div></div>').join('');
+  $$('#exiQL .exi-qi').forEach((el, i) => seg($('.seg', el), v => { exiQA[i] = v; exiQFb(i); exiQScore(); }));
+  exiQScore();
+}
+$('#exiQReset').addEventListener('click', exiQRender);
+exiQRender();
+
+
+/* ---------- triggers: shared ---------- */
+const trgCell = (k, v, c) => '<div><div class="k">' + k + '</div><div class="v"' + (c ? ' style="color:var(--' + c + ')"' : '') + '>' + v + '</div></div>';
+const trgPill = (t, c) => '<span class="pill' + (c ? ' ' + c : '') + '">' + esc(t) + '</span>';
+const trgRate = id => 6.2 + ((id * 7) % 9) / 10;
+
+/* ---------- triggers: once per statement ---------- */
+let trgRN = 500, trgRStyle = 'var', trgRGen = 0;
+function trgRModel(n, style){
+  if (style === 'set') return {fires:1, written:n, missed:0, junk:0};
+  if (n === 0) return {fires:1, written:1, missed:0, junk:1};
+  return {fires:1, written:1, missed:n - 1, junk:0};
+}
+function trgRCells(n, st){
+  if (!n) return '<span class="trg-none">No loan matched the WHERE. Nothing changed.</span>';
+  const big = n > 20;
+  let h = '';
+  for (let i = 0; i < n; i++){
+    const id = 5001 + i, s = st[i] || '';
+    h += '<i class="trg-c' + (big ? '' : ' trg-cb') + (s ? ' trg-' + s : '') + '" title="Loan ' + id + '">' + (big ? '' : id) + '</i>';
+  }
+  return h;
+}
+function trgRAudit(n, style, pick){
+  let h = '<thead><tr><th colspan="3">dbo.LoanRateAudit</th></tr><tr><th class="num">LoanId</th><th class="num">OldRate</th><th class="num">NewRate</th></tr></thead><tbody>';
+  const row = id => { const r = trgRate(id); return '<tr><td class="num">' + id + '</td><td class="num">' + r.toFixed(2) + '</td><td class="num">' + (r - 0.25).toFixed(2) + '</td></tr>'; };
+  if (style === 'var') h += n ? row(5001 + pick) : '<tr class="trg-junk"><td class="num">NULL</td><td class="num">NULL</td><td class="num">NULL</td></tr>';
+  else if (!n) h += '<tr><td colspan="3" class="trg-dim">(no rows)</td></tr>';
+  else {
+    for (let i = 0; i < Math.min(n, 3); i++) h += row(5001 + i);
+    if (n > 3) h += '<tr><td colspan="3" class="trg-dim">... and ' + fmt(n - 3) + ' more rows</td></tr>';
+  }
+  return h + '</tbody>';
+}
+function trgRVerdict(n, style, pick){
+  const m = trgRModel(n, style);
+  if (style === 'set') return n ? {c:'good', t:fmt(n) + (n === 1 ? ' loan' : ' loans') + ' changed, ' + fmt(m.written) + ' audit ' + (n === 1 ? 'row' : 'rows') + '. The INSERT ... SELECT joins inserted to deleted, so every row in the statement gets its own before-and-after line, all in one go.'}
+    : {c:'good', t:'The UPDATE matched no loans, but the trigger still fired once. The early exit (IF NOT EXISTS ... RETURN) stopped it straight away: 0 audit rows and no wasted work.'};
+  if (n === 0) return {c:'bad', t:'No loan changed, yet the trigger fired and wrote one junk audit row full of NULLs: the variables were never filled. If the audit columns were NOT NULL, the INSERT would fail instead, and the error would fail the UPDATE too.'};
+  if (n === 1) return {c:'', t:'It works: 1 loan changed, 1 audit row. That’s exactly why this bug ships. Every test in the app changed one loan at a time.'};
+  return {c:'bad', t:fmt(n) + ' loans changed, 1 audit row, ' + fmt(m.missed) + ' missing. The trigger ran once for the whole statement and a variable holds one value, so it kept loan ' + (5001 + pick) + ', whichever row it happened to read last. No error, no warning.'};
+}
+function trgRFinal(st, pick){
+  const n = trgRN, s = trgRStyle, m = trgRModel(n, s), v = trgRVerdict(n, s, pick);
+  if (!st){ st = []; for (let i = 0; i < n; i++) st[i] = s === 'set' || i === pick ? 'ok' : 'miss'; }
+  $('#trgRG').innerHTML = trgRCells(n, st);
+  $('#trgRF').innerHTML = 'Trigger fired: ' + trgPill('1 time', '') + (n ? '' : ' ' + trgPill('even for 0 rows', 'hot'));
+  $('#trgRA').innerHTML = trgRAudit(n, s, pick);
+  $('#trgRT').innerHTML = trgCell('Loans changed', fmt(n)) + trgCell('Trigger fired', String(m.fires)) +
+    trgCell('Audit rows', fmt(m.written), m.junk ? 'bad' : m.written === n ? 'good' : 'hot') +
+    trgCell('Changes lost', m.junk ? '1 junk row' : fmt(m.missed), m.missed || m.junk ? 'bad' : 'good');
+  $('#trgRV').className = 'verdict ' + v.c; $('#trgRV').textContent = v.t;
+}
+const trgRPick = n => n > 1 ? Math.floor(Math.random() * n) : 0;
+function trgRShow(){ trgRGen++; trgRFinal(null, trgRPick(trgRN)); }
+seg($('#trgRN'), v => { trgRN = +v; trgRShow(); });
+seg($('#trgRS'), v => { trgRStyle = v; trgRShow(); });
+$('#trgRGo').addEventListener('click', async () => {
+  const g = ++trgRGen, n = trgRN, s = trgRStyle, pick = trgRPick(n), st = [];
+  const steps = Math.min(n, 5), chunk = Math.ceil(n / Math.max(steps, 1));
+  $('#trgRT').innerHTML = ''; $('#trgRV').textContent = ''; $('#trgRA').innerHTML = '';
+  $('#trgRF').innerHTML = 'Trigger fired: ' + trgPill('not yet', 'mute');
+  $('#trgRG').innerHTML = trgRCells(n, st);
+  for (let i = 0; i < n; i += chunk){
+    for (let j = i; j < Math.min(n, i + chunk); j++) st[j] = 'chg';
+    $('#trgRG').innerHTML = trgRCells(n, st); await wait(220); if (g !== trgRGen) return;
+  }
+  $('#trgRF').innerHTML = 'Trigger fired: ' + trgPill('1 time', 'hot') + ' for the whole statement';
+  await wait(650); if (g !== trgRGen) return;
+  for (let i = 0; i < n; i += chunk){
+    for (let j = i; j < Math.min(n, i + chunk); j++) st[j] = s === 'set' || j === pick ? 'ok' : 'miss';
+    $('#trgRG').innerHTML = trgRCells(n, st); await wait(220); if (g !== trgRGen) return;
+  }
+  trgRFinal(st, pick);
+});
+trgRFinal(null, 137);
+
+/* ---------- triggers: UPDATE(col) vs a real change ---------- */
+const TRG_UL = [{id:7101, r:6.49}, {id:7102, r:6.50}, {id:7103, r:6.79}, {id:7104, r:6.50}, {id:7105, r:7.05}];
+const TRG_US = {
+  cut:{sql:'UPDATE dbo.Loan SET Rate = Rate - 0.25 WHERE BrokerId = 9;', inSet:true, f:r => r - 0.25},
+  set:{sql:'UPDATE dbo.Loan SET Rate = 6.50 WHERE BrokerId = 9;', inSet:true, f:() => 6.5},
+  status:{sql:"UPDATE dbo.Loan SET Status = 'Review' WHERE BrokerId = 9;", inSet:false, f:r => r},
+  resave:{sql:'UPDATE dbo.Loan SET Rate = Rate, Status = Status WHERE BrokerId = 9;', inSet:true, f:r => r}};
+let trgUFilter = 'upd';
+const trgCents = x => Math.round(x * 100);
+function trgUModel(sk, fk){
+  const s = TRG_US[sk];
+  const rows = TRG_UL.map(l => {
+    const nw = s.f(l.r), real = trgCents(nw) !== trgCents(l.r);
+    const logged = fk === 'none' ? true : fk === 'upd' ? s.inSet : real;
+    return {id:l.id, old:l.r, nw, real, logged};
+  });
+  const written = rows.filter(r => r.logged).length, fake = rows.filter(r => r.logged && !r.real).length;
+  const real = rows.filter(r => r.real).length, missed = rows.filter(r => r.real && !r.logged).length;
+  return {rows, written, fake, real, missed, inSet:s.inSet, sql:s.sql};
+}
+function trgURender(){
+  const sk = $('#trgUS').value, m = trgUModel(sk, trgUFilter);
+  $('#trgUQ').innerHTML = '<code>' + hl(m.sql) + '</code>';
+  $('#trgUL').innerHTML = '<thead><tr><th class="num">LoanId</th><th class="num">deleted.Rate</th><th class="num">inserted.Rate</th><th>Audit row?</th></tr></thead><tbody>' +
+    m.rows.map(r => '<tr class="' + (r.logged ? (r.real ? 'trg-rok' : 'trg-rfake') : '') + '"><td class="num">' + r.id + '</td><td class="num">' + r.old.toFixed(2) + '</td><td class="num">' + r.nw.toFixed(2) + '</td><td>' +
+      (r.logged ? (r.real ? trgPill('logged', 'good') : trgPill('fake change', 'bad')) : (r.real ? trgPill('missed', 'bad') : trgPill('skipped', 'mute'))) + '</td></tr>').join('') + '</tbody>';
+  $('#trgUT').innerHTML = trgCell('Rows in inserted', '5') +
+    trgCell('UPDATE(Rate)', m.inSet ? 'TRUE' : 'FALSE', trgUFilter === 'upd' ? 'accent' : '') +
+    trgCell('Audit rows', String(m.written), m.fake ? 'bad' : 'good') +
+    trgCell('Fake changes', String(m.fake), m.fake ? 'bad' : 'good');
+  let c = 'good', t;
+  if (trgUFilter === 'cmp') t = m.real ? 'Comparing inserted with deleted keeps exactly the ' + m.real + ' rows whose rate really changed. Right for every statement.' : 'No rate really changed, so comparing inserted with deleted logs nothing. Right for every statement.';
+  else if (trgUFilter === 'none') { c = m.fake ? 'bad' : ''; t = 'No filter logs all 5 rows in inserted, every time. ' + (m.fake ? m.fake + ' of them say the rate “changed” to the same value it already had.' : 'This time every rate really changed, so it happens to look right.'); }
+  else if (!m.inSet) t = 'UPDATE(Rate) is FALSE because Rate isn’t in the SET list, so the trigger returns early. Cheap and correct here.';
+  else if (m.fake) { c = 'bad'; t = 'UPDATE(Rate) is TRUE because Rate is named in the SET list, but ' + (m.fake === 5 ? 'none' : m.fake) + ' of the 5 rates ' + (m.fake === 5 ? 'moved' : 'didn’t move') + '. ' + m.fake + ' fake changes in the audit log. Add the inserted vs deleted comparison.'; }
+  else { c = ''; t = 'UPDATE(Rate) is TRUE and every rate really changed, so the log is right this time. Try "App re-saves" to see it fail.'; }
+  $('#trgUV').className = 'verdict ' + c; $('#trgUV').textContent = t;
+}
+seg($('#trgUF'), v => { trgUFilter = v; trgURender(); });
+$('#trgUS').addEventListener('change', trgURender);
+trgURender();
+
+/* ---------- triggers: the hidden cost ---------- */
+const TRG_CROWS = 500, TRG_CUPD = 15, TRG_CRB = 10, TRG_CREADMS = 100;
+const TRG_C = {
+  none:{lab:'No trigger', trg:0, src:'(no trigger on dbo.Loan)'},
+  light:{lab:'Set-based audit', trg:6, src:'INSERT INTO dbo.LoanAudit SELECT ... FROM inserted AS i JOIN deleted AS d ON d.LoanId = i.LoanId;'},
+  cursor:{lab:'Cursor, row by row', trg:TRG_CROWS * 0.9, src:'FETCH NEXT ...; INSERT INTO dbo.LoanAudit VALUES (...);   -- x 500'},
+  remote:{lab:'Linked server per row', trg:TRG_CROWS * 40, src:'FETCH NEXT ...; SELECT @Score = Score FROM CreditSrv.Credit.dbo.Score WHERE ...;   -- x 500'},
+  down:{lab:'Linked server down', trg:10000, err:true, src:'FETCH NEXT ...; SELECT @Score = Score FROM CreditSrv.Credit.dbo.Score WHERE ...;'}};
+function trgCModel(k){
+  const c = TRG_C[k], lock = TRG_CUPD + c.trg + (c.err ? TRG_CRB : 0);
+  return {lock, stuck:Math.floor(lock / TRG_CREADMS), changed:c.err ? 0 : TRG_CROWS, err:!!c.err};
+}
+const TRG_CV = {
+  none:['', 'Baseline: 500 loans changed in about 15 ms, and the locks are released almost at once.'],
+  light:['good', 'About 6 ms more for 500 audit rows, written by one INSERT ... SELECT. The caller barely notices. This is what a well-behaved trigger costs.'],
+  cursor:['', 'Same audit, one row at a time: the trigger takes about 450 ms, 30 times longer than the UPDATE itself. All 500 loans stay locked the whole time and about 4 portal reads queue up behind them.'],
+  remote:['bad', 'About 20 seconds. Each row waits for a network round trip to another server while all 500 loans stay locked, and around 200 portal reads pile up. The developer sees a plain UPDATE taking 20 seconds, with no hint why.'],
+  down:['bad', 'The other server didn’t answer. After the 10-second remote login timeout the trigger failed, and because it runs inside the caller’s transaction, the caller’s UPDATE rolled back too: 0 loans changed. A problem on another server broke a local status update.']};
+function trgCBars(k){
+  const max = Math.max(...Object.keys(TRG_C).map(x => trgCModel(x).lock));
+  return Object.keys(TRG_C).map(x => {
+    const ms = trgCModel(x).lock, w = Math.max(0.6, ms / max * 100);
+    return '<div class="trg-bar' + (x === k ? ' trg-on' : '') + '"><span class="trg-bl">' + esc(TRG_C[x].lab) + '</span><div class="trg-bt"><div class="trg-bf' + (TRG_C[x].err ? ' trg-bbad' : ms > 1000 ? ' trg-bhot' : '') + '" style="width:' + w.toFixed(2) + '%"></div></div><span class="trg-bv">' + fmt(Math.round(ms)) + ' ms</span></div>';
+  }).join('');
+}
+function trgCLines(k){
+  const c = TRG_C[k], L = [{src:"UPDATE dbo.Loan SET Status = 'Settled' WHERE BatchId = 42;", pill:['500 rows · locks taken', 'hot']}];
+  if (k === 'none') L.push({src:c.src, pill:['nothing to run', 'mute'], skip:true});
+  else if (c.err) L.push({src:c.src, pill:['timeout after 10 s', 'bad'], err:true});
+  else L.push({src:c.src, pill:['+' + fmt(Math.round(c.trg)) + ' ms', c.trg > 100 ? 'hot' : 'good']});
+  L.push(c.err ? {src:'-- error ends the statement: whole transaction rolled back', pill:['ROLLBACK', 'bad'], err:true}
+    : {src:'-- statement done (autocommit): COMMIT, locks released', pill:['COMMIT', 'good']});
+  return L;
+}
+function trgCPaint(L, upto){
+  $('#trgCL').innerHTML = L.map((s, i) => {
+    const done = upto === undefined || i < upto, cur = upto === i;
+    const cls = cur ? 'run' : !done ? '' : s.err ? 'err' : s.skip ? 'skip' : 'ok';
+    return '<div class="stmt ' + cls + '"><span class="src">' + hl(s.src) + '</span>' + (cur ? trgPill('running') : done ? trgPill(s.pill[0], s.pill[1]) : '') + '</div>';
+  }).join('');
+}
+function trgCStats(k, ms){
+  const m = trgCModel(k), fin = ms === undefined, t = fin ? m.lock : ms;
+  $('#trgCT').innerHTML = trgCell('Statement time', fmt(Math.round(t)) + ' ms', t > 1000 ? 'bad' : t > 100 ? 'hot' : '') +
+    trgCell('Locks held', fmt(Math.round(t)) + ' ms', t > 1000 ? 'bad' : t > 100 ? 'hot' : 'good') +
+    trgCell('Portal reads stuck', fmt(Math.floor(t / TRG_CREADMS)), t >= TRG_CREADMS ? 'bad' : 'good') +
+    trgCell('Loans changed', fin ? fmt(m.changed) : '...', fin ? (m.err ? 'bad' : 'good') : '');
+}
+let trgCGen = 0;
+function trgCFinal(){
+  const k = $('#trgCS').value, v = TRG_CV[k];
+  trgCPaint(trgCLines(k)); trgCStats(k);
+  $('#trgCB').innerHTML = trgCBars(k);
+  $('#trgCV').className = 'verdict ' + v[0]; $('#trgCV').textContent = v[1];
+}
+$('#trgCS').addEventListener('change', () => { trgCGen++; trgCFinal(); });
+$('#trgCGo').addEventListener('click', async () => {
+  const g = ++trgCGen, k = $('#trgCS').value, L = trgCLines(k), m = trgCModel(k);
+  $('#trgCV').textContent = ''; $('#trgCB').innerHTML = trgCBars(k);
+  trgCPaint(L, 0); trgCStats(k, 0); await wait(450); if (g !== trgCGen) return;
+  trgCPaint(L, 1); trgCStats(k, TRG_CUPD);
+  const d = Math.min(2600, 300 + m.lock / 8), steps = Math.max(1, Math.round(d / 50));
+  for (let i = 1; i <= steps; i++){
+    await wait(50); if (g !== trgCGen) return;
+    trgCStats(k, TRG_CUPD + (m.lock - TRG_CUPD) * i / steps);
+  }
+  trgCPaint(L, 2); await wait(400); if (g !== trgCGen) return;
+  trgCFinal();
+});
+trgCFinal();
+
+
+/* ---------- stored procedures: shared ---------- */
+const sprCell = (k, v, c) => '<div><div class="k">' + k + '</div><div class="v"' + (c ? ' style="color:var(--' + c + ')"' : '') + '>' + v + '</div></div>';
+const sprVerdict = (id, c, t) => { const el = $(id); el.className = 'verdict ' + c; el.textContent = t; };
+
+/* ---------- stored procedures: NOCOUNT message counter ---------- */
+const SPR_N = {
+  create:{before:[1, 3, 1], label:'INSERT loan, INSERT 3 fees, UPDATE broker, SELECT the new loan'},
+  loop:{before:Array(500).fill(1), label:'500 × UPDATE one payment, then SELECT a summary'}};
+let sprNProc = 'create', sprNMode = 'off', sprNGen = 0;
+function sprNPlan(proc, mode){
+  const p = SPR_N[proc], on = mode === 'on', msgs = [];
+  if (!on) p.before.forEach(n => msgs.push({t:'(' + n + ' row' + (n === 1 ? '' : 's') + ' affected)', c:'cnt'}));
+  msgs.push({t:'Result set: 1 row', c:'rs'});
+  if (!on) msgs.push({t:'(1 row affected)', c:'cnt'});
+  const counts = msgs.filter(m => m.c === 'cnt').length;
+  return {msgs, counts, first:msgs[0], on, proc};
+}
+function sprNShort(msgs){
+  if (msgs.length <= 8) return msgs;
+  const hid = msgs.length - 6;
+  return msgs.slice(0, 3).concat({t:'… ' + fmt(hid) + ' more “(1 row affected)” …', c:'dim'}, msgs.slice(-3));
+}
+function sprNPaint(list, done){
+  $('#sprNO').innerHTML = '<b>Arrives at the app · ' + esc(SPR_N[sprNProc].label) + '</b>' +
+    (list.length ? list.map(m => '<span class="spr-' + m.c + '">' + esc(m.t) + '</span>').join('') : '<span class="spr-dim">' + (done ? '' : 'Press Run proc.') + '</span>');
+}
+function sprNFinal(){
+  const p = sprNPlan(sprNProc, sprNMode);
+  sprNPaint(sprNShort(p.msgs), true);
+  $('#sprNS').innerHTML = sprCell('Count messages', fmt(p.counts), p.counts ? 'hot' : 'good') +
+    sprCell('Result sets', '1') +
+    sprCell('App sees first', p.first.c === 'rs' ? 'the result' : 'a row count', p.first.c === 'rs' ? 'good' : 'bad') +
+    sprCell('@@ROWCOUNT inside', 'still works', 'good');
+  let c, t;
+  if (p.on) { c = 'good'; t = 'Just the answer: one result set and no count messages' + (p.proc === 'loop' ? ' instead of 501' : '') + '. @@ROWCOUNT is still set after every statement, so row-count checks inside the proc keep working.'; }
+  else if (p.proc === 'create') { c = 'bad'; t = '4 count messages, 3 of them before the result. Modern drivers step past them, but classic ADO sees the INSERT count as the first “result”, a closed recordset with no rows to read, and the app fails with “Operation is not allowed when the object is closed”.'; }
+  else { c = 'bad'; t = '501 count messages for one call: one per trip round the loop, plus one for the SELECT. Each is tiny, but the server has to send every one and the app has to read past every one.'; }
+  sprVerdict('#sprNV', c, t);
+}
+seg($$('#sprN .seg')[0], v => { sprNProc = v; sprNGen++; sprNFinal(); });
+seg($$('#sprN .seg')[1], v => { sprNMode = v; sprNGen++; sprNFinal(); });
+$('#sprNGo').addEventListener('click', async () => {
+  const g = ++sprNGen, list = sprNShort(sprNPlan(sprNProc, sprNMode).msgs), shown = [];
+  $('#sprNS').innerHTML = ''; $('#sprNV').textContent = '';
+  sprNPaint(shown, true);
+  for (const m of list) { await wait(260); if (g !== sprNGen) return; shown.push(m); sprNPaint(shown, true); }
+  await wait(200); if (g !== sprNGen) return;
+  sprNFinal();
+});
+sprNFinal();
+
+/* ---------- stored procedures: three ways back ---------- */
+const SPR_R = {
+  one:{flow:[['Caller', 'EXEC … @NewLoanId = @Id OUTPUT', 'hands in an empty box'], ['dbo.Loan_Create', 'SET @NewLoanId = SCOPE_IDENTITY()', 'fills the box'], ['Caller gets', '@Id = 90412', 'one INT']],
+    code:['CREATE OR ALTER PROCEDURE dbo.Loan_Create',
+      '    @BorrowerId INT, @Amount DECIMAL(12,2),',
+      '    @NewLoanId  INT OUTPUT                 -- OUTPUT here ...',
+      'AS ... SET @NewLoanId = SCOPE_IDENTITY(); ...',
+      '',
+      'DECLARE @Id INT;',
+      'EXEC dbo.Loan_Create @BorrowerId = 42, @Amount = 350000,',
+      '     @NewLoanId = @Id OUTPUT;            -- ... and here too',
+      'SELECT @Id;                              -- 90412'],
+    s:['OUTPUT parameter', '1 value, any type', '1 per parameter', 'write OUTPUT in the EXEC'],
+    v:'An OUTPUT parameter. The caller hands in a variable and the proc fills it. Forget the word OUTPUT in the EXEC and there is no error at all: @Id just keeps whatever value it had (NULL if never set). That silent, unchanged variable is the classic bug here.'},
+  few:{flow:[['Caller', '3 variables marked OUTPUT', 'three empty boxes'], ['dbo.Loan_GetStatus', 'reads loan 5521', 'fills all three'], ['Caller gets', '312,480.55 · 2027-01-01 · 0', 'DECIMAL, DATE, INT']],
+    code:['-- @Balance DECIMAL(12,2) OUTPUT, @NextDue DATE OUTPUT, @DaysLate INT OUTPUT',
+      'DECLARE @Bal DECIMAL(12,2), @Due DATE, @Late INT;',
+      'EXEC dbo.Loan_GetStatus @LoanId = 5521,',
+      '     @Balance  = @Bal  OUTPUT,',
+      '     @NextDue  = @Due  OUTPUT,',
+      '     @DaysLate = @Late OUTPUT;',
+      'SELECT @Bal AS Balance, @Due AS NextDue, @Late AS DaysLate;'],
+    s:['OUTPUT parameters', 'each value with its own type', 'up to 2,100 parameters', 'one variable per value'],
+    v:'Several OUTPUT parameters, one per value, each with its proper type. Ideal when another proc is the caller. If an app reads it, a one-row SELECT does the same job; pick one style per proc and stick to it.'},
+  rows:{flow:[['Caller', 'EXEC dbo.Loan_ListForBroker @BrokerId = 9', 'asks for a list'], ['dbo.Loan_ListForBroker', 'ends with a SELECT', 'streams the rows out'], ['Caller gets', '212 rows × 4 columns', 'a result set']],
+    code:['-- the proc ends with a SELECT: that is the result set',
+      'EXEC dbo.Loan_ListForBroker @BrokerId = 9;      -- the app reads 212 rows',
+      '',
+      '-- need the rows inside T-SQL? catch them in a temp table',
+      'CREATE TABLE #BrokerLoans (LoanId INT, BorrowerId INT,',
+      '    Amount DECIMAL(12,2), Status VARCHAR(20));',
+      'INSERT INTO #BrokerLoans',
+      'EXEC dbo.Loan_ListForBroker @BrokerId = 9;'],
+    s:['Result set', 'rows and columns', 'any number of rows', 'read the rows'],
+    v:'A result set: end the proc with a SELECT. It is the only door that carries rows. In T-SQL, INSERT … EXEC catches them, but it can’t be nested: if the proc already uses INSERT … EXEC inside, the call fails with Msg 8164.'},
+  ok:{flow:[['Caller', 'EXEC @rc = dbo.Payment_Apply …', 'wants a yes or no'], ['dbo.Payment_Apply', 'loan already paid off: RETURN 1', 'real failure: THROW'], ['Caller gets', '@rc = 1', 'one INT status']],
+    code:['DECLARE @rc INT;',
+      'EXEC @rc = dbo.Payment_Apply @LoanId = 5521, @Amount = 2450.00;',
+      '',
+      "IF @rc = 1 PRINT 'Loan already paid off, nothing applied';",
+      '-- 0 = success (the convention), 1 = already paid off (documented)',
+      '-- real failures (deadlock, bad data, constraint) arrive as errors via THROW'],
+    s:['RETURN code', 'one INT, nothing else', '1 per call', 'EXEC @rc = … and check it'],
+    v:'RETURN carries one INT: 0 means success by convention, and other numbers are the expected “no” answers you document (1 = already paid off). Real failures should THROW, so the caller can’t ignore them by forgetting to check @rc.'}};
+let sprRNeed = 'one', sprRGen = 0;
+function sprRShow(step){
+  const r = SPR_R[sprRNeed], fin = step === undefined;
+  $('#sprRF').innerHTML = r.flow.map((c, i) => fcard([c[0], c[1], c[2], fin ? (i === 2 ? 'ok' : '') : i < step ? '' : i === step ? 'ok' : 'off'])).join('');
+  const code = $('#sprRC'); code.textContent = r.code.join('\n'); code.innerHTML = hl(code.textContent);
+  if (!fin) return;
+  $('#sprRS').innerHTML = sprCell('Door', esc(r.s[0])) + sprCell('Carries', esc(r.s[1])) + sprCell('How many', esc(r.s[2])) + sprCell('Caller must', esc(r.s[3]));
+  sprVerdict('#sprRV', 'good', r.v);
+}
+seg($('#sprR .seg'), v => { sprRNeed = v; sprRGen++; sprRShow(); });
+$('#sprRGo').addEventListener('click', async () => {
+  const g = ++sprRGen;
+  $('#sprRS').innerHTML = ''; $('#sprRV').textContent = '';
+  for (let i = 0; i < 3; i++) { sprRShow(i); await wait(550); if (g !== sprRGen) return; }
+  sprRShow();
+});
+sprRShow();
+
+/* ---------- stored procedures: catch-all search ---------- */
+const SPR_SCAN = 1200, SPR_CALLS = 1000;
+const SPR_F = {
+  broker:{rows:640, seek:6, ix:'IX_Loan_BrokerId', w:['WHERE  l.BrokerId = 9;'], d:['  AND l.BrokerId = @BrokerId']},
+  status:{rows:240, seek:4, ix:'IX_Loan_Status', w:["WHERE  l.Status = 'Arrears';"], d:['  AND l.Status = @Status']},
+  both:{rows:12, seek:4, ix:'IX_Loan_Status', w:['WHERE  l.BrokerId = 9', "  AND  l.Status = 'Arrears';"], d:['  AND l.BrokerId = @BrokerId', '  AND l.Status = @Status']},
+  none:{rows:48000, seek:SPR_SCAN, ix:'', w:['-- no WHERE left: every loan is wanted'], d:[]}};
+const SPR_A = {catch:'Catch-all', rec:'RECOMPILE', dyn:'Dynamic SQL'};
+let sprCAppr = 'catch', sprCGen = 0;
+function sprCModel(f, a){
+  const F = SPR_F[f], seekable = a !== 'catch' && F.ix;
+  return {pages:a === 'catch' ? SPR_SCAN : F.seek, plan:seekable ? 'Seek' : 'Scan', ix:seekable ? F.ix : 'clustered index', rows:F.rows,
+    compiles:a === 'rec' ? SPR_CALLS : 1, kept:a === 'rec' ? '0' : a === 'dyn' ? '1 (of up to 4)' : '1 (shared)'};
+}
+function sprCCode(f, a){
+  const F = SPR_F[f], head = ['SELECT l.LoanId, l.BrokerId, l.Status, l.Amount', 'FROM   dbo.Loan AS l'];
+  if (a === 'catch') return ['-- one cached plan: must be right for ANY values, NULLs included'].concat(head, ['WHERE  (@BrokerId IS NULL OR l.BrokerId = @BrokerId)', '  AND  (@Status   IS NULL OR l.Status   = @Status);']);
+  if (a === 'rec') return ['-- what RECOMPILE plans: real values in, NULL checks folded away'].concat(head, F.w);
+  return ['-- the string dynamic SQL built: only the filters supplied'].concat(head, ['WHERE 1 = 1'], F.d);
+}
+function sprCBars(f){
+  $('#sprCB').innerHTML = Object.keys(SPR_A).map(a => {
+    const m = sprCModel($('#sprCF').value, a), pct = Math.max(0.3, m.pages / SPR_SCAN * 100);
+    return '<div class="spr-bar' + (a === sprCAppr ? ' spr-on' : '') + '"><span>' + SPR_A[a] + '</span><div class="spr-track"><div class="spr-fill' + (m.pages > SPR_F[f].seek ? ' spr-bad' : '') + '" style="width:' + pct.toFixed(1) + '%"></div></div><span>' + fmt(m.pages) + ' pages</span></div>';
+  }).join('');
+}
+function sprCBox(m, n){
+  $('#sprCS').innerHTML = sprCell('Calls run', fmt(n)) +
+    sprCell('Pages read', fmt(m.pages * n), m.pages === SPR_SCAN && m.rows < 48000 ? 'bad' : 'good') +
+    sprCell('Compiles', fmt(n ? Math.min(m.compiles, n) : 0), m.compiles > 1 ? 'hot' : 'good') +
+    sprCell('Plans kept', m.kept);
+}
+function sprCVerdictText(f, a){
+  const m = sprCModel(f, a), F = SPR_F[f];
+  if (f === 'none') return ['', 'No filters means you really want all 48,000 loans, so every approach scans the 1,200 pages, and that is the right plan.' + (a === 'rec' ? ' RECOMPILE still pays for 1,000 compiles to find that out.' : '')];
+  if (a === 'catch') return ['bad', 'Scan: all 1,200 pages read to return ' + fmt(F.rows) + ' rows, on every call. The cached plan must also work when the parameters are NULL, so it can’t seek. The other two approaches read ' + F.seek + ' pages.'];
+  if (a === 'rec') return ['good', m.plan + ' on ' + m.ix + ': ' + m.pages + ' pages a call. RECOMPILE plans with the real values, so the NULL checks fold away and the index can be used. The price: 1,000 compiles for 1,000 calls, and nothing kept for reuse.'];
+  return ['good', m.plan + ' on ' + m.ix + ': ' + m.pages + ' pages a call, from 1 compile. Later calls with the same filters reuse the plan; each filter combination gets its own (4 at most here). Values stay sp_executesql parameters, so there is no injection risk.'];
+}
+function sprCFinal(){
+  const f = $('#sprCF').value, m = sprCModel(f, sprCAppr), v = sprCVerdictText(f, sprCAppr);
+  sprCBars(f);
+  const code = $('#sprCC'); code.textContent = sprCCode(f, sprCAppr).join('\n'); code.innerHTML = hl(code.textContent);
+  sprCBox(m, SPR_CALLS);
+  sprVerdict('#sprCV', v[0], v[1]);
+}
+seg($('#sprC .seg'), v => { sprCAppr = v; sprCGen++; sprCFinal(); });
+$('#sprCF').addEventListener('change', () => { sprCGen++; sprCFinal(); });
+$('#sprCGo').addEventListener('click', async () => {
+  const g = ++sprCGen, m = sprCModel($('#sprCF').value, sprCAppr);
+  $('#sprCV').textContent = '';
+  for (let n = 0; n <= SPR_CALLS; n += 100) { sprCBox(m, n); await wait(140); if (g !== sprCGen) return; }
+  sprCFinal();
+});
+sprCFinal();
+
+
+/* ---------- strings: shared ---------- */
+const stcCell = (k, v, c) => '<div><div class="k">' + k + '</div><div class="v"' + (c ? ' style="color:var(--' + c + ')"' : '') + '>' + v + '</div></div>';
+const stcPill = (t, c) => '<span class="pill' + (c ? ' ' + c : '') + '">' + esc(t) + '</span>';
+const stcVerdict = (sel, c, t) => { $(sel).className = 'verdict ' + c; $(sel).textContent = t; };
+
+/* ---------- strings: one query, four rulebooks ---------- */
+const STC_C = {
+  ci_as:{n:'Latin1_General_CI_AS', ci:true, ai:false, bin:false},
+  cs_as:{n:'Latin1_General_CS_AS', ci:false, ai:false, bin:false},
+  ci_ai:{n:'Latin1_General_CI_AI', ci:true, ai:true, bin:false},
+  bin2:{n:'Latin1_General_BIN2', ci:false, ai:false, bin:true}};
+const STC_CT = [["'smith' = 'Smith'", 'smith', 'Smith'], ["N'José' = N'Jose'", 'José', 'Jose'], ["N'Zoë' = N'ZOE'", 'Zoë', 'ZOE'], ["'Smith' = 'Smith   '", 'Smith', 'Smith   ']];
+const STC_CN = ['adam', 'Zoe', 'Émile', 'zack', 'Bob', 'Adam', 'emma'];
+const STC_CV = {
+  ci_as:['', 'The usual default. Capitals are ignored, so \x27smith\x27 finds Smith, and adam ties with Adam: their order isn’t guaranteed, so add a tie-breaker column to ORDER BY if it matters. Accents count, so a search for Jose misses José.'],
+  cs_as:['', 'Every capital counts: WHERE Surname = \x27smith\x27 finds nothing when the row says Smith. The sort is still alphabetical; case only breaks ties, lowercase first (adam, then Adam).'],
+  ci_ai:['good', 'The most forgiving rules: case and accents are both ignored, so Jose finds José and ZOE finds Zoë. Handy for a name search box. For these names the sort is the same as CI_AS.'],
+  bin2:['bad', 'Raw character codes, nothing else. Every capital (A = 65 … Z = 90) sorts before every lowercase letter (a = 97), and É (201) lands after z. Cheap and predictable for codes and keys, wrong for names people read. Trailing spaces are still ignored.']};
+let stcCMode = 'ci_as', stcCGen = 0;
+const stcBase = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '');
+function stcFold(s, c){
+  s = s.replace(/ +$/, '');
+  if (c.bin) return s;
+  if (c.ai) s = stcBase(s);
+  return c.ci ? s.toLowerCase() : s;
+}
+const stcEq = (a, b, c) => stcFold(a, c) === stcFold(b, c);
+function stcCmp(a, b, c){
+  if (c.bin) return a < b ? -1 : a > b ? 1 : 0;
+  const pa = stcBase(a).toLowerCase(), pb = stcBase(b).toLowerCase();
+  if (pa !== pb) return pa < pb ? -1 : 1;
+  if (!c.ai){
+    const sa = a.normalize('NFD').toLowerCase(), sb = b.normalize('NFD').toLowerCase();
+    if (sa !== sb) return (sa.length - sb.length) || (sa < sb ? -1 : 1);
+  }
+  if (!c.ci){
+    const k = s => Array.from(s).map(ch => ch === ch.toLowerCase() ? 0 : 1).join('');
+    if (k(a) !== k(b)) return k(a) < k(b) ? -1 : 1;
+  }
+  return 0;
+}
+function stcCGroups(c){
+  const g = [];
+  STC_CN.slice().sort((a, b) => stcCmp(a, b, c)).forEach(x => {
+    const last = g[g.length - 1];
+    if (last && stcCmp(last[0], x, c) === 0) last.push(x); else g.push([x]);
+  });
+  return g;
+}
+const stcChip = (x, c) => '<span class="chip stc-n">' + esc(x) + (c.bin ? '<small>' + x.charCodeAt(0) + '</small>' : '') + '</span>';
+function stcCNames(upto){
+  const c = STC_C[stcCMode];
+  $('#stcCN').innerHTML = stcCGroups(c).slice(0, upto).map(g => g.length > 1
+    ? '<span class="stc-tie">' + g.map(x => stcChip(x, c)).join('<i>=</i>') + '<i>tie</i></span>'
+    : stcChip(g[0], c)).join('');
+}
+function stcCShow(){
+  const c = STC_C[stcCMode];
+  $('#stcCD').innerHTML = stcCell('Capitals', c.bin ? 'raw code' : c.ci ? 'ignored' : 'count', c.ci ? 'good' : 'hot') +
+    stcCell('Accents', c.bin ? 'raw code' : c.ai ? 'ignored' : 'count', c.ai ? 'good' : 'hot') +
+    stcCell('Sort', c.bin ? 'by code number' : 'alphabetical');
+  $('#stcCT').innerHTML = '<thead><tr><th>Test (' + esc(c.n) + ')</th><th>Result</th></tr></thead><tbody>' +
+    STC_CT.map(t => { const ok = stcEq(t[1], t[2], c); return '<tr><td>' + esc(t[0]) + '</td><td>' + stcPill(ok ? 'TRUE' : 'FALSE', ok ? 'good' : 'bad') + '</td></tr>'; }).join('') + '</tbody>';
+  stcCNames(99);
+  stcVerdict('#stcCV', STC_CV[stcCMode][0], STC_CV[stcCMode][1]);
+}
+seg($('#stcC .seg'), v => { stcCMode = v; stcCGen++; stcCShow(); });
+$('#stcCGo').addEventListener('click', async () => {
+  const g = ++stcCGen, c = STC_C[stcCMode], n = stcCGroups(c).length;
+  $('#stcCN').innerHTML = STC_CN.map(x => stcChip(x, c)).join('');
+  await wait(600); if (g !== stcCGen) return;
+  for (let i = 1; i <= n; i++){ stcCNames(i); await wait(320); if (g !== stcCGen) return; }
+});
+
+/* ---------- strings: LIKE patterns, seek or scan ---------- */
+const STC_LR = ['BR-5521', 'LN-5520', 'LN-5521', 'LN-5521_A', 'LN-5521_B', 'LN-55210', 'LN-55211', 'LN-5521X', 'LN-5522', 'OLD-LN-5521'];
+const STC_LTOTAL = 120000, STC_LRANGE = 14;
+const STC_LTOPS = ['LN-5521_A', 'LN-5521_B'];
+const STC_LP = [
+  {p:'LN-5521%', want:['LN-5521'].concat(STC_LTOPS), c:'', v:'A seek on the fixed text LN-5521, so only 14 rows are read. But “starts with LN-5521” also catches LN-55210, LN-55211 and LN-5521X: different loans that happen to share the first characters. For “loan 5521 and its top-ups”, write = \x27LN-5521\x27 OR LIKE \x27LN-5521[_]%\x27.'},
+  {p:'LN-5521_%', want:STC_LTOPS, c:'bad', v:'5 matches, but only 2 are top-ups. The _ was meant as a real underscore, but in LIKE it means “any one character”, so the 0 in LN-55210, the 1 in LN-55211 and the X in LN-5521X all fit. No error, no warning: just 3 wrong loans.'},
+  {p:'LN-5521[_]%', want:STC_LTOPS, c:'good', v:'Exactly the 2 top-ups. Inside brackets, _ is just an underscore. Still a seek on LN-5521, so still only 14 rows read.'},
+  {p:'LN-5521!_%', e:'!', want:STC_LTOPS, c:'good', v:'Same answer as the brackets. ESCAPE \x27!\x27 says “the character after ! is literal”. Pick an escape character that never appears in the data.'},
+  {p:'%5521', c:'bad', v:'Right answer, slow route. A leading % means the index order is no help, so SQL Server reads all 120,000 references to find 3. If “ends with” searches are common, keep the loan number in its own indexed column.'},
+  {p:'%5521%', c:'bad', v:'“Contains” reads every row too: 120,000 rows read for 8 matches, on every search. On a big table that’s a full scan each time; full-text search is built for this job.'},
+  {p:'LN-5521', c:'good', v:'No wildcards, so LIKE acts much like =: one seek, one row. Plain = says what you mean more clearly.'}];
+let stcLGen = 0;
+const stcReEsc = s => s.replace(/[.*+?^${}()|[\]\\\-\/]/g, '\\$&');
+function stcLikeRe(p, e){
+  let r = '';
+  for (let i = 0; i < p.length; i++){
+    const ch = p[i];
+    if (e && ch === e){ i++; r += stcReEsc(p[i] || ''); }
+    else if (ch === '%') r += '[\\s\\S]*';
+    else if (ch === '_') r += '[\\s\\S]';
+    else if (ch === '['){
+      const j = p.indexOf(']', i + 2), body = p.slice(i + 1, j);
+      r += '[' + (body[0] === '^' ? '^' + body.slice(1).replace(/[\\\[\]]/g, '\\$&') : body.replace(/[\\\[\]]/g, '\\$&')) + ']';
+      i = j;
+    }
+    else r += stcReEsc(ch);
+  }
+  return new RegExp('^' + r + '$', 'i');
+}
+function stcLPrefix(p, e){
+  let i = 0;
+  while (i < p.length && '%_['.indexOf(p[i]) < 0 && p[i] !== e) i++;
+  return p.slice(0, i);
+}
+function stcLPlan(k){
+  const P = STC_LP[k], re = stcLikeRe(P.p, P.e), pre = stcLPrefix(P.p, P.e);
+  const exact = pre === P.p, seek = pre.length > 0;
+  const rows = STC_LR.map(ref => {
+    const read = !seek || (exact ? ref.toLowerCase() === pre.toLowerCase() : ref.toLowerCase().startsWith(pre.toLowerCase()));
+    const hit = read && re.test(ref);
+    return {ref, read, hit, odd:hit && !!P.want && P.want.indexOf(ref) < 0};
+  });
+  return {P, seek, exact, rows, read:seek ? (exact ? 1 : STC_LRANGE) : STC_LTOTAL,
+    hits:rows.filter(r => r.hit).length, odd:rows.filter(r => r.odd).length};
+}
+function stcLPaint(p, cur, done){
+  $('#stcLT').innerHTML = '<thead><tr><th>Reference (sample)</th><th>Read?</th><th>Result</th></tr></thead><tbody>' +
+    p.rows.map((r, i) => {
+      const cls = i === cur ? 'is-cur' : !r.read ? 'stc-off' : done || i < cur ? 'in-frame' : '';
+      const res = !done || !r.hit ? '' : r.odd ? stcPill('surprise', 'hot') : stcPill('match', 'good');
+      return '<tr class="' + cls + '"><td class="stc-ref">' + esc(r.ref) + '</td><td>' + (r.read ? (done || i <= cur ? 'read' : '') : 'skipped') + '</td><td>' + res + '</td></tr>';
+    }).join('') + '</tbody>';
+}
+function stcLShow(){
+  const p = stcLPlan(+$('#stcLS').value);
+  $('#stcLQ').innerHTML = hl('SELECT LoanId, Reference\nFROM   dbo.Loan\nWHERE  Reference LIKE \x27' + p.P.p + '\x27' + (p.P.e ? ' ESCAPE \x27' + p.P.e + '\x27' : '') + ';');
+  stcLPaint(p, -1, true);
+  $('#stcLB').innerHTML = stcCell('Operator', p.seek ? 'Index Seek' : 'Index Scan', p.seek ? 'good' : 'bad') +
+    stcCell('Rows read (of 120,000)', fmt(p.read), p.seek ? 'good' : 'bad') +
+    stcCell('Matches in sample', p.hits + (p.odd ? ' (' + p.odd + ' unwanted)' : ''), p.odd ? 'hot' : '');
+  stcVerdict('#stcLV', p.P.c, p.P.v);
+}
+$('#stcLS').addEventListener('change', () => { stcLGen++; stcLShow(); });
+$('#stcLGo').addEventListener('click', async () => {
+  const g = ++stcLGen, p = stcLPlan(+$('#stcLS').value);
+  $('#stcLB').innerHTML = ''; $('#stcLV').textContent = '';
+  for (let i = 0; i < p.rows.length; i++){
+    if (!p.rows[i].read) continue;
+    stcLPaint(p, i, false); await wait(260); if (g !== stcLGen) return;
+  }
+  stcLShow();
+});
+
+/* ---------- strings: #temp collation conflict ---------- */
+const STC_TDB = 'Latin1_General_CI_AS', STC_TSRV = {dev:'Latin1_General_CI_AS', prod:'SQL_Latin1_General_CP1_CI_AS'};
+const STC_TBIG = 200000, STC_TSMALL = 50;
+const STC_TV = {
+  plain:{dev:['', 'Works on your laptop: tempdb and the database both use Latin1_General_CI_AS, so there’s nothing to argue about. Now switch to Production and run the very same script.'],
+    prod:['bad', 'Msg 468. #Names.Surname got tempdb’s SQL_Latin1_General_CP1_CI_AS, and Borrower.Surname has Latin1_General_CI_AS. Neither side wins, so SQL Server refuses to guess which rules to compare by. Nothing comes back.']},
+  col:['good', 'Works everywhere. DATABASE_DEFAULT gives the column the current database’s collation, whatever tempdb uses, so the join compares like with like and seeks the Surname index: about 50 rows read.'],
+  tmp:['good', 'Works everywhere, and still a seek. COLLATE on the #Names side converts only the 50 small-table values. Borrower.Surname keeps its own rules, so its index stays useful.'],
+  bor:['bad', 'Runs, but slowly, on both servers. Converting Borrower.Surname to another collation means every one of its 200,000 values is compared under rules its index isn’t sorted by, so the seek becomes a scan. Same answer, 4,000 times the rows.'],
+  into:['good', 'Works everywhere. SELECT ... INTO copies the source column’s collation (the database’s Latin1_General_CI_AS) along with its type, so there’s no conflict and the join seeks.']};
+let stcTWhere = 'prod', stcTGen = 0;
+function stcTPlan(k, where){
+  const colColl = k === 'col' || k === 'into' ? STC_TDB : STC_TSRV[where];
+  let cond = 'b.Surname = n.Surname', cmp = STC_TDB, seek = true, err = false;
+  if (k === 'tmp') cond = 'b.Surname = n.Surname COLLATE DATABASE_DEFAULT';
+  else if (k === 'bor'){ cond = 'b.Surname COLLATE SQL_Latin1_General_CP1_CI_AS = n.Surname'; cmp = STC_TSRV.prod; seek = false; }
+  else if (colColl !== STC_TDB) err = true;
+  const L = [];
+  if (k === 'into') L.push({src:'SELECT Surname INTO #Names FROM dbo.NameImport;', pill:[colColl, 'good']});
+  else {
+    L.push({src:'CREATE TABLE #Names (Surname VARCHAR(50)' + (k === 'col' ? ' COLLATE DATABASE_DEFAULT' : '') + ');', pill:[colColl, colColl === STC_TDB ? 'good' : 'hot']});
+    L.push({src:'INSERT #Names (Surname) SELECT Surname FROM dbo.NameImport;', pill:[STC_TSMALL + ' rows', 'good']});
+  }
+  L.push(err ? {src:'SELECT b.BorrowerId FROM #Names AS n JOIN dbo.Borrower AS b ON ' + cond + ';', pill:['Msg 468', 'bad'], err:true,
+      m:'Msg 468: Cannot resolve the collation conflict between "' + colColl + '" and "' + STC_TDB + '" in the equal to operation.'}
+    : {src:'SELECT b.BorrowerId FROM #Names AS n JOIN dbo.Borrower AS b ON ' + cond + ';', pill:[seek ? 'Index Seek' : 'Index Scan', seek ? 'good' : 'hot']});
+  return {L, colColl, cmp, seek, err, read:err ? 0 : seek ? STC_TSMALL : STC_TBIG};
+}
+function stcTPaint(p, upto){
+  $('#stcTL').innerHTML = p.L.map((s, i) => {
+    const done = upto === undefined || i < upto, cur = upto === i;
+    const cls = cur ? 'run' : !done ? '' : s.err ? 'err' : 'ok';
+    const pill = cur ? stcPill('running') : done ? stcPill(s.pill[0], s.pill[1]) : '';
+    return '<div class="stmt ' + cls + '"><span class="src">' + hl(s.src) + '</span>' + pill + (done && s.m ? '<div class="stc-m">' + esc(s.m) + '</div>' : '') + '</div>';
+  }).join('');
+}
+function stcTFinal(){
+  const k = $('#stcTS').value, p = stcTPlan(k, stcTWhere), v = k === 'plain' ? STC_TV.plain[stcTWhere] : STC_TV[k];
+  stcTPaint(p);
+  $('#stcTB').innerHTML = stcCell('#Names.Surname', p.colColl, p.colColl === STC_TDB ? 'good' : 'hot') +
+    stcCell('Compared using', p.err ? 'conflict: no rule' : p.cmp, p.err ? 'bad' : '') +
+    stcCell('Borrower rows read', p.err ? '0 (failed)' : fmt(p.read), p.err ? 'bad' : p.seek ? 'good' : 'bad');
+  stcVerdict('#stcTV', v[0], v[1]);
+}
+seg($('#stcT .seg'), v => { stcTWhere = v; stcTGen++; stcTFinal(); });
+$('#stcTS').addEventListener('change', () => { stcTGen++; stcTFinal(); });
+$('#stcTGo').addEventListener('click', async () => {
+  const g = ++stcTGen, p = stcTPlan($('#stcTS').value, stcTWhere);
+  $('#stcTB').innerHTML = ''; $('#stcTV').textContent = '';
+  for (let i = 0; i < p.L.length; i++){ stcTPaint(p, i); await wait(550); if (g !== stcTGen) return; }
+  stcTFinal();
+});
+
+stcCShow();
+stcLShow();
+stcTFinal();
+
+
+/* ---------- XML: shared ---------- */
+const xmxCell = (k, v, c) => '<div><div class="k">' + k + '</div><div class="v"' + (c ? ' style="color:var(--' + c + ')"' : '') + '>' + v + '</div></div>';
+function xmxPaintLine(s){
+  return esc(s).replace(/(&lt;\/?)([A-Za-z_][\w:.-]*)|([A-Za-z_][\w:.-]*)="([^"]*)"/g, (m, lt, tag, an, av) =>
+    lt ? lt + '<span class="xmx-t">' + tag + '</span>' : '<span class="xmx-a">' + an + '</span>=<span class="xmx-s">"' + av + '"</span>');
+}
+function xmxView(el, lines, marks){
+  el.innerHTML = '<div class="xmx-lines">' + lines.map((s, i) => '<span class="xmx-ln' + (marks[i] ? ' xmx-' + marks[i] : '') + '">' + xmxPaintLine(s) + '</span>').join('') + '</div>';
+}
+
+/* ---------- XML: reading with value / nodes / exist / query ---------- */
+const XMX_DOC = [
+  '<Response RequestId="VR-2041">',
+  '  <Property>',
+  '    <Address>12 Wattle St, Springfield</Address>',
+  '  </Property>',
+  '  <Valuation>',
+  '    <Valuer>Sam Lee</Valuer>',
+  '    <Amount currency="AUD">650000</Amount>',
+  '    <Date>2026-11-20</Date>',
+  '  </Valuation>',
+  '  <Comparables>',
+  '    <Sale id="C1"><Address>8 Wattle St</Address><Price>640000</Price></Sale>',
+  '    <Sale id="C2"><Address>21 Banksia Rd</Address><Price>655000</Price></Sale>',
+  '    <Sale id="C3"><Address>4 Gum Ct</Address><Price>672000</Price></Sale>',
+  '  </Comparables>',
+  '</Response>'];
+const XMX_RQ = {
+  amount:{sql:"SELECT @x.value('(/Response/Valuation/Amount)[1]', 'DECIMAL(12,2)') AS Amount;",
+    walk:[0, 4], hit:[6], cols:['Amount'], rows:[['650000.00']], kind:'one value', c:'good',
+    v:'One value, as a real DECIMAL you can add up and compare. The path walked Response → Valuation → Amount, and [1] took the first (and only) match.'},
+  attr:{sql:"SELECT @x.value('(/Response/Valuation/Amount/@currency)[1]', 'CHAR(3)') AS Currency;",
+    walk:[0, 4], hit:[6], cols:['Currency'], rows:[['AUD']], kind:'one value', c:'good',
+    v:'@currency reads the attribute on the Amount tag, not the text inside it. Same tag, different part.'},
+  nodes:{sql:"SELECT s.n.value('@id', 'VARCHAR(10)')                   AS SaleId,\n       s.n.value('(Address/text())[1]', 'NVARCHAR(100)') AS Address,\n       s.n.value('(Price/text())[1]', 'DECIMAL(12,2)')   AS Price\nFROM @x.nodes('/Response/Comparables/Sale') AS s(n);",
+    walk:[0, 9], hit:[10, 11, 12], step:true, cols:['SaleId', 'Address', 'Price'],
+    rows:[['C1', '8 Wattle St', '640000.00'], ['C2', '21 Banksia Rd', '655000.00'], ['C3', '4 Gum Ct', '672000.00']], kind:'3 rows', c:'good',
+    v:'nodes() gave one row per Sale tag, then value() read each one, with paths relative to that Sale. Three sales in, three rows out. On a table column you write CROSS APPLY r.Doc.nodes(...) instead.'},
+  exist:{sql:"SELECT @x.exist('/Response/Comparables/Sale[Price > 660000]') AS AnyOver660k;",
+    walk:[0, 9, 10, 11], hit:[12], cols:['AnyOver660k'], rows:[['1']], kind:'BIT', c:'good',
+    v:'The [ ] after Sale is a filter: only sales with a Price over 660,000. C3 sold for 672,000, so exist() returns 1. In a WHERE, write exist(...) = 1.'},
+  query:{sql:"SELECT @x.query('/Response/Comparables/Sale[@id=\"C2\"]') AS SaleXml;",
+    walk:[0, 9, 10], hit:[11], cols:['SaleXml'], rows:[['<Sale id="C2"><Address>21 Banksia Rd</Address><Price>655000</Price></Sale>']], xml:true, kind:'xml', c:'good',
+    v:'query() returns XML, not a SQL value: the whole Sale tag with everything inside. Good for storing or passing on a piece; you can’t add it up.'},
+  typo:{sql:"SELECT @x.value('(/Response/Valuation/Ammount)[1]', 'DECIMAL(12,2)') AS Amount;",
+    walk:[0, 4], miss:[5, 6, 7], cols:['Amount'], rows:[[null]], kind:'NULL', c:'bad',
+    v:'NULL, and no error. There is no Ammount tag, so the path matches nothing, and value() of nothing is NULL. A typo, the wrong case (/response) or a missing namespace all look exactly like this.'},
+  noone:{sql:"SELECT @x.value('/Response/Valuation/Amount', 'DECIMAL(12,2)') AS Amount;",
+    walk:[], err:"Msg 2389: XQuery [value()]: \x27value()\x27 requires a singleton (or empty sequence), found operand of type \x27xdt:untypedAtomic *\x27", kind:'error', c:'',
+    v:'Refused before reading a single tag. SQL Server can’t prove the path gives at most one Amount, so value() won’t run. Wrap it: (/Response/Valuation/Amount)[1].'},
+  type:{sql:"SELECT @x.value('(/Response/Valuation/Valuer)[1]', 'INT') AS Valuer;",
+    walk:[0, 4], hit:[5], err:"Msg 245: Conversion failed when converting the nvarchar value \x27Sam Lee\x27 to data type int.", kind:'error', c:'',
+    v:'The path was fine and found Sam Lee, but Sam Lee can’t become an INT, so the whole query fails. The second argument of value() is the SQL type you want back: match it to the data.'}
+};
+let xmxRGen = 0;
+function xmxRMarks(q, upto){
+  const m = {};
+  q.walk.forEach(i => m[i] = 'walk');
+  (q.hit || []).forEach((i, k) => { if (upto === undefined || k < upto) m[i] = 'hit'; });
+  (q.miss || []).forEach(i => m[i] = 'miss');
+  return m;
+}
+function xmxROut(q, out){
+  if (out === 'err') return '<b>Messages</b><span class="xmx-err">' + esc(q.err) + '</span>';
+  if (out === 'run') return '<b>Results</b><span class="xmx-dim">running…</span>';
+  const cell = v => v === null ? '<td class="xmx-null">NULL</td>' : '<td>' + (q.xml ? '<span class="xmx-xml">' + esc(v) + '</span>' : esc(v)) + '</td>';
+  return '<b>Results</b><div class="tbl-wrap"><table class="grid"><thead><tr>' + q.cols.map(c => '<th>' + c + '</th>').join('') + '</tr></thead><tbody>' +
+    q.rows.slice(0, out).map(r => '<tr>' + r.map(cell).join('') + '</tr>').join('') + '</tbody></table></div>';
+}
+function xmxRPaint(q, marks, out){
+  xmxView($('#xmxRX'), XMX_DOC, marks);
+  $('#xmxRC').innerHTML = hl(q.sql);
+  $('#xmxRO').innerHTML = xmxROut(q, out);
+}
+function xmxRFinal(){
+  const q = XMX_RQ[$('#xmxRS').value];
+  xmxRPaint(q, xmxRMarks(q), q.err ? 'err' : q.rows.length);
+  const n = q.err ? 0 : q.rows.length;
+  $('#xmxRT').innerHTML = xmxCell('Rows back', String(n), q.err ? 'bad' : '') +
+    xmxCell('What you get', q.kind, q.kind === 'NULL' ? 'hot' : q.err ? 'bad' : 'good') +
+    xmxCell('Error?', q.err ? q.err.split(':')[0] : 'none', q.err ? 'bad' : q.kind === 'NULL' ? 'hot' : '');
+  $('#xmxRV').className = 'verdict ' + q.c; $('#xmxRV').textContent = q.v;
+}
+$('#xmxRS').addEventListener('change', () => { xmxRGen++; xmxRFinal(); });
+$('#xmxRGo').addEventListener('click', async () => {
+  const g = ++xmxRGen, q = XMX_RQ[$('#xmxRS').value], m = {};
+  $('#xmxRT').innerHTML = ''; $('#xmxRV').textContent = '';
+  xmxRPaint(q, m, 'run');
+  for (const i of q.walk){ await wait(380); if (g !== xmxRGen) return; m[i] = 'walk'; xmxRPaint(q, m, 'run'); }
+  const hits = q.hit || [];
+  for (let k = 0; k < hits.length; k++){
+    await wait(380); if (g !== xmxRGen) return;
+    m[hits[k]] = 'hit'; xmxRPaint(q, m, q.step ? k + 1 : 'run');
+  }
+  if (q.miss){ await wait(380); if (g !== xmxRGen) return; q.miss.forEach(i => m[i] = 'miss'); xmxRPaint(q, m, 'run'); }
+  await wait(450); if (g !== xmxRGen) return;
+  xmxRFinal();
+});
+
+/* ---------- XML: namespaces ---------- */
+const XMX_NS = 'urn:example:valuation:v1';
+const xmxNDoc = ns => [
+  '<Response' + (ns ? ' xmlns="' + XMX_NS + '"' : '') + '>',
+  '  <Valuation>',
+  '    <Valuer>Sam Lee</Valuer>',
+  '    <Amount currency="AUD">650000</Amount>',
+  '  </Valuation>',
+  '  <Comparables>',
+  '    <Sale id="C1"><Price>640000</Price></Sale>',
+  '    <Sale id="C2"><Price>655000</Price></Sale>',
+  '    <Sale id="C3"><Price>672000</Price></Sale>',
+  '  </Comparables>',
+  '</Response>'];
+const XMX_NHIT = {0:'walk', 1:'walk', 2:'hit', 3:'hit', 5:'walk', 6:'hit', 7:'hit', 8:'hit'};
+let xmxNXml = 'ns', xmxNQ = 'none', xmxNGen = 0;
+const xmxNMatch = (xml, q) => q === 'wild' || (xml === 'ns') === (q === 'decl');
+function xmxNSql(q){
+  const w = q === 'wild', p = s => w ? s.replace(/\/(?=[A-Z])/g, '/*:') : s;
+  const pre = q === 'decl' ? "WITH XMLNAMESPACES (DEFAULT '" + XMX_NS + "')\n" : '';
+  return pre + "SELECT @x.value('(" + p('/Response/Valuation/Amount') + "/text())[1]', 'DECIMAL(12,2)') AS Amount,\n" +
+    "       @x.value('(" + p('/Response/Valuation/Valuer') + "/text())[1]', 'NVARCHAR(100)') AS Valuer;\n\n" +
+    pre + "SELECT s.n.value('@id', 'VARCHAR(10)') AS SaleId\nFROM @x.nodes('" + p('/Response/Comparables/Sale') + "') AS s(n);";
+}
+function xmxNResult(xml, q){
+  const ok = xmxNMatch(xml, q);
+  return {ok, amount:ok ? '650000.00' : null, valuer:ok ? 'Sam Lee' : null, sales:ok ? 3 : 0};
+}
+const XMX_NV = {
+  ns_none:['bad', 'Every value is NULL and nodes() found 0 sales, with no error and no warning. The tags are really “Response from urn:example:valuation:v1”; the query asked for plain “Response”, which isn’t there. This is the most common XML bug in production.'],
+  ns_decl:['good', 'WITH XMLNAMESPACES (DEFAULT ...) puts every tag name in the query into the message’s namespace. Names match, values come back. @id needs no prefix: a default namespace never applies to attributes.'],
+  plain_none:['good', 'No namespace in the message, none in the query: the names match exactly. 650000.00, Sam Lee and 3 sales.'],
+  plain_decl:['bad', 'NULLs again, the other way round. The query now asks for “Response from urn:example:valuation:v1”, but this message has plain tags. The namespace must match the message exactly, so test with a real sample from the sender.'],
+  wild:['', 'Works either way: *: means “any namespace”. Fine for a quick look, but it can’t tell v1 from a future v2 message whose fields mean something else, so production code should name the namespace.']
+};
+function xmxNPaint(marks){ xmxView($('#xmxNX'), xmxNDoc(xmxNXml === 'ns'), marks); }
+function xmxNFinal(){
+  const r = xmxNResult(xmxNXml, xmxNQ), v = XMX_NV[xmxNQ === 'wild' ? 'wild' : xmxNXml + '_' + xmxNQ];
+  xmxNPaint(r.ok ? XMX_NHIT : {0:'miss'});
+  $('#xmxNC').innerHTML = hl(xmxNSql(xmxNQ));
+  const nsOf = t => '<code>Response</code><code>' + t + '</code>';
+  $('#xmxNM').innerHTML = '<div><div class="k">Top tag in the XML</div>' + nsOf(xmxNXml === 'ns' ? 'namespace: <span class="xmx-ns">' + XMX_NS + '</span>' : 'namespace: none') + '</div>' +
+    '<div><div class="k">Query asks for</div>' + nsOf(xmxNQ === 'wild' ? 'namespace: <span class="xmx-any">any</span>' : xmxNQ === 'decl' ? 'namespace: <span class="xmx-ns">' + XMX_NS + '</span>' : 'namespace: none') + '</div>';
+  const nul = '<span class="xmx-null">NULL</span>';
+  $('#xmxNT').innerHTML = xmxCell('Amount', r.amount === null ? nul : r.amount, r.ok ? 'good' : '') +
+    xmxCell('Valuer', r.valuer === null ? nul : r.valuer, r.ok ? 'good' : '') +
+    xmxCell('Sales found', String(r.sales), r.ok ? 'good' : 'bad');
+  $('#xmxNV').className = 'verdict ' + v[0]; $('#xmxNV').textContent = v[1];
+}
+const xmxNSegs = $$('#xmxN .seg');
+seg(xmxNSegs[0], v => { xmxNXml = v; xmxNGen++; xmxNFinal(); });
+seg(xmxNSegs[1], v => { xmxNQ = v; xmxNGen++; xmxNFinal(); });
+$('#xmxNGo').addEventListener('click', async () => {
+  const g = ++xmxNGen, ok = xmxNMatch(xmxNXml, xmxNQ), m = {};
+  $('#xmxNT').innerHTML = ''; $('#xmxNV').textContent = '';
+  xmxNPaint(m);
+  await wait(300); if (g !== xmxNGen) return;
+  m[0] = 'walk'; xmxNPaint(m);
+  await wait(550); if (g !== xmxNGen) return;
+  if (ok){
+    for (const i of [1, 2, 3, 5, 6, 7, 8]){ m[i] = XMX_NHIT[i]; xmxNPaint(m); await wait(260); if (g !== xmxNGen) return; }
+  } else { m[0] = 'miss'; xmxNPaint(m); await wait(450); if (g !== xmxNGen) return; }
+  xmxNFinal();
+});
+
+/* ---------- XML: building with FOR XML PATH ---------- */
+const XMX_BL = [
+  {id:5521, amt:'450000.00', br:'17', pay:[['2026-10-01', '2950.00'], ['2026-11-01', '2950.00']]},
+  {id:5522, amt:'320000.00', br:null, pay:[['2026-11-01', '2100.00']]}];
+const XMX_XSI = 'xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"';
+const xmxBOpt = {id:'el', nul:'drop', root:'off', pay:'none'};
+function xmxBSql(o){
+  const cols = [o.id === 'at' ? "l.LoanId AS '@Id'" : 'l.LoanId', 'l.Amount', 'l.BrokerId'];
+  if (o.pay !== 'none') cols.push("(SELECT p.PaidOn, p.Amount\n        FROM dbo.LoanPayment AS p\n        WHERE p.LoanId = l.LoanId\n        ORDER BY p.PaidOn\n        FOR XML PATH('Payment')" + (o.pay === 'type' ? ', TYPE' : '') + ') AS Payments');
+  return 'SELECT ' + cols.join(',\n       ') + '\nFROM dbo.Loan AS l\nORDER BY l.LoanId\nFOR XML PATH(\x27Loan\x27)' +
+    (o.root === 'on' ? ", ROOT('Loans')" : '') + (o.nul === 'nil' ? ', ELEMENTS XSINIL' : '') + ';';
+}
+function xmxBGen(o){
+  const out = [], root = o.root === 'on', nil = o.nul === 'nil', p0 = root ? '  ' : '', p1 = p0 + '  ';
+  if (root) out.push({s:'<Loans' + (nil ? ' ' + XMX_XSI : '') + '>'});
+  XMX_BL.forEach(l => {
+    out.push({s:p0 + '<Loan' + (o.id === 'at' ? ' Id="' + l.id + '"' : '') + (nil && !root ? ' ' + XMX_XSI : '') + '>'});
+    if (o.id === 'el') out.push({s:p1 + '<LoanId>' + l.id + '</LoanId>'});
+    out.push({s:p1 + '<Amount>' + l.amt + '</Amount>'});
+    if (l.br !== null) out.push({s:p1 + '<BrokerId>' + l.br + '</BrokerId>'});
+    else if (nil) out.push({s:p1 + '<BrokerId xsi:nil="true" />', k:'nil'});
+    if (o.pay !== 'none'){
+      const inner = l.pay.map(p => '<Payment><PaidOn>' + p[0] + '</PaidOn><Amount>' + p[1] + '</Amount></Payment>');
+      if (o.pay === 'text') out.push({s:p1 + '<Payments>' + inner.join('').replace(/</g, '&lt;').replace(/>/g, '&gt;') + '</Payments>', k:'esc'});
+      else { out.push({s:p1 + '<Payments>'}); inner.forEach(x => out.push({s:p1 + '  ' + x})); out.push({s:p1 + '</Payments>'}); }
+    }
+    out.push({s:p0 + '</Loan>'});
+  });
+  if (root) out.push({s:'</Loans>'});
+  return out;
+}
+function xmxBVerdict(o){
+  let c, t;
+  if (o.pay === 'text'){ c = 'bad'; t = 'The payments arrived as text, not tags. Without TYPE the subquery returns NVARCHAR, so the outer FOR XML escapes every < as &lt; and the receiver gets one long string. Add , TYPE to the inner FOR XML.'; }
+  else if (o.root === 'off'){ c = ''; t = 'Two <Loan> tags with nothing around them: a fragment. SQL Server’s xml type accepts that, but a proper document has exactly one top tag, and many receivers reject this. Add ROOT(\x27Loans\x27).'; }
+  else { c = 'good'; t = 'One <Loans> root, one <Loan> per row' + (o.pay === 'type' ? ', each loan’s payments nested as real tags' : '') + '. Ready to send.'; }
+  t += o.nul === 'nil' ? ' Loan 5522 now says “BrokerId is NULL” out loud with xsi:nil="true", and FOR XML declares the xsi namespace for you.' : ' Loan 5522 has no BrokerId tag at all: FOR XML leaves NULL columns out.';
+  if (o.id === 'at') t += ' LoanId is now the Id attribute on each Loan tag.';
+  return {c, t};
+}
+function xmxBRender(){
+  const o = xmxBOpt, lines = xmxBGen(o), v = xmxBVerdict(o);
+  $('#xmxBC').innerHTML = hl(xmxBSql(o));
+  $('#xmxBX').innerHTML = lines.map(x => { const h = xmxPaintLine(x.s); return x.k ? '<span class="xmx-' + x.k + '">' + h + '</span>' : h; }).join('\n');
+  $('#xmxBT').innerHTML = xmxCell('Top-level tags', o.root === 'on' ? '1: Loans' : '2: Loan, Loan', o.root === 'on' ? 'good' : 'hot') +
+    xmxCell('LoanId is', o.id === 'at' ? 'an attribute' : 'a tag') +
+    xmxCell('5522 BrokerId', o.nul === 'nil' ? 'xsi:nil' : 'left out', o.nul === 'nil' ? '' : 'hot') +
+    xmxCell('Payments', o.pay === 'none' ? '–' : o.pay === 'text' ? 'escaped text' : 'real tags', o.pay === 'text' ? 'bad' : o.pay === 'type' ? 'good' : '');
+  $('#xmxBV').className = 'verdict ' + v.c; $('#xmxBV').textContent = v.t;
+}
+const xmxBSegs = $$('#xmxB .seg');
+['id', 'nul', 'root', 'pay'].forEach((k, i) => seg(xmxBSegs[i], v => { xmxBOpt[k] = v; xmxBRender(); }));
+
+xmxRFinal();
+xmxNFinal();
+xmxBRender();
+
+
+/* ---------- JSON: shared ---------- */
+const jsnCell = (k, v, c) => '<div><div class="k">' + k + '</div><div class="v"' + (c ? ' style="color:var(--' + c + ')"' : '') + '>' + v + '</div></div>';
+// colours JSON text: keys, strings, numbers, true/false/null
+const jsnJ = s => esc(s).replace(/("(?:[^"\\]|\\.)*")(\s*:)?|\b(true|false|null)\b|(-?\b\d+(?:\.\d+)?\b)/g,
+  (m, str, colon, lit, num) => str ? (colon ? '<span class="tk-var">' + str + '</span>' + colon : '<span class="tk-str">' + str + '</span>')
+    : lit ? '<span class="tk-kw">' + lit + '</span>' : '<span class="tk-num">' + num + '</span>');
+
+/* ---------- JSON: JSON_VALUE vs JSON_QUERY, lax vs strict ---------- */
+const JSN_DOC = [
+  {t:'{', o:'$'},
+  {t:'  "loanId": 5521,', o:'$.loanId'},
+  {t:'  "status": "Submitted",', o:'$.status'},
+  {t:'  "amount": 450000.00,', o:'$.amount'},
+  {t:'  "firstHome": true,', o:'$.firstHome'},
+  {t:'  "settledDate": null,', o:'$.settledDate'},
+  {t:'  "address": {', o:'$.address'},
+  {t:'    "street": "12 Smith St",', o:'$.address.street'},
+  {t:'    "suburb": "Parramatta",', o:'$.address.suburb'},
+  {t:'    "state": "NSW"', o:'$.address.state'},
+  {t:'  },', o:'$.address'},
+  {t:'  "broker": { "id": 17, "name": "Harbour Loans" },', o:'$.broker', one:true},
+  {t:'  "applicants": [', o:'$.applicants'},
+  {t:'    { "name": "Mia Chen", "income": 98000 },', o:'$.applicants[0]', one:true},
+  {t:'    { "name": "Sam Chen", "income": 74000 }', o:'$.applicants[1]', one:true},
+  {t:'  ]', o:'$.applicants'},
+  {t:'}', o:'$'}];
+const JSN_AT = {
+  '$.status':{k:'scalar', d:'a string', v:'Submitted'},
+  '$.amount':{k:'scalar', d:'a number', v:'450000.00'},
+  '$.firstHome':{k:'scalar', d:'true / false', v:'true'},
+  '$.address.suburb':{k:'scalar', d:'a string', v:'Parramatta'},
+  '$.applicants[1].name':{k:'scalar', d:'a string', v:'Sam Chen'},
+  '$.address':{k:'object', d:'an object', v:'{"street":"12 Smith St","suburb":"Parramatta","state":"NSW"}'},
+  '$.applicants':{k:'array', d:'an array', v:'[{"name":"Mia Chen","income":98000},{"name":"Sam Chen","income":74000}]'},
+  '$.applicants[0]':{k:'object', d:'an object', v:'{"name":"Mia Chen","income":98000}'},
+  '$.settledDate':{k:'null', d:'JSON null'},
+  '$.Status':{k:'missing', d:'nothing', near:'$.status'},
+  '$.brokerNote':{k:'missing', d:'nothing'}};
+const JSN_ERR = {
+  miss:'Msg 13608: Property cannot be found on the specified JSON path.',
+  scal:'Msg 13623: Scalar value cannot be found in the specified JSON path.',
+  obj:'Msg 13624: Object or array cannot be found in the specified JSON path.'};
+let jsnRFn = 'v', jsnRMode = 'lax', jsnRGen = 0;
+function jsnREval(path, fn, mode){
+  const a = JSN_AT[path], strict = mode === 'strict';
+  if (a.k === 'missing') return strict ? {err:JSN_ERR.miss} : {nul:true};
+  if (fn === 'v'){
+    if (a.k === 'scalar') return {val:a.v};
+    if (a.k === 'null') return {nul:true};
+    return strict ? {err:JSN_ERR.scal} : {nul:true};
+  }
+  if (a.k === 'object' || a.k === 'array') return {val:a.v, json:true};
+  return strict ? {err:JSN_ERR.obj} : {nul:true};
+}
+const jsnUnder = (o, p) => o === p || o.startsWith(p + '.') || o.startsWith(p + '[');
+const jsnHit = (L, p) => p === '$' || (p !== '' && (jsnUnder(L.o, p) || (!!L.one && jsnUnder(p, L.o))));
+// '$.applicants[1].name' -> ['$', '$.applicants', '$.applicants[1]', '$.applicants[1].name']
+function jsnRSteps(path){
+  const out = ['$']; let cur = '$';
+  (path.slice(1).match(/\.[A-Za-z]+|\[\d+\]/g) || []).forEach(s => { cur += s; out.push(cur); });
+  return out;
+}
+const jsnRFound = p => JSN_DOC.some(L => L.o !== '$' && jsnHit(L, p));
+function jsnRPaint(p, cls, near){
+  $('#jsnRD').innerHTML = JSN_DOC.map(L => '<div class="jsn-ln' + (jsnHit(L, p) ? ' ' + cls : '') + (near && L.o === near ? ' jsn-near' : '') + '"><code>' + jsnJ(L.t) + '</code></div>').join('');
+}
+function jsnRVerdict(path, fn, mode, r){
+  const a = JSN_AT[path], F = fn === 'v' ? 'JSON_VALUE' : 'JSON_QUERY', name = path.slice(2);
+  if (r.err){
+    if (a.k === 'missing') return {c:'good', t:'An error, and that is the point. strict refuses to pretend: there is no property called ' + name + (a.near ? ' (the document has status, with a small s)' : '') + ', so it stops instead of handing back a NULL that looks like an empty value.'};
+    if (a.k === 'null') return {c:'', t:'An error. settledDate exists, but its value is null, which is not an object or array, so strict JSON_QUERY complains. Use JSON_VALUE for single values: it returns NULL here without an error, in both modes.'};
+    return {c:'good', t:'An error, and a helpful one: strict tells you that you sent the wrong function. ' + (fn === 'v' ? 'This is ' + a.d + ', so ask JSON_QUERY for it.' : 'This is ' + a.d + ', a single value, so ask JSON_VALUE for it.')};
+  }
+  if (r.nul){
+    if (a.k === 'missing') return {c:'bad', t:'NULL, with no warning. ' + (a.near ? 'Paths are case-sensitive: the document says status (highlighted), not Status. ' : 'There is no brokerNote in this document. ') + 'lax mode makes a missing property look exactly like an empty one, which is how typos hide.'};
+    if (a.k === 'null') return {c:'', t:'NULL. The property exists, but its value is JSON null, so you get SQL NULL. In lax mode you can’t tell this from a missing property; strict can (missing raises an error, null doesn’t), and so can JSON_PATH_EXISTS on SQL Server 2022+.'};
+    return {c:'bad', t:'NULL, but the value is right there! ' + F + (fn === 'v' ? ' only returns single values, so in lax mode it quietly gives NULL for ' + a.d + '. Use JSON_QUERY.' : ' only returns objects and arrays, so in lax mode it quietly gives NULL for ' + a.d + '. Use JSON_VALUE.')};
+  }
+  if (r.json) return {c:'good', t:'JSON_QUERY returned the whole ' + (a.k === 'array' ? 'array' : 'object') + ' as JSON text, NVARCHAR(MAX). To turn ' + (a.k === 'array' ? 'its items into rows' : 'its properties into columns') + ', use OPENJSON ... WITH (next section).'};
+  return {c:'good', t:'JSON_VALUE found a single value and returned it as text: ' + r.val + '. ' + (a.d === 'a number' ? 'Even the number is text now (NVARCHAR), so CAST it before maths or comparisons.' : a.d === 'true / false' ? 'JSON true comes back as the text true, not a BIT, so compare it to N\x27true\x27 or convert it.' : 'Mode doesn’t matter when the value is found.')};
+}
+function jsnRFinal(){
+  const path = $('#jsnRP').value, a = JSN_AT[path], r = jsnREval(path, jsnRFn, jsnRMode), F = jsnRFn === 'v' ? 'JSON_VALUE' : 'JSON_QUERY';
+  jsnRPaint(r.nul && a.k === 'missing' ? '' : path, 'jsn-on', a.near);
+  $('#jsnRQ').innerHTML = hl('SELECT ' + F + '(@doc, \x27' + (jsnRMode === 'strict' ? 'strict ' : '') + path + '\x27) AS result;' + (jsnRMode === 'lax' ? '\n-- no prefix = lax, the default' : ''));
+  $('#jsnRO').innerHTML = '<b>result</b>' + (r.err ? '<span class="jsn-e">' + esc(r.err) + '</span>' : r.nul ? '<span class="jsn-null">NULL</span>' : '<span>' + (r.json ? jsnJ(r.val) : esc(r.val)) + '</span>');
+  $('#jsnRS').innerHTML = jsnCell('Found at path', a.d, a.k === 'missing' ? 'bad' : '') +
+    jsnCell(F + ' wants', jsnRFn === 'v' ? 'one value' : 'object / array') +
+    jsnCell('You get', r.err ? 'an error' : r.nul ? 'NULL' : jsnRFn === 'v' ? 'NVARCHAR(4000)' : 'NVARCHAR(MAX)', r.err ? 'bad' : r.nul ? 'hot' : 'good');
+  const v = jsnRVerdict(path, jsnRFn, jsnRMode, r);
+  $('#jsnRV').className = 'verdict ' + v.c; $('#jsnRV').textContent = v.t;
+}
+seg($('#jsnRF'), v => { jsnRFn = v; jsnRGen++; jsnRFinal(); });
+seg($('#jsnRM'), v => { jsnRMode = v; jsnRGen++; jsnRFinal(); });
+$('#jsnRP').addEventListener('change', () => { jsnRGen++; jsnRFinal(); });
+$('#jsnRGo').addEventListener('click', async () => {
+  const g = ++jsnRGen, steps = jsnRSteps($('#jsnRP').value);
+  $('#jsnRO').innerHTML = '<b>result</b><span class="jsn-null">walking…</span>'; $('#jsnRS').innerHTML = ''; $('#jsnRV').textContent = '';
+  for (const p of steps){
+    const ok = p === '$' || jsnRFound(p);
+    jsnRPaint(ok ? p : '', 'jsn-cur');
+    $('#jsnRO').innerHTML = '<b>result</b><span class="' + (ok ? 'jsn-null' : 'jsn-e') + '">' + esc(p) + (ok ? '  found' : '  not found') + '</span>';
+    await wait(650); if (g !== jsnRGen) return;
+    if (!ok) break;
+  }
+  jsnRFinal();
+});
+
+/* ---------- JSON: FOR JSON builder ---------- */
+const JSN_ROWS = [
+  {LoanId:5521, Amount:'450000.00', Status:'Approved', Name:'Mia Chen', Email:'mia@example.com', BrokerId:17},
+  {LoanId:5522, Amount:'312500.50', Status:'Draft', Name:'Sam Patel', Email:null, BrokerId:null}];
+let jsnBNames = 'flat', jsnBRows = 'all', jsnBGen = 0;
+const jsnBOpt = {root:false, nulls:false, nowrap:false};
+// nodes: {o:[[key,node]]} object, {a:[node]} array, {n:'1'} number, {s:'x'} string, {z:1} null
+function jsnBRow(r, dot, nulls){
+  const o = [], add = (list, k, v, num) => { if (v === null){ if (nulls) list.push([k, {z:1}]); } else list.push([k, num ? {n:String(v)} : {s:v}]); };
+  add(o, 'LoanId', r.LoanId, true); add(o, 'Amount', r.Amount, true); add(o, 'Status', r.Status);
+  if (dot){ const b = []; add(b, 'Name', r.Name); add(b, 'Email', r.Email); o.push(['Borrower', {o:b}]); }
+  else { add(o, 'BorrowerName', r.Name); add(o, 'BorrowerEmail', r.Email); }
+  add(o, 'BrokerId', r.BrokerId, true);
+  return {o};
+}
+function jsnS(n){
+  if (n.z) return 'null';
+  if (n.n !== undefined) return n.n;
+  if (n.s !== undefined) return '"' + n.s + '"';
+  if (n.a) return '[' + n.a.map(jsnS).join(',') + ']';
+  return '{' + n.o.map(p => '"' + p[0] + '":' + jsnS(p[1])).join(',') + '}';
+}
+function jsnP(n, ind){
+  const i2 = ind + '  ';
+  if (n.a) return '[\n' + n.a.map(x => i2 + jsnP(x, i2)).join(',\n') + '\n' + ind + ']';
+  if (n.o) return '{\n' + n.o.map(p => i2 + '"' + p[0] + '": ' + jsnP(p[1], i2)).join(',\n') + '\n' + ind + '}';
+  return jsnS(n);
+}
+function jsnBBuild(names, rows, opt, upto){
+  if (opt.root && opt.nowrap) return {err:'ROOT and WITHOUT_ARRAY_WRAPPER cannot be used together in FOR JSON. Remove one of them.'};
+  const src = rows === 'one' ? JSN_ROWS.slice(0, 1) : JSN_ROWS;
+  const objs = src.slice(0, upto === undefined ? src.length : upto).map(r => jsnBRow(r, names === 'dot', opt.nulls));
+  const nulls = src.reduce((s, r) => s + (r.Email === null) + (r.BrokerId === null), 0);
+  if (opt.nowrap) return {compact:objs.map(jsnS).join(','), pretty:objs.map(o => jsnP(o, '')).join(',\n'), valid:src.length === 1, top:src.length === 1 ? 'object' : 'none', nulls, n:src.length};
+  const top = {a:objs}, node = opt.root ? {o:[['loans', top]]} : top;
+  return {compact:jsnS(node), pretty:jsnP(node, ''), valid:true, top:opt.root ? 'object' : 'array', nulls, n:src.length};
+}
+function jsnBSql(){
+  const dot = jsnBNames === 'dot', o = ['PATH'];
+  if (jsnBOpt.root) o.push('ROOT(\x27loans\x27)');
+  if (jsnBOpt.nulls) o.push('INCLUDE_NULL_VALUES');
+  if (jsnBOpt.nowrap) o.push('WITHOUT_ARRAY_WRAPPER');
+  return 'SELECT l.LoanId, l.Amount, l.Status,\n' +
+    '       b.Name  AS ' + (dot ? '[Borrower.Name]' : 'BorrowerName') + ',\n' +
+    '       b.Email AS ' + (dot ? '[Borrower.Email]' : 'BorrowerEmail') + ',\n' +
+    '       l.BrokerId\nFROM dbo.Loan AS l\nJOIN dbo.Borrower AS b ON b.BorrowerId = l.BorrowerId\n' +
+    (jsnBRows === 'one' ? 'WHERE l.LoanId = 5521\n' : 'ORDER BY l.LoanId\n') + 'FOR JSON ' + o.join(', ') + ';';
+}
+function jsnBVerdict(r){
+  if (r.err) return {c:'bad', t:'SQL Server refuses to run it. ROOT puts a named object around the array, and WITHOUT_ARRAY_WRAPPER removes the array, so they contradict each other. Pick one.'};
+  const t = [];
+  let c = 'good';
+  if (jsnBOpt.nowrap && !r.valid){ c = 'bad'; t.push('Not valid JSON! Two objects side by side, {...},{...}, with nothing around them. ISJSON would return 0 and the app reading it will choke. WITHOUT_ARRAY_WRAPPER is only for queries that return exactly one row.'); }
+  else if (jsnBOpt.nowrap) t.push('One loan, one object, no [ ] around it: exactly what an API wants when it asks for a single loan.');
+  else if (jsnBOpt.root) t.push('The array now sits inside an object under one property, loans. Some apps expect a named top level like this.');
+  else t.push('An array with one object per row: FOR JSON PATH’s default shape.');
+  if (r.nulls) t.push(jsnBOpt.nulls ? 'Sam’s Email and BrokerId appear as null, so every object has the same properties.' : 'Sam’s object has no Email and no BrokerId at all: by default FOR JSON leaves NULL columns out, so the app must treat a missing property as empty.');
+  if (jsnBNames === 'dot') t.push('The dot names built a nested Borrower object.');
+  return {c, t:t.join(' ')};
+}
+function jsnBPaint(r){
+  $('#jsnBJ').innerHTML = r.err ? '<span class="jsn-e">' + esc(r.err) + '</span>' : jsnJ(r.pretty);
+}
+function jsnBFinal(){
+  const r = jsnBBuild(jsnBNames, jsnBRows, jsnBOpt);
+  $('#jsnBQ').innerHTML = hl(jsnBSql());
+  jsnBPaint(r);
+  $('#jsnBS').innerHTML = r.err ? jsnCell('Length', '–') + jsnCell('Valid JSON?', 'no output', 'bad') + jsnCell('Top level', '–') + jsnCell('NULL columns', '–')
+    : jsnCell('Length', fmt(r.compact.length) + ' chars') +
+      jsnCell('Valid JSON?', r.valid ? 'yes' : 'no', r.valid ? 'good' : 'bad') +
+      jsnCell('Top level', r.top, r.top === 'none' ? 'bad' : '') +
+      jsnCell('NULL columns', r.nulls ? r.nulls + (jsnBOpt.nulls ? ' shown' : ' left out') : 'none', r.nulls && !jsnBOpt.nulls ? 'hot' : '');
+  const v = jsnBVerdict(r);
+  $('#jsnBV').className = 'verdict ' + v.c; $('#jsnBV').textContent = v.t;
+}
+seg($('#jsnBN'), v => { jsnBNames = v; jsnBGen++; jsnBFinal(); });
+seg($('#jsnBW'), v => { jsnBRows = v; jsnBGen++; jsnBFinal(); });
+$('#jsnBO').addEventListener('click', e => {
+  const b = e.target.closest('button[data-o]'); if (!b) return;
+  jsnBOpt[b.dataset.o] = !jsnBOpt[b.dataset.o];
+  b.setAttribute('aria-pressed', jsnBOpt[b.dataset.o] ? 'true' : 'false');
+  jsnBGen++; jsnBFinal();
+});
+$('#jsnBGo').addEventListener('click', async () => {
+  const g = ++jsnBGen, full = jsnBBuild(jsnBNames, jsnBRows, jsnBOpt);
+  $('#jsnBS').innerHTML = ''; $('#jsnBV').textContent = '';
+  if (!full.err){
+    for (let i = 0; i <= full.n; i++){
+      jsnBPaint(jsnBBuild(jsnBNames, jsnBRows, jsnBOpt, i));
+      await wait(600); if (g !== jsnBGen) return;
+    }
+  }
+  jsnBFinal();
+});
+
+/* ---------- JSON: indexing a property ---------- */
+const JSN_XN = {rows:200000, pages:50000, hits:120, seek:3, lookup:3};
+function jsnXPlan(t, q){
+  if (q === 'col' && t === 'none') return {err:true, reads:0, parsed:0, ops:[]};
+  const N = JSN_XN;
+  if (t === 'idx' && q !== 'raw'){
+    const look = N.hits * N.lookup;
+    return {seek:true, reads:N.seek + look, parsed:0, ops:[
+      {src:'Index Seek IX_LoanApplication_BrokerId (BrokerId = 17)', pill:[N.seek + ' reads', 'good']},
+      {src:'Key Lookup PK_LoanApplication × ' + N.hits + ' (fetch Doc)', pill:[fmt(look) + ' reads', '']}]};
+  }
+  const pred = q === 'raw' ? 'JSON_VALUE(Doc, \x27$.broker.id\x27) = \x2717\x27' : 'CAST(JSON_VALUE(Doc, \x27$.broker.id\x27) AS INT) = 17';
+  return {seek:false, reads:N.pages, parsed:N.rows, ops:[
+    {src:'Clustered Index Scan PK_LoanApplication (every row)', pill:[fmt(N.pages) + ' reads', 'bad']},
+    {src:'Compute + Filter: ' + pred, pill:[fmt(N.rows) + ' parsed', 'hot']}]};
+}
+function jsnXVerdict(t, q, p){
+  if (p.err) return {c:'bad', t:'Msg 207: Invalid column name \x27BrokerId\x27. The column doesn’t exist yet: add the computed column first.'};
+  if (p.seek) return {c:'good', t:(q === 'same' ? 'Seek, because the WHERE uses exactly the same expression as the computed column, so the optimiser matches it to the index. Querying BrokerId by name is clearer and can’t drift. ' : 'Seek. ') + 'SQL Server jumps to broker 17 in the index (3 reads), then fetches the 120 documents (360 reads): ' + fmt(p.reads) + ' reads instead of 50,000, and no JSON parsed to find them.'};
+  if (t === 'idx') return {c:'bad', t:'Scan, even though the index exists. The index holds INT values from CAST(JSON_VALUE(...) AS INT); this query compares the raw text with \x2717\x27, a different expression, so the index can’t answer it. 50,000 pages read and 200,000 documents parsed for 120 rows.'};
+  if (t === 'col') return {c:'bad', t:'Scan. A computed column that isn’t indexed (or persisted) is worked out while the query runs, so all 200,000 documents are still parsed. Naming the value doesn’t make it searchable; the index does.'};
+  return {c:'bad', t:'Scan. With nothing to seek on, SQL Server reads all 50,000 pages and parses every one of the 200,000 documents to find 120 rows.'};
+}
+const jsnXBar = (lab, v, max, cls) => '<div class="jsn-bar"><span class="jsn-bl">' + lab + '</span><div class="jsn-bt"><div class="jsn-bf ' + cls + '" style="width:' + (v ? Math.max(0.6, v / max * 100) : 0).toFixed(2) + '%"></div></div><span class="jsn-bv">' + fmt(v) + '</span></div>';
+let jsnXGen = 0;
+function jsnXPaint(p, upto){
+  $('#jsnXL').innerHTML = p.err ? '<div class="stmt err"><span class="src">' + hl('SELECT LoanAppId, Doc FROM dbo.LoanApplication WHERE BrokerId = 17;') + '</span><span class="pill bad">Msg 207</span></div>'
+    : p.ops.map((s, i) => {
+      const done = upto === undefined || i < upto, cur = upto === i;
+      return '<div class="stmt ' + (cur ? 'run' : done ? 'ok' : '') + '"><span class="src">' + hl(s.src) + '</span>' + (cur ? '<span class="pill">running</span>' : done ? '<span class="pill' + (s.pill[1] ? ' ' + s.pill[1] : '') + '">' + esc(s.pill[0]) + '</span>' : '') + '</div>';
+    }).join('');
+}
+function jsnXFinal(){
+  const t = $('#jsnXT').value, q = $('#jsnXQ').value, p = jsnXPlan(t, q), v = jsnXVerdict(t, q, p);
+  jsnXPaint(p);
+  $('#jsnXB').innerHTML = jsnXBar('Pages read', p.reads, JSN_XN.pages, p.seek ? 'jsn-good' : 'jsn-hot') + jsnXBar('JSON documents parsed', p.parsed, JSN_XN.rows, 'jsn-hot');
+  $('#jsnXS').innerHTML = jsnCell('Plan', p.err ? 'error' : p.seek ? 'Seek + Lookup' : 'Scan', p.err || !p.seek ? 'bad' : 'good') +
+    jsnCell('Pages read', fmt(p.reads), p.seek ? 'good' : p.err ? '' : 'bad') +
+    jsnCell('Docs parsed', fmt(p.parsed), p.parsed ? 'hot' : 'good');
+  $('#jsnXV').className = 'verdict ' + v.c; $('#jsnXV').textContent = v.t;
+}
+$('#jsnXT').addEventListener('change', () => { jsnXGen++; jsnXFinal(); });
+$('#jsnXQ').addEventListener('change', () => { jsnXGen++; jsnXFinal(); });
+$('#jsnXGo').addEventListener('click', async () => {
+  const g = ++jsnXGen, p = jsnXPlan($('#jsnXT').value, $('#jsnXQ').value);
+  $('#jsnXB').innerHTML = ''; $('#jsnXS').innerHTML = ''; $('#jsnXV').textContent = '';
+  for (let i = 0; i < p.ops.length; i++){ jsnXPaint(p, i); await wait(700); if (g !== jsnXGen) return; }
+  jsnXFinal();
+});
+
+jsnRFinal();
+jsnBFinal();
+jsnXFinal();
+
+
+/* ---------- quizzes + cheat sheet ---------- */
+const QZ_DATA = {"start":{"quiz":[{"q":"A query on `dbo.Loan` reads every page of the table from start to finish. Which word describes this?","options":["Seek","Scan","Lock","Transaction"],"answer":1,"why":"A scan reads every page cover to cover. A seek uses an index to jump straight to the right page, like using the tabs on a phone book."},{"q":"Why does a table have at most one clustered index?","options":["The clustered index is the table itself, stored in one sorted order","SQL Server charges per clustered index","Nonclustered indexes must be created first","Only the primary key column can be sorted"],"answer":0,"why":"The clustered index is the book kept in order, and data can only be physically sorted one way. Nonclustered indexes are separate lists pointing back to it."},{"q":"The optimiser picks a poor plan because it thought a table had almost no rows, but it has millions. What is the most likely cause?","options":["A lock is blocking the query","Stale statistics","The table has too many pages","The transaction was committed too early"],"answer":1,"why":"Statistics are the notes the optimiser uses to guess row counts. Stale notes give a bad route, like a sat-nav with an old traffic report."},{"q":"A transfer moves money out of account A and into account B. Why wrap both steps in a transaction?","options":["So other users cannot read either account","So both changes happen or neither does","So the query runs faster","So SQL Server skips the locks"],"answer":1,"why":"A transaction is all-or-nothing. Without it, a failure between the two steps could remove money from A and never add it to B."}],"cheat":[{"rule":"Think seek, not scan: let an index jump to the rows.","why":"Fewer pages read means a faster query, and the gap grows as the table grows."},{"rule":"Remember: one clustered index per table, many nonclustered ones.","why":"The clustered index is the table in sorted order; nonclustered ones are extra lookup lists."},{"rule":"Blame stale statistics when a plan looks wildly wrong.","why":"The optimiser plans from row-count estimates, so old notes lead to a bad route."},{"rule":"Group related changes in a transaction.","why":"Either all the changes succeed or none do, so data is never left half-done."}]},"order":{"quiz":[{"q":"You write `SELECT COUNT(*) AS Loans ... WHERE Loans >= 2`. What happens and why?","options":["It works; SELECT runs first","It returns zero rows","Msg 207, invalid column name, because WHERE runs before the alias exists","It works but is slow"],"answer":2,"why":"WHERE runs at step 2 and the alias is only created at SELECT (step 5). ORDER BY can use the alias because it runs after SELECT."},{"q":"You want only brokers with at least 2 settled loans. Where does the count condition go?","options":["`WHERE COUNT(*) >= 2`","`HAVING COUNT(*) >= 2`","`ORDER BY COUNT(*) >= 2`","The `FROM` clause"],"answer":1,"why":"HAVING filters groups after GROUP BY. WHERE filters individual rows before grouping, so it cannot see group counts."},{"q":"Which is the correct logical order SQL Server follows?","options":["SELECT, FROM, WHERE, GROUP BY","FROM, WHERE, GROUP BY, HAVING, SELECT, ORDER BY","FROM, SELECT, WHERE, ORDER BY","WHERE, FROM, GROUP BY, SELECT"],"answer":1,"why":"SQL Server gets the tables first, filters rows, groups, filters groups, builds the output columns, then sorts. SELECT is written first but runs almost last."},{"q":"To count only loans with `Status = 'Settled'` per broker, which should you use?","options":["`HAVING Status = 'Settled'` only","`WHERE Status = 'Settled'`","`ORDER BY Status`","Neither; grouping decides it"],"answer":1,"why":"WHERE removes rows before grouping, so only settled loans are counted. Filtering later would count everything first, which is slower and may be wrong."}],"cheat":[{"rule":"Remember the order: FROM, WHERE, GROUP BY, HAVING, SELECT, ORDER BY.","why":"It explains most confusing errors, including aliases not working in WHERE."},{"rule":"Filter rows with `WHERE`, filter groups with `HAVING`.","why":"WHERE runs before grouping and cannot see aggregates; HAVING runs after."},{"rule":"Use column aliases in `ORDER BY`, not in `WHERE`.","why":"Aliases are created at the SELECT step, which comes after WHERE but before ORDER BY."},{"rule":"Put row filters in `WHERE` so fewer rows reach the grouping.","why":"Less data to group means less work."}]},"joins":{"quiz":[{"q":"Loan 103 has no broker. You run `Loan LEFT JOIN Broker`. What happens to loan 103?","options":["It is dropped","It stays, with NULLs in the broker columns","The query errors","It is matched to any broker"],"answer":1,"why":"LEFT JOIN keeps every left-hand row. Where there is no partner, the right-hand columns are filled with NULL."},{"q":"A `LEFT JOIN` returns the same rows as an `INNER JOIN` after you add `WHERE b.Active = 1`. Why?","options":["LEFT JOIN is always the same as INNER","WHERE runs after the join and drops the NULL rows the LEFT JOIN kept","Active is a reserved word","The index was ignored"],"answer":1,"why":"Unmatched loans have NULL in `Active`, and `NULL = 1` is not TRUE, so WHERE removes them. Put the condition in ON to keep every loan."},{"q":"Loan 104 points at broker B9, which no longer exists. Which join returns loan 104 with a NULL broker?","options":["`INNER JOIN`","`LEFT JOIN`","`RIGHT JOIN` from Loan to Broker","None of them"],"answer":1,"why":"INNER drops it because there is no match. LEFT keeps every loan. RIGHT keeps every broker, so loan 104 would not appear."},{"q":"You need every broker, including those with no loans, and loan details where they exist. What is the best fit?","options":["`Loan INNER JOIN Broker`","`Broker LEFT JOIN Loan`","`Loan LEFT JOIN Broker`","`Loan CROSS JOIN Broker`"],"answer":1,"why":"The table whose rows must all survive goes on the preserved side. `Broker LEFT JOIN Loan` keeps brokers with no loans, such as Chen."}],"cheat":[{"rule":"Pick the join by what should happen to rows with no partner.","why":"INNER drops them, LEFT/RIGHT keep one side, FULL keeps both."},{"rule":"Filter the right-hand table of a LEFT JOIN in `ON`, not `WHERE`.","why":"A WHERE on the right table deletes the NULL rows the join kept, turning it into an INNER JOIN."},{"rule":"Read unmatched rows as NULL, not as missing rows.","why":"Outer joins return a row either way; the partner columns are just blank."},{"rule":"Put the must-keep table on the preserved side.","why":"Switching LEFT and RIGHT changes which table keeps its unmatched rows."}]},"nulls":{"quiz":[{"q":"`SELECT BorrowerId FROM dbo.Borrower WHERE State = NULL` returns what?","options":["Borrowers with no state","Zero rows, no error","All borrowers","An error"],"answer":1,"why":"`State = NULL` is UNKNOWN for every row, and WHERE keeps only TRUE rows. Use `IS NULL` to find blanks."},{"q":"You want everyone outside NSW, including borrowers with no state. Which is correct?","options":["`WHERE State \u003c> 'NSW'`","`WHERE State \u003c> 'NSW' OR State IS NULL`","`WHERE NOT State = NULL`","`WHERE State NOT IN ('NSW')` only"],"answer":1,"why":"`NULL \u003c> 'NSW'` is UNKNOWN, so those rows vanish. Adding `OR State IS NULL` brings the blanks back."},{"q":"Eight borrowers, six have an Income. How does `AVG(Income)` compare with `AVG(ISNULL(Income, 0))`?","options":["They are equal","The first averages the six known; the second is lower because blanks count as zero","The first errors because of NULLs","The second ignores NULLs"],"answer":1,"why":"Aggregates skip NULLs. Turning NULL into 0 pretends those borrowers earn nothing, which drags the average down and changes the question."},{"q":"`WHERE BrokerId NOT IN (SELECT BrokerId FROM x)` returns no rows, and x has one NULL. Why?","options":["NOT IN is not supported","A comparison with NULL is UNKNOWN, so no row can be TRUE","NULL equals every value","x is empty"],"answer":1,"why":"NOT IN expands to a chain of `\u003c>` joined by AND, and the NULL term is UNKNOWN. Use `NOT EXISTS` instead."}],"cheat":[{"rule":"Test with `IS NULL` or `IS NOT NULL`, never `= NULL`.","why":"Any normal comparison with NULL is UNKNOWN, and WHERE keeps only TRUE rows."},{"rule":"Add `OR col IS NULL` whenever a negative test should include blanks.","why":"`\u003c>` and NOT silently drop NULL rows because UNKNOWN is not TRUE."},{"rule":"Use `NOT EXISTS`, not `NOT IN`, against columns that may hold NULL.","why":"One NULL in a NOT IN list makes every row UNKNOWN and returns nothing."},{"rule":"Use `COUNT(*)` for rows and `COUNT(col)` for filled-in values.","why":"COUNT(col) skips NULLs; they are different facts."},{"rule":"Build text with `CONCAT_WS` (2017+), not `+`.","why":"With `+`, one NULL makes the whole string NULL."}]},"mindset":{"quiz":[{"q":"You must give 50,000 overdue loans a 2% fee. Which approach fits the design mindset?","options":["A cursor updating one loan per loop","One `UPDATE` with a `WHERE` on the status","An app loop sending 50,000 updates","A trigger per row"],"answer":1,"why":"Describe the result for all rows at once. SQL Server handles many rows in one statement far better than paying per-row overhead 50,000 times."},{"q":"Your query is fast on 1,000 test rows. Why is that not proof it will stay fast?","options":["Test data is always cached","Scans and row-versus-row comparisons grow much faster than seeks as data grows","Small tables skip the optimiser","Indexes stop working at scale"],"answer":1,"why":"A seek barely notices growth, a scan grows in step, and compare-every-row designs grow with the square. Test with production-sized data."},{"q":"An import script bypasses the app and inserts a loan with a negative amount. What would have stopped it?","options":["Validation in the app","A `CHECK (Amount > 0)` constraint","A faster index","A shorter transaction"],"answer":1,"why":"App rules only guard the app. Constraints are checked for every writer, including imports and fix scripts."},{"q":"Why should a transaction avoid waiting on a person or a web call?","options":["Web calls cannot be rolled back","Write locks are held until COMMIT, so others wait","It uses more disk","It stops statistics updating"],"answer":1,"why":"Locks last until commit or rollback. Do slow preparation first, then open the transaction, write and commit quickly."}],"cheat":[{"rule":"Think in sets: one statement for all rows, loops last.","why":"SQL Server is built for many rows at once; a loop pays per-row overhead."},{"rule":"Make rules constraints, not just app checks.","why":"Every importer, script and future app gets checked too."},{"rule":"Measure logical reads before and after a change.","why":"Gut feel about performance is often wrong; plans and reads show what happened."},{"rule":"Keep transactions short; prepare first, then write and commit.","why":"Write locks are held until commit and block other sessions."},{"rule":"Make every deploy safe to rerun and to roll back.","why":"A deploy that fails halfway needs an existence check and a tested rollback script."}]},"integrity":{"quiz":[{"q":"A column is `Status VARCHAR(20) NOT NULL DEFAULT 'Draft'`. An INSERT explicitly supplies `NULL` for Status. What happens?","options":["Status becomes Draft","The insert is rejected by NOT NULL","Status stays NULL silently","The default is ignored and the row is skipped"],"answer":1,"why":"DEFAULT only fills a gap when the column is left out. An explicit NULL stays NULL, then NOT NULL rejects it."},{"q":"`CHECK (ApprovedDate >= AppliedDate)` and a loan with NULL `ApprovedDate`. What happens?","options":["Rejected, because NULL is not valid","Accepted, because CHECK only rejects FALSE","SQL Server fills today’s date","It depends on the index"],"answer":1,"why":"NULL makes the test UNKNOWN, and CHECK lets UNKNOWN through. Add NOT NULL if a value is required."},{"q":"After a bulk load, a foreign key shows `is_not_trusted = 1`. What is the real cost?","options":["New rows are no longer checked","Bad rows may exist and the optimiser ignores the constraint","The table becomes read-only","The key is dropped"],"answer":1,"why":"Enabled means new rows are checked; trusted means all existing rows were verified too. Untrusted loses the safety and the join-elimination speed."},{"q":"You delete borrower 5001 and the delete is very slow. `Loan.BorrowerId` has a foreign key but no index. Why?","options":["Foreign keys are always slow","SQL Server must scan Loan to check no child rows exist","The parent key is not unique","Deletes need a table lock"],"answer":1,"why":"SQL Server indexes the parent key but not the child column. Without an index, checking for children scans the whole child table."}],"cheat":[{"rule":"If it must always be true, make it a constraint.","why":"Imports, fix scripts and future apps skip app code; constraints check every row."},{"rule":"Name every constraint: `PK_`, `UQ_`, `FK_`, `CK_`, `DF_`.","why":"System-generated names differ per server and break deploy scripts."},{"rule":"Index every foreign key column on the child side.","why":"Parent deletes and key updates otherwise scan the whole child table."},{"rule":"Re-trust after `NOCHECK` or bulk loads with `WITH CHECK CHECK CONSTRAINT`.","why":"Untrusted constraints may hide bad rows and are ignored by the optimiser."},{"rule":"Prefer `NO ACTION` over `CASCADE` for money data.","why":"CASCADE can silently wipe years of child rows from one mistaken delete."}]},"speed":{"quiz":[{"q":"A cursor updates 50,000 arrears loans one at a time. Why is a single set-based `UPDATE` faster?","options":["Cursors are banned","One statement avoids 50,000 rounds of per-statement overhead","Set-based code skips the WHERE clause","Cursors lock fewer rows"],"answer":1,"why":"Each cursor iteration pays statement and logging overhead. One set-based statement lets SQL Server process all rows together."},{"q":"Your query calls a scalar function per row on 9,000 rows and cannot run in parallel. What is the usual fix?","options":["Add more CPU cores","Rewrite it as an inline table-valued function with `CROSS APPLY`","Add `SELECT *`","Raise the cost threshold"],"answer":1,"why":"A non-inlined scalar function runs once per row and blocks parallelism. An inline TVF is merged into the plan like a view."},{"q":"`SELECT DISTINCT l.LoanId FROM Loan l JOIN Fee f ...` is used to find loans with at least one fee. What is better?","options":["Add another DISTINCT","`WHERE EXISTS (SELECT 1 FROM Fee ...)`","Use `GROUP BY` on every column","Use a cursor"],"answer":1,"why":"The join multiplies rows and DISTINCT sorts them away again. EXISTS asks the real question and stops at the first match."},{"q":"November loans were loaded yesterday but a query on them gets a terrible plan. What should you suspect?","options":["Too many indexes","Stale statistics","A missing primary key","A page split"],"answer":1,"why":"Statistics say how many rows have each value. If they predate the load, SQL Server plans as if there are almost none."}],"cheat":[{"rule":"Read the actual execution plan before changing anything.","why":"It shows scans, fat arrows and costly steps so you fix the real problem."},{"rule":"Replace cursors and loops with one set-based statement.","why":"Set-based work avoids per-row overhead."},{"rule":"Prefer inline TVFs over scalar functions in big queries.","why":"Scalar functions run per row and can block parallel plans; inline TVFs merge into the plan."},{"rule":"Select only the columns you need, not `SELECT *`.","why":"Fewer columns means less data moved and lets a narrow index cover the query."},{"rule":"Use `EXISTS` instead of `JOIN` plus `DISTINCT` for yes/no questions.","why":"It avoids multiplying rows then sorting duplicates away."}]},"patterns":{"quiz":[{"q":"What is the key difference between `SUM(Amount) OVER (PARTITION BY AppId)` and `GROUP BY AppId`?","options":["OVER is slower but identical","OVER keeps every row and adds the group total beside it","GROUP BY keeps every row","OVER needs a join"],"answer":1,"why":"GROUP BY collapses each group into one row. A window function keeps the individual rows and writes the group answer onto each."},{"q":"`WHERE ApplicantId NOT IN (SELECT ApplicantId FROM Liability)` returns nothing. One liability row has a NULL `ApplicantId`. What is the fix?","options":["Use `NOT EXISTS`","Add `DISTINCT`","Use `ORDER BY`","Convert to `UNION`"],"answer":0,"why":"NOT IN with a NULL in the list becomes UNKNOWN for every row. NOT EXISTS compares row by row and is not fooled by a NULL."},{"q":"You need the top 2 liabilities per application. Which pattern fits?","options":["A plain `GROUP BY`","`DISTINCT`","`CROSS APPLY` with a `SELECT TOP (2) ... ORDER BY` inside","A scalar function"],"answer":2,"why":"APPLY runs the small query once per outer row, using that row’s AppId, so TOP and ORDER BY apply per group."},{"q":"You delete duplicates with `ROW_NUMBER() OVER (PARTITION BY Email ORDER BY CreatedDate DESC)` in a CTE and `DELETE ... WHERE rn > 1`. What remains?","options":["The oldest row per Email","No rows","Every row","The newest row per Email"],"answer":3,"why":"Numbering is newest first, so number 1 is the newest copy. Everything with rn greater than 1 is deleted, leaving one row per Email."}],"cheat":[{"rule":"Use `OVER (PARTITION BY ...)` when you need totals without collapsing rows.","why":"Every row stays and gets the group answer beside it."},{"rule":"Dedupe with `ROW_NUMBER`, then delete where `rn > 1` through the CTE.","why":"Each copy gets its own number, so you keep exactly one."},{"rule":"Use `CROSS APPLY` for top N per group.","why":"The inner query runs per outer row and can reference it."},{"rule":"Write `NOT EXISTS`, not `NOT IN`, for anti-joins.","why":"A single NULL in a NOT IN list silently returns zero rows."},{"rule":"Use `OUTPUT` to capture old and new values from a change.","why":"It gives an audit trail without a second query."}]},"windows":{"quiz":[{"q":"Three brokers tie for 2nd place on money lent. Which function gives them rank 2, 2, 2 and the next broker rank 5?","options":["`ROW_NUMBER`","`RANK`","`DENSE_RANK`","`NTILE`"],"answer":1,"why":"RANK repeats on ties then skips numbers. DENSE_RANK would give 2, 2, 2, 3. ROW_NUMBER never repeats."},{"q":"You add `SUM(Amount) OVER (ORDER BY PaidDate)` with no frame. Two payments share a date. What happens?","options":["Each shows its own running total","An error is raised","Both show the same total, including the later same-day row","The second is skipped"],"answer":2,"why":"The default frame is RANGE, which includes all rows tied on the ORDER BY value. Use `ROWS UNBOUNDED PRECEDING` plus a unique order for a true running total."},{"q":"`LAST_VALUE(Volume) OVER (ORDER BY LoanMonth)` returns the current row’s value, not the last one. Why?","options":["LAST_VALUE is buggy","ORDER BY is ignored","The default frame ends at the current row","It needs PARTITION BY"],"answer":2,"why":"With ORDER BY and no frame, the window stops at the current row. Use `ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING`, or FIRST_VALUE with reversed order."},{"q":"You want the top 3 loans per broker. Why does `WHERE ROW_NUMBER() OVER (...) \u003c= 3` fail with Msg 4108?","options":["Window functions only work in SELECT or ORDER BY, because WHERE runs earlier","ROW_NUMBER needs GROUP BY","The limit must be 2","The column is NULL"],"answer":0,"why":"Window values are computed in the SELECT step, after WHERE. Number rows in a CTE, then filter on the number outside."}],"cheat":[{"rule":"Always write the frame: `ROWS UNBOUNDED PRECEDING` for running totals.","why":"The hidden default RANGE frame groups ties and is slower in row mode."},{"rule":"Make window `ORDER BY` unique with a tiebreaker like the key.","why":"Tied rows can be ordered arbitrarily, so results may change between runs."},{"rule":"Filter window results in an outer query, never in `WHERE`.","why":"Windows are computed at SELECT, after WHERE has finished."},{"rule":"Use `100.0` and `col * 1.0` for percentages and averages.","why":"Integer arithmetic truncates the result."},{"rule":"Add a POC index: partition columns, order columns, then `INCLUDE`.","why":"Rows arrive pre-sorted, so the plan skips the Sort and its memory grant."}]},"ctes":{"quiz":[{"q":"A CTE that scans 1,000,000 loans is referenced three times in one statement. What happens?","options":["It runs once and the result is reused","SQL Server pastes it in at each use, so the work may repeat","It is cached in tempdb automatically","It fails"],"answer":1,"why":"A CTE is a named subquery, not saved data. For a result needed several times, load a #temp table once."},{"q":"You create `CREATE VIEW dbo.vLoan AS SELECT * FROM dbo.Loan`, then add a column to Loan. What does the view show?","options":["The new column automatically","Not the new column until refreshed","An error immediately","Only the new column"],"answer":1,"why":"A view saves its column list at creation time. Name the columns and use `WITH SCHEMABINDING`, or run `sp_refreshview`."},{"q":"Why is an inline table-valued function usually better than a multi-statement one?","options":["It can use loops","It stores data permanently","The optimiser sees inside it and uses real statistics","It ignores parameters"],"answer":2,"why":"An inline TVF is expanded into the query like a view with parameters. A multi-statement TVF is a black box with a fixed row-count guess."},{"q":"What does `WITH SCHEMABINDING` on a view do for you?","options":["Speeds up every query","Stores the view’s rows","Disables the optimiser","Refuses table changes that would break the view, at deploy time"],"answer":3,"why":"Dropping a column the view uses is refused with a clear error, instead of breaking a report later. Storing rows needs an indexed view."}],"cheat":[{"rule":"Use a CTE for readability, a `#temp` table for reuse.","why":"A CTE re-runs at every reference; a #temp table does the work once and has statistics."},{"rule":"Never `SELECT *` in a view; name the columns.","why":"A star view freezes the column list at creation and goes stale."},{"rule":"Add `WITH SCHEMABINDING` to important views and functions.","why":"Breaking table changes fail at deploy with a clear error."},{"rule":"Keep view nesting to one or two levels.","why":"Every layer is expanded into one huge query, and the optimiser may give up and pick a poor plan."},{"rule":"Prefer inline TVFs over multi-statement functions.","why":"Multi-statement ones get a fixed row-count guess and hide their work from the optimiser."}]},"sargable":{"quiz":[{"q":"A report filters loans with `WHERE YEAR(CreatedDate) = 2026` and there is an index on `CreatedDate`. Why is it slow?","options":["SQL Server must compute `YEAR()` for every row before comparing, so it scans instead of seeking","YEAR returns text, so it can never match a date","Indexes only work on columns that are also in the SELECT list","YEAR is slow itself, but the index is still used for a seek"],"answer":0,"why":"The index is sorted by the raw date, not by `YEAR(date)`. With the column wrapped in a function, the engine has to compute it row by row, so the seek becomes a scan."},{"q":"Which rewrite lets SQL Server seek on `CreatedDate` for all of 2026?","options":["`WHERE CreatedDate LIKE '%2026%'`","`WHERE CreatedDate >= '20260101' AND CreatedDate \u003c '20270101'`","`WHERE CONVERT(varchar(4), CreatedDate, 120) = '2026'`","`WHERE DATEPART(year, CreatedDate) = 2026`"],"answer":1,"why":"A range on the bare column follows the index signposts straight to the 2026 rows. The other three wrap the column in a function or string pattern, so they scan."},{"q":"A query passes an `NVARCHAR` parameter and compares it to a `VARCHAR` column. What usually happens?","options":["The parameter is converted down to `VARCHAR` and the seek still works","SQL Server throws a type-mismatch error","The column side is converted up to `NVARCHAR` for every row, so you usually get a scan","Nothing: the types are treated as identical"],"answer":2,"why":"`NVARCHAR` ranks higher than `VARCHAR`, so the column values get converted. That is a function on the column in disguise. Match parameter types to column types."},{"q":"You compare the logical reads of the two versions of the date query. What does a large drop in reads show?","options":["The server was less busy the second time","The query returned fewer rows","The data was cached in memory","Fewer pages were touched because the engine navigated the B-tree instead of reading everything"],"answer":3,"why":"A seek reads only the pages holding matching rows. A scan reads the whole index. Logical reads are stable, so the drop reflects real work saved."}],"cheat":[{"rule":"Never wrap an indexed column in a function inside `WHERE`.","why":"The engine must compute the function per row before comparing, which turns a seek into a scan."},{"rule":"Rewrite date filters as `>= start AND \u003c next_start` ranges.","why":"A range on the raw column uses the index order and follows the signposts directly."},{"rule":"Match parameter data types to column data types exactly.","why":"A higher-ranked type on the parameter makes SQL Server convert the column, which usually scans."},{"rule":"Move the calculation to the other side of the comparison.","why":"Compute on the constant or parameter once, and leave the column untouched so the index stays usable."}]},"triage":{"quiz":[{"q":"You want to compare two versions of a slow query. Which measure is the most reliable?","options":["Logical reads from `SET STATISTICS IO ON`","Wall-clock duration of one run","How fast it feels in the app","Whichever ran first after a restart"],"answer":0,"why":"Duration shifts with cache state and server load. Logical reads track the actual work and stay the same run to run."},{"q":"Session 74 is blocked by 61, and 61 is blocked by 52. Session 52 is not blocked and shows as sleeping with an open transaction. What is the right move?","options":["Kill session 74, since it is at the back of the queue","Fix or end the transaction held by 52, the head blocker","Add an index to the table 74 is querying","Restart the instance"],"answer":1,"why":"The head blocker is the cause. Killing the waiters just creates new ones. A forgotten open transaction on 52 holds the locks everyone else is waiting for."},{"q":"Why might you not find a sleeping head blocker by looking only in `sys.dm_exec_requests`?","options":["That DMV only lists blocked sessions","Sleeping sessions are hidden from all DMVs","A sleeping session has no active request, so it only appears as someone else’s `blocking_session_id`","The DMV is cleared every minute"],"answer":2,"why":"`sys.dm_exec_requests` lists running requests. An idle session holding an open transaction has none, so you spot it as the id other rows point at."},{"q":"The top wait type on the server is 38% of total wait time. What should you do with that fact?","options":["Ignore it, waits are always normal","Add memory straight away","Clear the wait stats and move on","Use it to decide where to look first, then find the queries causing it"],"answer":3,"why":"Aggregate waits tell you what the server spends its time waiting on, so they point the investigation. They do not prove the fix on their own."}],"cheat":[{"rule":"Measure logical reads with `SET STATISTICS IO, TIME ON`, not by feel.","why":"Reads are stable across runs. Duration depends on cache and load."},{"rule":"Find the head blocker, not the longest waiter.","why":"The head blocker is not blocked itself. Fixing it clears the whole queue."},{"rule":"Check for sleeping sessions with open transactions.","why":"A forgotten uncommitted transaction holds locks while looking idle."},{"rule":"Start from wait stats to see where the server spends its time.","why":"They show whether the pain is CPU, I/O, locks or memory before you dig into queries."},{"rule":"Turn on Query Store so plan history survives restarts.","why":"The plan cache is lost on restart and memory pressure; Query Store keeps it."}]},"plans":{"quiz":[{"q":"An operator shows an estimate of 1 row but 100,000 actual rows. Why does that matter?","options":["Every plan choice (seek vs scan, join type, memory grant) was made to fit the estimate, so the plan may be badly wrong","It only changes how the plan looks, not how it runs","SQL Server automatically re-plans mid-query to fix it","It means the query returned wrong results"],"answer":0,"why":"The optimizer picks the plan before running. A recipe built for 1 row, repeated for 100,000 rows, is slow and can spill. This is the root of most bad plans."},{"q":"You need to see where a long-running `DELETE` would spend its effort, without actually running it. Which do you use?","options":["An actual plan","An estimated plan","Live Query Statistics","`SET STATISTICS XML ON`"],"answer":1,"why":"An estimated plan is built without running the query, so it is safe for dangerous statements. The other options run the query."},{"q":"The plan says Query 1 costs 5% of the batch and Query 2 costs 95%. Which is the correct response?","options":["Tune Query 2 only, since the plan has spoken","Cost % is exact, so trust it","Treat cost % as a hint and confirm with `SET STATISTICS IO, TIME ON`","Rewrite both without measuring"],"answer":2,"why":"Cost % is an estimate made before anything ran. A scalar UDF can look nearly free to the optimizer yet run per row. Real reads and time tell the truth."},{"q":"A seek shows Number of Rows Read = 50,000 but Actual Number of Rows = 10. What is happening?","options":["Nothing, a seek always reads few rows","The table has no index","The query returned duplicates","The seek predicate only narrowed to a wide range, and a residual predicate filtered most rows out, so it does nearly a scan’s work"],"answer":3,"why":"A Seek Predicate jumps to a range, then the Predicate checks every row in it. Reading 50,000 to keep 10 means the index key does not match the filter well."}],"cheat":[{"rule":"Compare estimated and actual rows on every operator.","why":"A big gap marks where the plan went wrong. Everything to its left inherited the bad guess."},{"rule":"Tune with actual plans; use estimated plans only when you cannot run it.","why":"Estimated plans show guesses only. Actual plans add real row counts."},{"rule":"Open the SELECT operator’s properties first.","why":"It holds the memory grant, parallelism and warnings for the whole query."},{"rule":"Check Number of Executions on the inner side of Nested Loops.","why":"A cheap step repeated 500,000 times is expensive."},{"rule":"Treat cost % as a hint and confirm with `STATISTICS IO, TIME`.","why":"Cost % is an estimate computed before the query runs and can be badly wrong."}]},"statistics":{"quiz":[{"q":"A histogram step covers ages 26 to 29, and you query `WHERE Age = 27`, which is not the step’s `RANGE_HI_KEY`. How does SQL Server estimate the rows?","options":["It uses `AVG_RANGE_ROWS` for that step, an average guess for any in-between value","It reads the table to count them exactly","It always guesses 1 row","It uses `EQ_ROWS` of the next step"],"answer":0,"why":"Only the step’s top value is known exactly. Values between steps get `RANGE_ROWS / DISTINCT_RANGE_ROWS`, an average that can miss for unusual values."},{"q":"A table has 5 million orders, about 2,000 added per day, and stats were last updated 11 days ago. Users query today’s orders and get a poor plan. What is the likely cause?","options":["The table is too small for statistics","The histogram does not cover the newest values (the ascending key problem)","The index is fragmented","`AUTO_CREATE_STATISTICS` is off"],"answer":1,"why":"New dates sit past the last histogram step until the next update. The legacy estimator guesses about 1 row for them, which leads to lookups and small memory grants."},{"q":"Why is the 20% change rule a problem on a billion-row table, and what replaced it?","options":["It updates too often; a fixed 500 rows replaced it","It never updates; trace flags are required forever","It waits for 200 million changes; the threshold now scales down with table size (`SQRT(1000 * rows)`, level 130+)","It updates only at midnight"],"answer":2,"why":"With the old rule, new data could be invisible to the histogram for weeks. From compatibility level 130 the threshold shrinks relative to table size, so big tables refresh sooner."},{"q":"Broker B777’s 5,000 loans were loaded together and sit in a few pages. Default sampling gives wildly wrong estimates. What helps?","options":["Turn off `AUTO_UPDATE_STATISTICS`","Lower the compatibility level","Reorganize the index","`UPDATE STATISTICS ... WITH FULLSCAN` (or a bigger persisted sample)"],"answer":3,"why":"Sampling reads some pages and scales up, so clumped values can be missed or over-counted. A bigger sample or `FULLSCAN` reads enough to see them."}],"cheat":[{"rule":"Keep `AUTO_CREATE_STATISTICS` and `AUTO_UPDATE_STATISTICS` on.","why":"They are the safety net. Anything your job forgets would otherwise stay stale."},{"rule":"Run `UPDATE STATISTICS` after big loads.","why":"A large import may not trip the automatic threshold yet, so plans ignore the new rows."},{"rule":"Refresh date and IDENTITY column stats more often on big tables.","why":"New rows land past the last histogram step, so the newest data gets only a guess."},{"rule":"Use `FULLSCAN` or `PERSIST_SAMPLE_PERCENT` for skewed or clumped data.","why":"A small sample can miss or over-count values packed into few pages."},{"rule":"Turn on Query Store before raising the compatibility level.","why":"A new CE helps most queries but regresses a few. Query Store lets you fix just those."}]},"sniffing":{"quiz":[{"q":"`usp_LoansByState` is fast for TAS but crawls for NSW, and the code never changes. What is the most likely cause?","options":["The cached plan was built for the first parameter value and is reused for all","NSW is a reserved word","The proc is recompiled on every call","The server clock is wrong"],"answer":0,"why":"The first call compiles a plan for its value and later calls reuse it. A lookup-by-lookup plan suits 1,200 rows but is terrible for 1.2 million."},{"q":"Which fix gives the right plan for the specific value passed each call, at the cost of some CPU per call?","options":["`OPTION (OPTIMIZE FOR UNKNOWN)`","`OPTION (RECOMPILE)`","Clearing the plan cache nightly","Adding more RAM"],"answer":1,"why":"`RECOMPILE` builds a fresh plan every call using the actual value. `OPTIMIZE FOR UNKNOWN` gives one average plan that fits neither extreme well."},{"q":"You run `DBCC FREEPROCCACHE` and the proc is fast again for a while. Is the problem fixed?","options":["Yes, permanently","Yes, because skewed data was removed","No, the next call that compiles just sniffs a new value and the problem can return","Only for NSW"],"answer":2,"why":"Clearing the cache only picks a new first caller. If a rare value compiles the plan, the same skew problem comes back."},{"q":"What does Parameter Sensitive Plan optimization (SQL Server 2022, compatibility level 160) do?","options":["Removes all statistics","Forces one plan forever","Disables parameter sniffing entirely","Caches several plans per query for different parameter value ranges"],"answer":3,"why":"PSP lets one query keep a few plan variants and picks one by the value passed. It solves the simple skew cases without code changes."}],"cheat":[{"rule":"Suspect sniffing when a proc is sometimes fast, sometimes slow, same code.","why":"The cached plan was built for one value and suits others badly."},{"rule":"Use `OPTION (RECOMPILE)` for infrequent or reporting procs.","why":"It builds the right plan per value, at small CPU cost that rarely matters when calls are few."},{"rule":"Split known-skewed values into separate sub-procs.","why":"Each branch caches its own plan suited to its data size."},{"rule":"Do not rely on clearing the plan cache as a fix.","why":"Whichever value runs first compiles the next plan, so the issue can return."},{"rule":"On SQL Server 2022, try compatibility level 160 for simple skew.","why":"PSP caches multiple plans per query automatically."}]},"querystore":{"quiz":[{"q":"A query was 50 ms for months and is 8 seconds today. No code changed. What does Query Store help you do?","options":["See both plans for the query side by side and force the good one","Delete the statistics","Roll back the SQL Server version","Rewrite the query automatically"],"answer":0,"why":"Query Store keeps each plan the query used plus runtime stats. You can compare them and use `sp_query_store_force_plan` to pin the good plan."},{"q":"Query Store silently stops recording new data. Which is a common cause?","options":["Someone enabled `CAPTURE_MODE = AUTO`","It ran out of storage and switched to `READ_ONLY`","It only records on weekends","The database was restored"],"answer":1,"why":"When storage is full and cleanup can’t keep up, it flips to `READ_ONLY` without an error. Alert on `actual_state_desc` not being `READ_WRITE`."},{"q":"You forced plan A, then someone dropped the index plan A needs. What happens?","options":["The query errors out","The index is recreated automatically","Forcing fails quietly, SQL Server picks its own plan, and the failure is only noted in the plan’s columns","The forced plan keeps working from a cache"],"answer":2,"why":"The forced plan cannot be followed without its index, so SQL Server compiles a normal plan and records `last_force_failure_reason_desc`. Review forced plans regularly."},{"q":"You cannot change the app’s SQL but need `OPTION (RECOMPILE)` on one query. What fits?","options":["Plan forcing","Dropping Query Store","Editing the plan cache","Query Store hints with `sp_query_store_set_hints` (SQL Server 2022+ and Azure SQL)"],"answer":3,"why":"Query Store hints attach a hint to a query id without touching code. Forcing pins a plan, which is a different tool for a different problem."}],"cheat":[{"rule":"Use `QUERY_CAPTURE_MODE = AUTO` for production.","why":"`ALL` stores thousands of one-off queries and can fill the store."},{"rule":"Alert when `actual_state_desc` is not `READ_WRITE`.","why":"A full store silently stops recording with no error."},{"rule":"Review forced plans monthly via `last_force_failure_reason_desc`.","why":"Forcing can quietly stop working, for example if its index was dropped."},{"rule":"Fix the root cause, then unforce the plan.","why":"A forced plan is frozen, so the optimizer cannot adapt as data grows."},{"rule":"Keep Query Store on in production, and on before upgrades.","why":"Overhead is small, and it is your baseline for finding regressions after a compat level change."}]},"spills":{"quiz":[{"q":"A Sort has a yellow warning triangle: it used tempdb. What most likely caused it?","options":["The memory grant was sized from an estimate that was too low","The disk is full","The index is unique","The query uses `ORDER BY`"],"answer":0,"why":"The grant is booked before running, based on expected rows. If real rows are far higher, the sort runs out of memory and spills to disk."},{"q":"What is the downside of a memory grant that is far too big?","options":["The query fails","Unused memory sits idle while other queries queue for it","It forces a spill","Nothing, extra is free"],"answer":1,"why":"Granted memory is reserved even if unused, so other queries may wait on `RESOURCE_SEMAPHORE`. Over-granting hurts concurrency just as under-granting hurts speed."},{"q":"Where should you look first to fix repeated spills in one plan?","options":["Server hardware only","The network","The row estimate: statistics, sargability, `#temp` instead of `@table`","Collation settings"],"answer":2,"why":"The grant comes from the estimate, so a better estimate gives a better grant. Fresh statistics and sargable filters improve it."},{"q":"Which DMV shows queries holding or waiting for memory grants right now?","options":["`sys.dm_os_wait_stats`","`sys.indexes`","`sys.dm_db_missing_index_details`","`sys.dm_exec_query_memory_grants`"],"answer":3,"why":"It lists requested, granted and used memory per session, so you can see who waits for a grant and who got far more than they used."}],"cheat":[{"rule":"Spot spills via the yellow warning on Sort or Hash Match.","why":"It says the operator used tempdb for lack of memory."},{"rule":"Fix spills by fixing the row estimate.","why":"Grants are sized from estimated rows, so better estimates give properly sized grants."},{"rule":"Prefer `#temp` tables over `@table` for large sets.","why":"`#temp` gets statistics, so estimates and grants are more accurate."},{"rule":"Watch for `RESOURCE_SEMAPHORE` waits.","why":"They mean queries are queueing for memory grants."}]},"indexing":{"quiz":[{"q":"A query selects `Amount, BorrowerId` with `WHERE Status = 'Open'` and uses an index on `(Status)` only. Matching rows cost a lot. Why?","options":["Each row needs a Key Lookup into the clustered index to get the missing columns","Indexes cannot filter on text","The clustered index is disabled","`Status` is too short to index"],"answer":0,"why":"A nonclustered index holds only its key plus the clustered key. Other columns require a trip back to the table per row. `INCLUDE (Amount, BorrowerId)` removes those trips."},{"q":"For `WHERE Status = 'Open' AND CreatedDate > @d`, which key order gives the tightest seek?","options":["`(CreatedDate, Status)`","`(Status, CreatedDate)`","Two separate single-column indexes always beat both","Order does not matter"],"answer":1,"why":"Equality column first, range column last. With `(CreatedDate, Status)` the seek only narrows on the date, then checks `Status` row by row."},{"q":"An index has thousands of updates and near-zero seeks or scans in `sys.dm_db_index_usage_stats`. What is it?","options":["Essential, as updates prove it is used","A columnstore index","A strong candidate to drop (after checking a full business cycle)","A filtered index"],"answer":2,"why":"Every write must maintain the index, so lots of writes with no reads is pure cost. Still confirm over a full cycle, because a rare report may use it."},{"q":"The missing-index DMV suggests a new index with a high impact number. Should you create it as-is?","options":["Yes, it is calculated for the whole workload","Yes, but only on Mondays","No, missing-index data is always wrong","No, it is a hint for one query, ignores existing indexes and write cost, and often suggests near-duplicates"],"answer":3,"why":"Suggestions are designed per query in isolation. Review them against current indexes and consider widening an existing one instead."}],"cheat":[{"rule":"Put equality columns first in the key, range columns last.","why":"The seek narrows through equalities, then runs one tight range."},{"rule":"Use `INCLUDE` for columns you only select to remove key lookups.","why":"They live in the leaf level so no trip to the clustered index is needed."},{"rule":"Use filtered indexes when queries target a small slice like open loans.","why":"The index is smaller, faster and cheaper to maintain."},{"rule":"Drop indexes that are written to but never read.","why":"Every insert and update pays for them with nothing gained."},{"rule":"Treat missing-index suggestions as hints, not orders.","why":"They ignore existing indexes and write cost, and often produce duplicates."}]},"ixstrategy":{"quiz":[{"q":"Index key `(Broker, Status, Month)`. Query: `Broker = 'B1' AND Status > 'A'` plus `Month = 3`. How far can the seek narrow?","options":["All three columns","Through Broker and the Status range, then `Month` is checked row by row","Only Broker","None, it must scan"],"answer":1,"why":"A seek uses columns left to right while each is an equality. The first range column (Status) is the last one the seek can use. Later columns only filter rows inside it."},{"q":"Why is a Key Lookup plan fine for 20 matching rows but not for 40,000 of 100,000 loans?","options":["Lookups are free until 50,000 rows","SQL Server cannot do lookups on large tables","Lookups cost about 3 reads each, so past a tipping point scanning the table is cheaper","Scans are always slower"],"answer":2,"why":"Each lookup repeats random page reads. Once the matching rows reach roughly a quarter to a third of the table’s page count, reading everything once is cheaper, often sooner than people expect."},{"q":"An index shows zero reads in `sys.dm_db_index_usage_stats`, but the server was restarted 2 days ago. What is the safe conclusion?","options":["Drop it now","It is definitely a duplicate","Rebuild it","Not enough history: the counters reset on restart and rare jobs like quarter-end reports may use it"],"answer":3,"why":"Usage stats reset on restart, and 2 days cannot see a monthly or quarterly job. Check uptime and review over a full business cycle. Also unique indexes enforce rules without reads."},{"q":"Fill factor 70 is set server-wide. Why is that usually a mistake?","options":["It leaves empty space in every index, even ever-increasing and read-only ones that never split","It makes indexes unique","It disables page splits globally for good","It only affects heaps"],"answer":0,"why":"Empty space costs more pages to read and cache. Set fill factor per index only where random inserts cause splits, and measure density before and after."}],"cheat":[{"rule":"Order keys as equality columns, then the range column, then INCLUDE.","why":"Equalities and one range narrow the seek, and INCLUDE covers the select list so there is no key lookup."},{"rule":"Widen an existing index before adding a new one.","why":"One index serving three queries costs less to maintain than three indexes."},{"rule":"Check uptime and a full business cycle before dropping an index.","why":"Usage stats reset on restart and rare reports look unused."},{"rule":"Pick a narrow, unique, static, ever-increasing clustered key.","why":"The key is copied into every nonclustered index, and changing it rewrites them all."},{"rule":"Set fill factor per index, not server-wide.","why":"Only random-insert indexes need free space. Elsewhere it just wastes pages."}]},"columnstore":{"quiz":[{"q":"Why does a columnstore segment compress so well?","options":["It deletes duplicate rows","It holds one column, so values are similar and dictionary, bit-packing and run-length tricks work","It stores only the first 100 rows","It uses the same format as a heap"],"answer":1,"why":"Each segment holds a single column, so values look alike. Alike values squash down far smaller than whole rows mixing every type."},{"q":"Fact data is loaded in random date order. A report asks for March only. What happens?","options":["Rowgroups for other months are skipped for free","The query uses a seek","Segment elimination barely helps, since every rowgroup’s min/max spans the whole year","The data is auto-sorted"],"answer":2,"why":"Elimination relies on each segment’s min and max. If each rowgroup holds all months, none can be skipped. Loading in date order gives tight ranges."},{"q":"You delete 300,000 rows from compressed rowgroups. What actually happens to them?","options":["They are physically removed immediately","They move to the delta store","The index is rebuilt automatically","They are marked in a delete bitmap but still stored and scanned"],"answer":3,"why":"Compressed rowgroups are read-only, so deletes are ticks in a bitmap. The space is not freed until `REORGANIZE` or a rebuild, so watch `deleted_rows`."},{"q":"A job inserts rows one at a time all day into a clustered columnstore table. What is the effect?","options":["Rows pile up in open delta rowgroups, uncompressed with no min/max labels until the tuple mover compresses them","They compress instantly","Inserts are blocked","They go straight to compressed rowgroups"],"answer":0,"why":"Small inserts go to the delta store, an ordinary rowstore b-tree. Only batches of 102,400 rows or more skip it and go straight to compressed rowgroups."}],"cheat":[{"rule":"Use columnstore for big read-heavy analytics, not single-row OLTP.","why":"It reads whole compressed columns fast but has no sorted order for single-row lookups."},{"rule":"Load in batches of 102,400+ rows.","why":"Large batches skip the delta store and go straight to compressed rowgroups."},{"rule":"Load data in date order, or use an ordered clustered columnstore index.","why":"Tight min/max ranges let segment elimination skip most rowgroups."},{"rule":"Watch `deleted_rows`; reorganize or rebuild above about 10%.","why":"Deleted rows still take space and still get scanned."},{"rule":"Confirm the plan shows Batch execution mode.","why":"Row mode on a columnstore scan loses much of the speedup."}]},"joinalgo":{"quiz":[{"q":"A query joins 5 loans to a 40-million-row table that has an index on the join column. Which operator is usually the best fit?","options":["Hash Match, because it handles big tables","Nested Loops, because one side is small and the other has an index to look up in","Merge Join, because indexes always make both sides sorted","All three cost the same, so the choice never matters"],"answer":1,"why":"Nested Loops does one quick index lookup per row on the small side. Hash Match would build and probe a big structure for no reason."},{"q":"An execution plan shows a Hash Match that was given too little memory. What is the likely side effect?","options":["It silently drops rows that don’t fit","It switches itself to a Nested Loops join","It spills to tempdb and gets slower","It sorts the data first for free"],"answer":2,"why":"Hash Match needs a memory grant for its trays. If the grant is too small it spills to tempdb, which is much slower than memory."},{"q":"Why can a Merge Join suddenly become expensive?","options":["Because it needs a memory grant for the build side","Because SQL Server has to add a Sort when the inputs don’t arrive already sorted","Because it only works on tables with fewer than 100 rows","Because it reads every row twice by design"],"answer":1,"why":"Merge Join is cheap when both inputs come sorted from indexes. If SQL Server must add a Sort first, that sort can cost more than the join."},{"q":"The optimiser estimated 10 rows but 1,000,000 arrive and it picked Nested Loops. What went wrong?","options":["Nested Loops can’t run on more than 1,000 rows","A bad row estimate made it choose a strategy meant for small inputs","The join column had no data type","SQL Server ignored your join condition"],"answer":1,"why":"The optimiser plans from its estimate. A wrong estimate picks an operator built for small inputs, then it does a million lookups."}],"cheat":[{"rule":"You write what to join; the optimiser picks the operator.","why":"Nested Loops, Hash Match and Merge Join each win in different situations, so you rarely force one."},{"rule":"Nested Loops: small outer side plus an index on the inner side.","why":"Each outer row costs one index lookup, which is cheap when there are few rows."},{"rule":"Hash Match suits big, unsorted inputs but needs a memory grant.","why":"Too little memory means a spill to tempdb and a slow query."},{"rule":"Merge Join wants both inputs already sorted on the join column.","why":"An extra Sort in the plan can cost more than the join itself."},{"rule":"Wrong join choice? Check row estimates first.","why":"Bad estimates, not the operators themselves, are the usual cause."}]},"splits":{"quiz":[{"q":"Why do inserts into a clustered index keyed on `NEWID()` cause more page splits than an `IDENTITY` key?","options":["GUIDs are larger than INT, so they never fit","Random keys land in the middle of already-full pages, which then have to split","IDENTITY keys are cached, so SQL Server skips the write","GUIDs can’t be sorted, so every page is rebuilt"],"answer":1,"why":"IDENTITY always appends to the last page. Random GUIDs hit pages anywhere in the index, and full pages must split."},{"q":"What does a page split actually do?","options":["Moves half the rows of a full page to a new page, costing extra writes and log","Deletes the oldest rows to make space","Compresses the page so more rows fit","Locks the whole table until it finishes"],"answer":0,"why":"Half the rows move to a brand-new page. That means extra I/O and log, and leaves half-empty pages for later reads to wade through."},{"q":"You must keep a GUID key. What is a sensible way to reduce page splits?","options":["Use `NEWID()` but add `NOLOCK`","Use `NEWSEQUENTIALID()` as the default, or leave free space with a lower `FILLFACTOR`","Store the GUID as text instead","Drop the primary key"],"answer":1,"why":"A sequential GUID is ever-increasing so inserts go at the end. A lower fill factor leaves room on each page so fewer splits happen."},{"q":"After many random inserts, pages are on average about 60% full. What is the main cost?","options":["Data is lost","More pages to read for the same rows, so scans are slower","Queries return rows in random order","Statistics stop updating"],"answer":1,"why":"Partly empty pages hold fewer rows, so every later read touches more pages for the same data."}],"cheat":[{"rule":"Prefer ever-increasing clustered keys like `IDENTITY` or an insert date.","why":"New rows always go on the last page, so pages fill fully and rarely split."},{"rule":"Avoid `NEWID()` as a clustered key.","why":"Random values land mid-index, forcing splits, extra log writes and half-empty pages."},{"rule":"Need a GUID? Use `NEWSEQUENTIALID()`.","why":"It is increasing, so inserts append instead of splitting pages."},{"rule":"Leave room with `FILLFACTOR` when you can’t avoid random inserts.","why":"Free space on each page means an insert doesn’t have to split it straight away."}]},"tempdata":{"quiz":[{"q":"What is the key difference between a #temp table and a table variable (before SQL Server 2019)?","options":["#temp tables can’t be indexed","#temp tables have statistics; table variables don’t, so the optimiser guesses 1 row","Table variables are stored only in memory","#temp tables disappear after each statement"],"answer":1,"why":"Statistics let the optimiser see real row counts. Without them, a big table variable is planned as if it had one row."},{"q":"You join 50,000 rows in a table variable (SQL Server 2016) to dbo.Loan. What is the likely problem?","options":["The query errors with an out-of-rows message","The optimiser expects 1 row and may pick Nested Loops, which is slow for 50,000","The join returns only 1 row","SQL Server converts it to a #temp table automatically"],"answer":1,"why":"With a guess of 1 row, a plan built for tiny input gets a huge one. Use a #temp table, or rely on 2019+ deferred compilation."},{"q":"A transaction inserts a log row into a @table variable, then rolls back. What happens to the row?","options":["It is rolled back with everything else","It survives, which makes table variables handy for logging inside a failed transaction","The ROLLBACK fails","It moves to tempdb permanently"],"answer":1,"why":"Table variables are not affected by ROLLBACK, unlike #temp tables. That quirk is useful for keeping error logs."},{"q":"A CTE is referenced twice in one query. How many times does its query run?","options":["Once, because the CTE is stored","Possibly twice, because a CTE is not materialised","Never; CTEs can only be used once","Once per column selected"],"answer":1,"why":"A CTE is just a named query that is expanded where used. If you need the result twice, put it in a #temp table."}],"cheat":[{"rule":"Use a #temp table when the row count is large or unknown.","why":"It gets statistics, so the optimiser can pick a sensible join."},{"rule":"Use a @table variable for small sets only, or for logging that must survive ROLLBACK.","why":"Contents survive a ROLLBACK, but column statistics are missing."},{"rule":"Start temp-table scripts with `DROP TABLE IF EXISTS #Ids;`.","why":"This makes re-runs safe (SQL Server 2016+)."},{"rule":"Don’t expect a CTE to cache its result.","why":"It is not materialised, so a CTE used twice runs twice."},{"rule":"On SQL Server 2019+ (compatibility level 150), table variables get a better row estimate.","why":"Deferred compilation uses the real row count at first compile, but there are still no column statistics."}]},"types":{"quiz":[{"q":"You add 0.1 to a FLOAT ten times and compare the total to 1. What happens?","options":["Equal, because 10 x 0.1 is 1","Not equal, because 0.1 can’t be stored exactly in binary","An overflow error","Equal only on 64-bit servers"],"answer":1,"why":"FLOAT is binary, and 0.1 has no exact binary form. Tiny errors pile up, so money belongs in `DECIMAL`."},{"q":"A DATETIME column stores '2026-03-31 23:59:59.999'. What actually ends up stored?","options":["The exact value","1 April 2026 00:00:00.000, because DATETIME rounds to about 3 ms steps","30 March 2026","NULL"],"answer":1,"why":"DATETIME rounds milliseconds to end in 0, 3 or 7, so .999 rounds up to midnight and lands on the next day."},{"q":"What is the safest way to filter for everything in March 2026?","options":["`\u003c= '2026-03-31 23:59:59.999'`","`>= '20260301' AND \u003c '20260401'`","`BETWEEN '20260301' AND '20260331'`","`MONTH(CreatedDate) = 3`"],"answer":1,"why":"A half-open range works for every date type and catches the whole last day. BETWEEN can miss it, and wrapping the column in a function blocks index use."},{"q":"An NVARCHAR parameter is compared with an indexed VARCHAR column. Why can this be slow?","options":["NVARCHAR strings are always longer","The column can be converted row by row to the higher type, which often prevents an index seek","SQL Server rejects the comparison","The index is rebuilt each time"],"answer":1,"why":"NVARCHAR outranks VARCHAR, so the column side may be converted. With SQL collations that usually turns a seek into a scan. Match the parameter type to the column."}],"cheat":[{"rule":"Store money in `DECIMAL`, never `FLOAT`.","why":"FLOAT is binary and can’t hold most decimal fractions exactly, so errors build up."},{"rule":"Use `DATETIME2` for new columns, not `DATETIME`.","why":"DATETIME rounds milliseconds and '23:59:59.999' can jump to the next day."},{"rule":"Filter dates with `>= start AND \u003c next start`.","why":"This is safe for every date type and covers the whole last day."},{"rule":"Match parameter types to column types.","why":"A mismatch can convert the column and turn an index seek into a full scan."}]},"dates":{"quiz":[{"q":"A birth date column has no time of day in the business rules. Which type fits best?","options":["`DATETIME`","`DATE`","`DATETIME2(7)`","`VARCHAR(10)`"],"answer":1,"why":"`DATE` is 3 bytes and has no hidden midnight, so `= '20260304'` matches. Text dates sort wrongly and accept nonsense."},{"q":"A British-language login runs `WHERE OldCreated >= '2026-03-01'` on a DATETIME column. What can go wrong?","options":["Nothing; ISO format is always safe","It may be read as year-day-month, giving 3 January","SQL Server refuses to run it","It is read as 1 March, always"],"answer":1,"why":"For DATETIME, 'YYYY-MM-DD' follows the session’s DATEFORMAT. `'20260301'` or a typed DATE parameter is safe everywhere."},{"q":"`DATEDIFF(YEAR, '20251231', '20260101')` returns 1. Why?","options":["It rounds up","It counts calendar year boundaries crossed, not full years","It is a bug fixed in 2022","It counts leap years only"],"answer":1,"why":"DATEDIFF counts boundaries, so one day apart can still be one year. For ages, subtract 1 if the birthday hasn’t occurred yet."},{"q":"Due dates are built with `@due = DATEADD(MONTH, 1, @due)` from a loan settled on 31 January. What happens?","options":["Every due date stays on the 31st","After February it drifts to the 28th forever","It errors in February","It skips February"],"answer":1,"why":"Adding a month to 31 Jan clips to 28 Feb, and chaining keeps the 28th. Use `DATEADD(MONTH, n, @settled)` from the start date instead."}],"cheat":[{"rule":"Use `DATE` when time of day doesn’t matter.","why":"No hidden midnight to break equality checks, and only 3 bytes."},{"rule":"Write literals as 'YYYYMMDD' or 'YYYY-MM-DDThh:mm:ss'.","why":"These read the same under every language and DATEFORMAT."},{"rule":"Remember `DATEDIFF` counts boundaries, not whole units.","why":"Ages and full months need a correction, or an under-18 slips through."},{"rule":"Build schedules from the start date, not the previous due date.","why":"Chaining `DATEADD(MONTH, 1, ...)` loses the 31st once clipped."},{"rule":"Store UTC; convert with `AT TIME ZONE` only for display.","why":"UTC has no daylight-saving jumps so sorting and subtraction stay right."}]},"transactions":{"quiz":[{"q":"With `XACT_ABORT OFF`, a foreign key violation hits the second of three statements in a transaction. What happens by default?","options":["Everything is rolled back automatically","Only the failing statement fails; later statements run and COMMIT saves a partial change","The connection closes","SQL Server retries the statement"],"answer":1,"why":"Many errors abort just the statement. `SET XACT_ABORT ON` makes them roll back the whole transaction."},{"q":"In the standard CATCH block, why is `THROW;` placed after the rollback?","options":["To undo the rollback","To re-raise the original error so the caller knows the work failed","To stop the transaction counting","To clear `@@TRANCOUNT`"],"answer":1,"why":"Without it the error is swallowed and the caller thinks everything worked. Bare `THROW;` keeps the original number, message and line."},{"q":"What does turning on RCSI (`READ_COMMITTED_SNAPSHOT`) change?","options":["Writers no longer lock rows","Readers get the last committed version from the version store and don’t wait for writers","Dirty reads become allowed","Transactions commit faster"],"answer":1,"why":"Readers see a consistent committed copy kept in tempdb. Writers still lock each other, but readers and writers stop blocking."},{"q":"Why use `UPDLOCK, HOLDLOCK` in an upsert's existence check?","options":["To make the SELECT faster","To lock the key range so no other session can insert between the check and the write","To avoid using a transaction","To skip locked rows"],"answer":1,"why":"Without it two sessions can both see 'missing' and both insert. HOLDLOCK locks the range even for rows that don’t exist yet."}],"cheat":[{"rule":"Start every writing proc with `SET XACT_ABORT ON` and `SET NOCOUNT ON`.","why":"Runtime errors then roll back the whole transaction, and extra row-count messages are suppressed."},{"rule":"Use TRY/CATCH: `IF @@TRANCOUNT > 0 ROLLBACK; THROW;`.","why":"Rolls back safely, then passes the real error to the caller."},{"rule":"Turn on RCSI for busy OLTP databases, after checking tempdb.","why":"Readers stop waiting for writers, but old row versions live in tempdb."},{"rule":"Keep `NOLOCK` away from money.","why":"It can read uncommitted rows and skip or repeat rows without any warning."},{"rule":"Upsert with `UPDLOCK, HOLDLOCK` inside a transaction.","why":"Locks the key range so another session can’t slip in between the check and the write."}]},"datafix":{"quiz":[{"q":"You expected 212 rows but the UPDATE inside your transaction changed 640. What should you do?","options":["COMMIT anyway; the fix probably still worked","ROLLBACK and investigate","Run the UPDATE again to be sure","Wait for the locks to expire"],"answer":1,"why":"A count mismatch is the cheapest warning you get. Roll back first, then find out why, before anything is saved."},{"q":"You highlight only the `UPDATE ... SET` lines of a fix script and press F5, missing the next line with `WHERE`. What runs?","options":["Nothing; SSMS needs the full script","Just the highlighted text, so the UPDATE runs on every row and the guard is skipped","The whole script anyway","Only the WHERE line"],"answer":1,"why":"With a selection, F5 runs only that text. Run fix scripts whole, with nothing highlighted, so the WHERE and the guard both run."},{"q":"Why must `SET @Actual = @@ROWCOUNT` come on the very next line after the UPDATE?","options":["`@@ROWCOUNT` is lost when the batch ends","Almost any other statement, like PRINT or BEGIN TRAN, resets it","Variables can’t be set later","It makes the UPDATE faster"],"answer":1,"why":"`@@ROWCOUNT` only describes the most recent statement. Copy it into a variable immediately, then test the variable."},{"q":"An `UPDATE ... FROM ... JOIN` matches two import rows to one loan. What happens?","options":["Error 8672 stops it","It updates the loan once using one of the matches, with no guarantee which","Both values are averaged","The loan is updated twice, in order"],"answer":1,"why":"UPDATE silently picks one match. De-duplicate the source first (for example `ROW_NUMBER()`); MERGE would stop with error 8672 instead."}],"cheat":[{"rule":"Look, change, count, decide: SELECT first, then change in a transaction.","why":"A SELECT is harmless, and until COMMIT the change can still be undone."},{"rule":"Write the SELECT row count down; use it as `@Expected`.","why":"Code can’t check 'about two hundred', but it can stop on a mismatch."},{"rule":"Capture `@@ROWCOUNT` on the next line, then COMMIT or ROLLBACK straight away.","why":"Other statements reset it, and open transactions hold locks."},{"rule":"Save old values with `OUTPUT deleted...` into a ticket-named table.","why":"After COMMIT, ROLLBACK can’t help, so you need your own undo."},{"rule":"Make the source one row per target before `UPDATE ... FROM`.","why":"Duplicate matches update with an arbitrary value and no error."}]},"locking":{"quiz":[{"q":"Why does the U (update) lock exist?","options":["To let many sessions update the same row at once","To stop two readers both upgrading to X and deadlocking, since only one session can hold U","To skip locking entirely","To make reads faster than S"],"answer":1,"why":"Readers can still share, but only one session can hold U on a row. That stops the classic read-then-update deadlock."},{"q":"A single UPDATE touches 8,000 rows in dbo.Loan. What may SQL Server do?","options":["Fail with a lock error","Escalate to one table lock, blocking other sessions on the table","Convert the rows to read-only","Release locks as it goes"],"answer":1,"why":"After about 5,000 locks on one table it tries to swap them for a table lock. Batch big writes in chunks under that limit."},{"q":"Two sessions read a balance of $500, each add $100 in the app and save $600. What is this bug called and what avoids it?","options":["A dirty read; use NOLOCK","A lost update; do the maths in one `UPDATE`, use `UPDLOCK`, or a rowversion check","A phantom; use SERIALIZABLE only","A deadlock; retry"],"answer":1,"why":"Both reads saw the same value, so the second write overwrote the first. `Balance = Balance + @Amount` is the simplest cure."},{"q":"Several workers pull jobs from one table with `UPDLOCK`. They queue up behind each other. What helps?","options":["Add `NOLOCK`","Add `READPAST` so each worker skips locked rows and takes the next free job","Use `TABLOCK`","Use `HOLDLOCK`"],"answer":1,"why":"Without READPAST everyone waits for the first ready row. READPAST skips locked rows, but results may omit them."}],"cheat":[{"rule":"Keep transactions short; never wait for a user or API inside one.","why":"Write locks last until COMMIT, so everyone needing those rows waits too."},{"rule":"Touch tables in the same order in every proc.","why":"Opposite orders create deadlocks."},{"rule":"Index the WHERE clause of your writes.","why":"A scan locks far more rows than a seek, causing more blocking."},{"rule":"Batch big changes to stay under about 5,000 locks per statement.","why":"Past that, SQL Server may lock the whole table and freeze everyone."},{"rule":"Use hints as scalpels; don’t sprinkle `NOLOCK`.","why":"A hint hides blocking by returning wrong answers instead of fixing it."}]},"deploy":{"quiz":[{"q":"Why must a CI/CD deploy script be idempotent?","options":["So it runs faster","Because pipelines may run it more than once, and the second run must do nothing harmful","So it avoids using transactions","So it only works on empty databases"],"answer":1,"why":"Retries, re-deploys and half-patched environments all rerun scripts. Existence checks make a second run harmless."},{"q":"A script runs `ALTER TABLE dbo.Loan ADD NewCol INT NULL;` with no guard. What happens on the second run?","options":["It quietly does nothing","It fails because the column already exists","It adds a second column","It drops the first one"],"answer":1,"why":"Adding an existing column is an error. Guard with `IF COL_LENGTH('dbo.Loan','NewCol') IS NULL`."},{"q":"Which statement is already safe to re-run (SQL Server 2016 SP1+)?","options":["`CREATE PROCEDURE dbo.usp_X AS ...`","`CREATE OR ALTER PROCEDURE dbo.usp_X AS ...`","`INSERT dbo.LoanStatus VALUES ('WD','Withdrawn')`","`CREATE INDEX IX_Loan_Status ON dbo.Loan (Status)`"],"answer":1,"why":"`CREATE OR ALTER` creates or replaces. The others fail or duplicate on a second run unless guarded by an existence check."}],"cheat":[{"rule":"Guard every change with an existence check.","why":"The second run then does nothing instead of failing."},{"rule":"Use `COL_LENGTH` for columns, `sys.indexes` for indexes, `NOT EXISTS` for seed rows.","why":"Each checks whether the change is already there."},{"rule":"Use `CREATE OR ALTER` for procs (2016 SP1+) and `DROP TABLE IF EXISTS` (2016+).","why":"Both are built-in safe-to-rerun forms."},{"rule":"Test by running the script twice.","why":"A script that survives two runs will survive retries."}]},"dynamic":{"quiz":[{"q":"Why is `sp_executesql` with parameters safer than building SQL with `+ @State +`?","options":["It encrypts the query","Values stay as data and can’t become code, and one cached plan is reused","It runs faster only on small tables","It ignores quotes"],"answer":1,"why":"A parameter is never parsed as SQL, so `' OR 1=1 --` is just text. Concatenation lets the value rewrite the query."},{"q":"A search proc takes a table name from the user. Why can’t a parameter do this?","options":["Table names are too long","Object names can’t be parameters, so use `QUOTENAME()` on the name","Parameters only work with numbers","It can, with `@t`"],"answer":1,"why":"Parameters carry values, not identifiers. `QUOTENAME()` wraps the name in brackets so it can’t break out of the identifier."},{"q":"A user enters `'; DROP TABLE Loan; --` as State. What happens with concatenation, and with `sp_executesql`?","options":["Both run the DROP","Concatenation may run the DROP; the parameterised version just searches for that text","Neither runs it","Only the parameterised version runs the DROP"],"answer":1,"why":"Concatenation closes the string and starts a new command. The parameter stays sealed, so it’s only a value that matches nothing."}],"cheat":[{"rule":"Pass values with `sp_executesql` parameters, never by concatenation.","why":"Parameters stay data, so injected text can’t run as code."},{"rule":"Wrap object names in `QUOTENAME()`.","why":"Names can’t be parameters, and brackets stop identifier breakouts."},{"rule":"Declare dynamic SQL as `NVARCHAR(MAX)`.","why":"`sp_executesql` needs Unicode text and long queries must not be truncated."},{"rule":"Parameters also let SQL Server reuse one cached plan.","why":"Concatenating compiles a new plan for every distinct string."}]},"security":{"quiz":[{"q":"Ben is in the `reporting` role, which has `GRANT SELECT ON SCHEMA::dbo`. Someone also ran `DENY SELECT ON dbo.Salary TO interns`, and Ben is also in `interns`. Can Ben read `dbo.Salary`?","options":["Yes, the schema GRANT is broader than a single-table DENY","Yes, because he has two roles and the GRANT came first","No, any DENY beats every GRANT","It depends on which role he joined last"],"answer":2,"why":"Permissions add up from all roles, then one rule decides: any DENY wins over any GRANT. The wider schema GRANT does not override the narrower DENY."},{"q":"An app login only has `EXECUTE` on `dbo.GetLoan`, and it has no `SELECT` on `dbo.Loan`. Why does the proc still work?","options":["Proc and table have the same owner, so the ownership chain skips the table check","`EXECUTE` quietly includes `SELECT` on every table","Procs always run as sysadmin","SQL Server caches the data so no table permission is needed"],"answer":0,"why":"When the proc and table share an owner, SQL Server trusts the owner and skips the table check. Dynamic SQL or a different owner breaks the chain, and the check returns."},{"q":"The app’s password leaks. Which login setup limits the damage most?","options":["`db_owner` in the loans database","`db_datareader` plus `db_datawriter`","`sysadmin`, but with a long password","`EXECUTE` on the `api` schema only"],"answer":3,"why":"With only `EXECUTE` on procs, a thief can do only what those procs allow. Reader/writer lets them dump or change any table, and db_owner or sysadmin hands over far more."},{"q":"Support staff see masked incomes (dynamic data masking) but can run their own queries. Is the income protected?","options":["Yes, masking encrypts the stored value","No, they can still narrow down the value with `WHERE Income > 100000` style guesses","Yes, they cannot filter on a masked column","Only if they also lack `SELECT` on the schema"],"answer":1,"why":"Masking only changes what results display. The real data is still there, so yes/no questions in a `WHERE` clause can reveal it. It is a sticker, not a safe."},{"q":"Brokers should see only their own loans. What does a row-level security filter predicate do when broker B1 runs `SELECT * FROM dbo.Loan`?","options":["Returns an error for rows that belong to others","Returns all rows but masks the values","Silently removes other brokers’ rows from the result","Only works if every query includes `WHERE BrokerId = ...`"],"answer":2,"why":"SQL Server adds the filter automatically to every query, so other rows are simply not there and no error appears. That is the point: callers cannot forget the filter."}],"cheat":[{"rule":"Grant permissions to roles on schemas, not to people on single tables.","why":"People come and go. You edit one role’s members, and new tables in the schema are covered automatically."},{"rule":"Give apps `EXECUTE` on procs only, never `db_owner` or `sysadmin`.","why":"Assume the password will leak. Proc-only access caps what a thief can do."},{"rule":"Use one login per app per environment, and never reuse the prod password in test.","why":"Test servers are guarded less, and one login per app shows in the audit exactly who did what."},{"rule":"Remember any `DENY` beats any `GRANT`; `REVOKE` just removes an earlier grant or deny.","why":"REVOKE is not the same as saying no. It only takes back what was handed out before."},{"rule":"Treat masking as cosmetic; use row-level security or permissions for real protection.","why":"Masked data can still be inferred with `WHERE` guesses. Pick the encryption or audit feature that matches the threat."}]},"backup":{"quiz":[{"q":"Server dies Thursday 14:37. You have a Sunday full, nightly differentials and 15-minute log backups. Which restore chain is right?","options":["Sunday full, every differential, then all logs","Sunday full, then the newest differential, then log backups after it in order","Only the newest differential, then logs","Sunday full, then the log backups from Sunday onward, skipping differentials"],"answer":1,"why":"Each differential replaces the one before it, so only the latest is needed. Then every log backup after it is replayed in order. Using all differentials is unnecessary."},{"q":"A developer takes an ad-hoc full backup on Tuesday without `COPY_ONLY`, then deletes the file. What goes wrong?","options":["Later differentials are based on that deleted full, so they can’t be restored without it","Nothing, full backups are independent","The log chain is reset and point-in-time restore is impossible","The next scheduled full backup fails"],"answer":0,"why":"A differential holds changes since the latest full. If that full was the one-off and it is gone, the differentials depend on a file you no longer have. `COPY_ONLY` avoids this."},{"q":"A FULL-recovery database has no log backups and the log disk fills up. What is the correct fix?","options":["Shrink the log file","Switch to SIMPLE and forget about it","Restart SQL Server","Start taking log backups (or find the open transaction) so the log can be reused"],"answer":3,"why":"In FULL, log space is only freed after a log backup. Shrinking only treats the symptom and the log will grow again. Moving to SIMPLE drops point-in-time restore."},{"q":"Someone ran `DELETE` without a `WHERE` at 14:02. What is the safest way to recover the rows?","options":["Restore over the live database with `STOPAT` just before 14:02","Run `DBCC CHECKDB` with `REPAIR_ALLOW_DATA_LOSS`","Restore to a new copy with `STOPAT`, then insert the missing rows into the live table","Restore the last full backup over the live database"],"answer":2,"why":"Overwriting live data loses all good work after the stop time. Restoring to a copy and merging back keeps everything that happened since."},{"q":"The backup job reports success every night. What proves the backup is usable?","options":["Restoring it on a test server and running `DBCC CHECKDB`","The job status is green","The `.bak` file is large","`RESTORE VERIFYONLY` passes"],"answer":0,"why":"Success only means the file was written. VERIFYONLY checks readability and checksums but is not proof it restores. A real restore plus CHECKDB is."}],"cheat":[{"rule":"Get RPO and RTO numbers from the business before designing backups.","why":"They decide backup frequency, storage and whether a standby is needed. Without them you guess."},{"rule":"Use `WITH CHECKSUM` on every backup.","why":"Damaged pages are caught at backup time, not on the day you need to restore."},{"rule":"Use `COPY_ONLY` for one-off backups.","why":"Ad-hoc fulls can silently become the base for later differentials."},{"rule":"Never skip `NORECOVERY` on restores until the final file.","why":"NORECOVERY means wait, more is coming. Only the last restore uses `RECOVERY` to open the database."},{"rule":"Follow 3-2-1 and keep one copy immutable or offline.","why":"Ransomware deletes backups first. One copy on separate storage and off-site survives."},{"rule":"Test restores on a schedule and time them.","why":"Only a drill shows your real RTO and finds missing certificates or broken chains."}]},"ha":{"quiz":[{"q":"A DBA runs `DELETE FROM dbo.Loan` with no `WHERE` on the primary of an Availability Group. What happens on the replicas?","options":["Replicas keep the rows as a safety net","Only the asynchronous replica gets the delete","The AG blocks the delete","The delete is copied to them within moments, so you still need backups"],"answer":3,"why":"HA faithfully replicates every change, including bad ones. It protects against a server dying, not against mistakes or ransomware. You need both HA and backups."},{"q":"Why combine a synchronous replica in the same data centre with an asynchronous one in another region?","options":["Async is safer, sync is only for testing","Sync gives zero-loss automatic failover nearby; async avoids slowing every commit with a long-distance wait","Both must be sync or failover fails","Async replicas can be written to by apps"],"answer":1,"why":"Synchronous waits for the secondary to save the data, which is cheap on a fast local network. Over long distances that wait would slow every commit, so DR uses async."},{"q":"Why should an app connect to the AG listener rather than to `SQL-A` by name?","options":["The listener makes queries faster","The listener encrypts traffic","After failover, `SQL-A` may be a secondary, while the listener always points at the current primary","Server names are not allowed in connection strings"],"answer":2,"why":"The listener is a virtual name that follows whichever replica is primary. A hard-coded server name breaks the moment a failover happens."},{"q":"On a replica, the log send queue is growing. What does it tell you?","options":["Failover will take longer to finish replaying","Data the primary has not yet sent is at risk if it crashes, so your real RPO is worsening","The replica is offline for good","Backups are failing"],"answer":1,"why":"The send queue is unsent changes that would be lost in a crash (RPO). The redo queue, received but not replayed, affects how long failover takes (RTO)."},{"q":"A 4-hour planned patching downtime per year is counted against a 99.99% availability target. What is the issue?","options":["99.99% allows only about 53 minutes a year, so you need a standby to patch with failover","None, 99.99% allows several hours","Planned maintenance never matters for availability targets","99.99% only counts unplanned crashes"],"answer":0,"why":"With planned downtime counted, 99.99% allows roughly 53 minutes a year, so patching needs a second server you can fail over to."}],"cheat":[{"rule":"Treat HA as server-death protection, never as a backup.","why":"Replicas copy mistakes within milliseconds. Only a backup can undo a bad delete."},{"rule":"Connect apps to the listener with `MultiSubnetFailover=True`.","why":"The listener follows the primary, and the setting tries all subnets so reconnect after failover is fast."},{"rule":"Keep synchronous replicas close, and make remote ones asynchronous.","why":"Every sync commit waits for a network round trip."},{"rule":"Make apps retry on connection errors after failover.","why":"Failover drops connections and rolls back open transactions. A short back-off turns an outage into a slow page."},{"rule":"Copy logins and Agent jobs to every replica (or use a contained AG, 2022+).","why":"AGs move databases only. A missing login makes the app fail even though the database is up."},{"rule":"Alert on send and redo queue growth, not just up or down.","why":"They are your real RPO and RTO slipping quietly."}]},"batching":{"quiz":[{"q":"Why can one giant `DELETE` of 30 million rows hurt a server?","options":["It uses too much CPU only","SQL Server refuses deletes over a million rows","It deletes rows twice for safety","It is one huge transaction, so the log cannot be truncated until it ends and locks may escalate to a table lock"],"answer":3,"why":"Everything is logged and held until the statement finishes, and past roughly 5,000 locks SQL Server may swap to a table lock that blocks others. Batches commit and release both."},{"q":"In the loop `DELETE TOP (4000) ... IF @@ROWCOUNT = 0 BREAK;`, what is the `@@ROWCOUNT` check for?","options":["Counting total rows for a report","Rolling back the last batch","Stopping the loop once a batch deletes nothing","Making the delete faster"],"answer":2,"why":"When a batch deletes zero rows, there is nothing left to purge, so the loop exits. Without it the `WHILE 1 = 1` would run forever."},{"q":"What is the `WAITFOR DELAY` between batches for?","options":["It lets other sessions and log backups get a turn","It is required syntax for `TOP`","It avoids deadlocks entirely","It keeps the log from being written"],"answer":0,"why":"A short pause gives other queries and log backups room to run between batches. Batching only frees log space if recovery is SIMPLE or log backups happen regularly."}],"cheat":[{"rule":"Delete or update big tables in small batches (a few thousand rows).","why":"Each batch commits quickly, so locks are released and log space can be reused."},{"rule":"Break the loop when `@@ROWCOUNT = 0`.","why":"That is the signal that no matching rows remain."},{"rule":"Add a short `WAITFOR DELAY` between batches.","why":"Gives other sessions and log backups a chance to run."},{"rule":"Ensure SIMPLE recovery or frequent log backups while batching.","why":"Otherwise committed batches still cannot free their log space."}]},"partitioning":{"quiz":[{"q":"Is partitioning mainly a way to make every query faster?","options":["Yes, it always speeds up reads","Yes, but only on small tables","No, it only saves disk space","No, it is mainly for data management: fast loads and removals and per-slice maintenance"],"answer":3,"why":"A well-indexed table is often just as fast. The big wins are loading and removing millions of rows instantly and maintaining one slice at a time."},{"q":"A query uses `WHERE YEAR(OrderDate) = 2026` on a table partitioned by `OrderDate`. What happens?","options":["Partition elimination still works","SQL Server opens every partition because it cannot tell which hold matches","The query fails","Only the newest partition is read"],"answer":1,"why":"Wrapping the partition column in a function breaks elimination, like it breaks an index seek. Use a plain range such as `OrderDate >= '20260101' AND OrderDate \u003c '20270101'`."},{"q":"Why is `ALTER TABLE ... SWITCH PARTITION` so fast at archiving a month?","options":["It compresses the rows first","It runs in the background after returning","It changes metadata only, so no rows are copied or logged individually","It skips the lock"],"answer":2,"why":"SWITCH just re-points the partition to another table. Rows are not moved. It still needs a schema lock, which can queue behind a long query."},{"q":"You use `SPLIT RANGE` to add next month’s boundary, but that partition already holds data. What is the risk?","options":["No risk, it is metadata only","SQL Server physically moves and logs every affected row, possibly slower than the DELETE","The split silently fails","It deletes the existing rows"],"answer":1,"why":"SPLIT and MERGE are cheap only on empty partitions. Keep an empty partition at each end and add the next boundary early."},{"q":"Why must a unique index on a partitioned table include the partition column?","options":["Each partition can only check duplicates within itself, so the column keeps equal keys in the same partition","For speed only","SQL Server requires it for clustered indexes only","It does not need to"],"answer":0,"why":"Without the partition column, the index cannot be aligned, which blocks SWITCH. With it, equal keys can never sit in different partitions."}],"cheat":[{"rule":"Partition by the column most queries filter on, usually a date.","why":"If queries ignore it, every query opens every partition."},{"rule":"Do not partition small tables; good indexes beat partitions there.","why":"Below tens of millions of rows it adds complexity, not speed."},{"rule":"Filter on the bare partition column with a range, no functions.","why":"Functions or conversions on the column stop partition elimination."},{"rule":"Use `SWITCH` to archive or load; keep empty partitions at both ends.","why":"SWITCH is metadata only. SPLIT and MERGE on partitions with data move and log every row."},{"rule":"Rebuild one partition at a time with `REBUILD PARTITION = n`.","why":"Old months rarely change. Rebuilding only the busy one is faster and logs less."}]},"totals":{"quiz":[{"q":"You want per-state subtotals and a grand total over `State, Status`. Which `GROUP BY` fits?","options":["`GROUP BY CUBE (State, Status)`","`GROUP BY State, Status`","`GROUP BY GROUPING(State)`","`GROUP BY ROLLUP (State, Status)`"],"answer":3,"why":"ROLLUP adds a subtotal for each State plus a grand total. CUBE would also add subtotals per Status across all states, which you did not ask for."},{"q":"In a ROLLUP result, a row shows `NULL` in `State`. How do you tell a subtotal row from real NULL data?","options":["You can not tell","Check `State IS NULL`","Check `GROUPING(State) = 1`","Count the rows"],"answer":2,"why":"`GROUPING(col)` returns 1 only where that column was rolled up. A real NULL in the data gives 0."},{"q":"Why prefer one `GROUP BY ROLLUP` over three queries glued with `UNION ALL`?","options":["It usually reads the table once and builds every level from the same rows","UNION ALL is not allowed with aggregates","ROLLUP uses less memory always","UNION ALL removes duplicates"],"answer":0,"why":"Three glued queries read the table three times. One GROUP BY can compute detail, subtotals and total in a single pass."}],"cheat":[{"rule":"Use `ROLLUP` for hierarchical subtotals plus a grand total.","why":"Replaces several `UNION ALL` queries with one pass over the table."},{"rule":"Use `CUBE` when you need subtotals for every combination of columns.","why":"CUBE adds each column’s subtotal across the others, which ROLLUP does not."},{"rule":"Use `GROUPING SETS` to pick exactly the levels you want.","why":"Avoids computing levels you will not display."},{"rule":"Test `GROUPING(col) = 1` to label subtotal rows.","why":"Separates a rolled-up NULL from a genuine NULL in the data."}]},"more":{"quiz":[{"q":"Why does `OFFSET 980 ROWS FETCH NEXT 20 ROWS ONLY` get slower on later pages?","options":["The index gets fragmented","The result set grows","FETCH is slower than TOP","It still reads the skipped rows, then discards them"],"answer":3,"why":"OFFSET reads and throws away every earlier row, so page 50 costs about 50 times page 1. Keyset paging seeks past the last seen Id so every page costs the same."},{"q":"Two procs deadlock: one updates `Loan` then `Fee`, the other `Fee` then `Loan`. What is the best fix?","options":["Add `WAITFOR DELAY` to one","Make both touch tables in the same order, keep transactions short, and retry on error 1205","Run them at the same time more often","Switch to `NOLOCK`"],"answer":1,"why":"Opposite order is the classic cause. A consistent order means one session just waits in line. Retrying handles the rare victim, whose work was rolled back cleanly."},{"q":"`WHERE CreatedDate BETWEEN '20260301' AND '20260331'` on a datetime column misses most of 31 March. Why?","options":["`BETWEEN` excludes the end value","Dates are compared as text","`'20260331'` means midnight at the start of the day, so later times that day fall outside","BETWEEN only works on integers"],"answer":2,"why":"With a time component, the end value is the first instant of 31 March. Use `>= '20260301' AND \u003c '20260401'` instead."},{"q":"`DECLARE @Short VARCHAR(5) = NULL; SELECT ISNULL(@Short, 'Not provided');` returns what?","options":["`Not provided`","`Not p`","NULL","An error"],"answer":1,"why":"`ISNULL` takes the type and length of its first argument, so the text is cut to 5 characters. `COALESCE` does not truncate."},{"q":"In gaps and islands, why does subtracting `ROW_NUMBER()` from the month number group a streak?","options":["Inside a streak both go up by 1, so the difference stays constant; a missing month changes it","It sorts the months","It counts the missing rows","It removes duplicates"],"answer":0,"why":"Consecutive months and row numbers rise together, so their difference is the same. A gap makes the month jump ahead and the difference changes, starting a new group."}],"cheat":[{"rule":"Page with keyset (`WHERE Id > @Last`), not `OFFSET`, for deep paging.","why":"OFFSET re-reads skipped rows. Keyset seeks, so every page costs the same."},{"rule":"Touch tables in the same order, keep transactions short, and retry on 1205.","why":"Opposite lock order causes deadlocks. The victim is rolled back cleanly, so retrying usually works."},{"rule":"Use half-open date ranges (`>= start AND \u003c next start`), not `BETWEEN`.","why":"Midnight end values miss most of the last day when times are present."},{"rule":"Prefer `COALESCE` over `ISNULL` when text length matters.","why":"`ISNULL` can silently truncate to the first argument’s length."},{"rule":"Add a `ROWVERSION` column to stop lost updates.","why":"A save only succeeds if nobody changed the row since you read it."},{"rule":"Avoid `FORMAT()` on large result sets; use `CONVERT` or format in the app.","why":"FORMAT hands every value to .NET and can be 10 to 50 times slower."}]},"features":{"quiz":[{"q":"What does a temporal table (`SYSTEM_VERSIONING = ON`, SQL Server 2016+) give you?","options":["Automatic backups","Faster inserts","Row-level security","Automatic old row versions, so you can query the table as it was at any moment"],"answer":3,"why":"SQL Server copies each old version into a history table. You can then query with a point in time, like a time machine for rows."},{"q":"Why use `TRY_CAST(Amount AS DECIMAL(18,2)) IS NULL` on an import table?","options":["It fixes the bad values","It converts all values to NULL","It returns NULL for bad values instead of failing the whole query, so you can find them","It is faster than `CAST` always"],"answer":2,"why":"`CAST` errors on the first bad value. `TRY_CAST` returns NULL, so you can list the rows that would not convert."},{"q":"How does an indexed persisted computed column help a filter on `YEAR(CreatedDate)`?","options":["It stores the result so the index has something to seek on","It makes YEAR faster to calculate","It hides the function from the optimizer","It removes the need for any index"],"answer":0,"why":"A function wrapped on a column blocks index seeks. Persisting and indexing the expression gives SQL Server a real column to seek on."},{"q":"Why put `SET NOCOUNT ON` at the top of a procedure?","options":["It makes the proc run in a transaction","It disables error handling","It speeds up joins","It stops extra rows-affected messages that some clients mistake for result sets"],"answer":3,"why":"Those messages can confuse ADO-style clients into thinking extra result sets arrived, which breaks the app."}],"cheat":[{"rule":"Use `TRY_CAST` / `TRY_CONVERT` to clean imports without failing.","why":"Bad values become NULL instead of aborting the query."},{"rule":"Use `STRING_AGG` (2017+) instead of `FOR XML PATH` tricks.","why":"Easier to read and does not mangle characters like &."},{"rule":"Index a persisted computed column to make a function filter sargable.","why":"SQL Server can seek on the stored result."},{"rule":"Use `sys.partitions` for quick row counts instead of scanning with `COUNT(*)`.","why":"Row counts are already kept per partition, though they can be slightly off mid-change."},{"rule":"Put `SET NOCOUNT ON` at the top of every procedure.","why":"Stops extra messages that some clients read as result sets."}]},"habits":{"quiz":[{"q":"A query is slow. What is the best first step?","options":["Add an index on every column in the `WHERE`","Read the actual execution plan for scans, key lookups and big estimate gaps","Restart the server","Add `NOLOCK`"],"answer":1,"why":"The actual plan shows what really happened. Guessing at indexes often fixes the wrong thing."},{"q":"A proc has `BEGIN TRAN`, two updates and a `TRY/CATCH`, but no `SET XACT_ABORT ON`. The client times out mid-proc. What can go wrong?","options":["Nothing, TRY/CATCH covers every case","The proc will not compile","The CATCH block never runs, so the transaction can stay open holding locks, or partly applied","The transaction commits twice"],"answer":2,"why":"A client timeout (attention) skips CATCH. With XACT_ABORT ON the transaction is rolled back instead. TRY/CATCH then lets you log and report errors."},{"q":"Why write deploy scripts that check whether something already exists?","options":["It makes the script shorter","Deploys get re-run after timeouts, and an idempotent script skips finished steps instead of crashing halfway","SQL Server requires it","It speeds up the deploy"],"answer":1,"why":"Re-runs are common. A script safe to run twice leaves the database in a known state instead of half changed."},{"q":"Why is `WHERE CAST(IndexedCol AS varchar(20)) = @x` a problem?","options":["Wrapping the indexed column stops SQL Server seeking straight to rows, so it may check every row","`CAST` is deprecated","It returns wrong results","It locks the table"],"answer":0,"why":"Predicates should be sargable: leave the indexed column bare and match parameter types to column types."}],"cheat":[{"rule":"Read the actual execution plan before guessing at a fix.","why":"It shows scans, key lookups and estimate gaps that reveal the real cause."},{"rule":"Keep predicates sargable and match parameter types to column types.","why":"Functions or type mismatches on the column can force checking every row."},{"rule":"Use `SET XACT_ABORT ON` plus `TRY/CATCH` in every writing proc.","why":"XACT_ABORT rolls back even when CATCH never runs (timeouts, aborts); CATCH lets you log the error."},{"rule":"Triage with Query Store and `sp_WhoIsActive`, not guesswork.","why":"Query Store shows past slow queries and plans; `sp_WhoIsActive` shows what runs and waits now."},{"rule":"Write every deploy script so it can safely run twice.","why":"Existence checks skip finished steps after a timeout or half-failure."}]},"semijoins":{"quiz":[{"q":"A report uses `WHERE b.BorrowerId IN (SELECT BorrowerId FROM dbo.Broker)`. `dbo.Broker` has no `BorrowerId` column, yet the query runs without error and returns every borrower. Why?","options":["The optimiser rewrites the IN into a JOIN, which returns every borrower","The unknown column binds to the outer table, so the test becomes `b.BorrowerId = b.BorrowerId`","SQL Server skips invalid column names inside subqueries and treats the filter as empty","The Broker table must be empty, and an empty subquery makes IN true"],"answer":1,"why":"A column not found in the inner table is looked up in the outer query, as correlated subqueries allow. The comparison is always true. Writing `br.BorrowerId` with an alias would raise Msg 207."},{"q":"A nightly import loads one loan with `BorrowerId = NULL`. Your report `WHERE b.BorrowerId NOT IN (SELECT l.BorrowerId FROM dbo.Loan AS l)` now returns zero rows, with no error. What happened?","options":["NOT IN raises a hidden error when the subquery contains a NULL, so it returns nothing","The NULL loan joins to every borrower, so every borrower now counts as having a loan","SQL Server converts the NULL to 0, which matches no borrower, so the filter fails","For each borrower, `\u003c> NULL` is UNKNOWN, so the NOT IN condition is never TRUE"],"answer":3,"why":"NOT IN means `\u003c> a AND \u003c> b AND \u003c> NULL`. Comparing to NULL is UNKNOWN, so no row passes. `NOT EXISTS` only looks for matching rows and ignores the NULL."},{"q":"A colleague's `SELECT DISTINCT b.BorrowerId, b.Name ... JOIN dbo.Loan ... WHERE l.Status = 'Arrears'` returns the right borrowers. Why might you still prefer `EXISTS`?","options":["The JOIN still builds a row per arrears loan, then an extra Sort or Hash step removes the repeats","DISTINCT returns wrong rows whenever a borrower has several loans","EXISTS always runs ten times faster than any JOIN","DISTINCT stops the optimiser from using an index on Loan"],"answer":0,"why":"The join multiplies rows, then DISTINCT pays for a Sort or Hash to throw the copies away. EXISTS never creates them. DISTINCT can also hide a join on the wrong column."},{"q":"You find borrowers with no loans using `LEFT JOIN dbo.Loan AS l ... WHERE l.SettledDate IS NULL`. Borrowers with open, unsettled loans show up wrongly. What is the fix?","options":["Switch to an INNER JOIN so only matched rows are tested","Add DISTINCT so each borrower appears once","Test `l.LoanId IS NULL`, because the key is NULL only when no loan matched","Move the filter into the ON clause as `l.SettledDate IS NULL`"],"answer":2,"why":"A nullable column like `SettledDate` is NULL in many real matches too, so matched borrowers look unmatched. The primary key is NULL only when the LEFT JOIN found no row."}],"cheat":[{"rule":"Use EXISTS for has-a-match questions; JOIN only when you need the other table's columns.","why":"EXISTS returns each row once and can stop at the first match. A JOIN repeats rows for every match."},{"rule":"Write NOT EXISTS instead of NOT IN over a subquery.","why":"One NULL in the subquery makes NOT IN return no rows, with no error. NOT EXISTS is unaffected."},{"rule":"Qualify every subquery column with its table alias.","why":"An unknown name silently binds to the outer query. A qualified one fails loudly with Msg 207."},{"rule":"Treat DISTINCT after a JOIN as a smell; find why duplicates appear.","why":"DISTINCT adds a Sort or Hash step and can hide a join on the wrong column."},{"rule":"In LEFT JOIN ... IS NULL, test the other table's key column.","why":"A nullable column is NULL in real matches too. The key is NULL only when nothing matched."}]},"json":{"quiz":[{"q":"A report runs `JSON_VALUE(Doc, '$.applicants')` on a document that clearly contains an applicants array, and gets NULL with no error. What is going on?","options":["`JSON_VALUE` only returns single values, so in lax mode an array gives NULL; use `JSON_QUERY` or `OPENJSON`","The document is invalid JSON, so every path returns NULL","The path needs a lowercase `$.Applicants` to match the collation","`JSON_VALUE` can't read arrays longer than 4,000 characters"],"answer":0,"why":"`JSON_VALUE` returns scalars only. Asked for an object or array, lax mode hands back NULL and strict mode raises an error. `JSON_QUERY` returns the fragment; `OPENJSON` turns it into rows."},{"q":"An import must reject any document with no broker id, rather than load a NULL broker. Which read does that?","options":["`JSON_VALUE(Doc, '$.broker.id')`","`JSON_QUERY(Doc, '$.broker.id')`","`JSON_VALUE(Doc, 'strict $.broker.id')`","`ISJSON(Doc)`"],"answer":2,"why":"Lax mode turns a missing property into NULL, which slips through quietly. Strict mode raises an error for a missing path, stopping the bad document. `ISJSON` only checks syntax."},{"q":"You add `BrokerId AS CAST(JSON_VALUE(Doc, '$.broker.id') AS INT)` and index it. The dashboard still scans with `WHERE JSON_VALUE(Doc, '$.broker.id') = '17'`. Why?","options":["Computed columns can only be indexed if `PERSISTED`","The query compares raw text, not the indexed INT expression, so the index can't answer it","`JSON_VALUE` is non-deterministic, so the index is ignored","Indexes can't seek on a value of 17"],"answer":1,"why":"The index holds INT values of the CAST expression. A text comparison is a different expression, so it isn't matched. Query `BrokerId = 17` or the identical CAST expression to get a seek."},{"q":"An API endpoint uses `FOR JSON PATH, WITHOUT_ARRAY_WRAPPER` and works in testing with one loan. In production a query returns two loans. What does the app receive?","options":["A valid array with two objects","An error from SQL Server about the extra row","Only the first loan, the second is dropped","`{...},{...}` with no brackets, which is not valid JSON"],"answer":3,"why":"WITHOUT_ARRAY_WRAPPER just removes the surrounding brackets. With more than one row the objects are comma-separated with nothing around them, so the app's parser fails."}],"cheat":[{"rule":"Store JSON as NVARCHAR, NOT NULL, with CHECK (ISJSON(Doc) = 1).","why":"ISJSON(NULL) is NULL, which a CHECK lets through; NOT NULL closes that gap."},{"rule":"Use JSON_VALUE for scalars, JSON_QUERY for objects and arrays.","why":"The wrong reader returns NULL in lax mode or an error in strict, easily mistaken for missing data."},{"rule":"Use strict paths for must-have fields.","why":"Lax turns a missing or mistyped property into a quiet NULL; strict stops the document."},{"rule":"Index a JSON value via a computed column, and query that exact expression.","why":"The optimiser matches the indexed expression; a text comparison against its source is a different question."},{"rule":"Build JSON with FOR JSON or JSON_OBJECT, never string concatenation.","why":"They escape quotes, backslashes and line breaks; hand-built strings break on odd data."}]},"procs":{"quiz":[{"q":"A classic ADO app calls a proc that runs three INSERTs and then a SELECT. The SELECT returns rows, yet the app fails with \"Operation is not allowed when the object is closed\". What is the likely cause?","options":["The proc name is not schema-qualified","The proc lacks `SET NOCOUNT ON`, so a row-count message arrives before the result set","The proc has too many parameters","The proc used `RETURN 0` instead of `THROW`"],"answer":1,"why":"Without `NOCOUNT ON`, each INSERT sends an \"(n rows affected)\" message. Classic ADO treats the first one as the first result, a closed recordset, and never reaches the real rows."},{"q":"`dbo.Loan_Search` uses `WHERE (@BrokerId IS NULL OR l.BrokerId = @BrokerId)`. With only `@BrokerId = 9` supplied, it scans the whole table despite a good index. Why?","options":["`SET NOCOUNT ON` disables index seeks","The proc is recompiled on every call, so no index is ever picked","One cached plan must also be right when the parameter is NULL, so it cannot seek on broker 9","`@@ROWCOUNT` is not set inside procs"],"answer":2,"why":"The plan is compiled once and reused for every filter combination, including \"all brokers\". `OPTION (RECOMPILE)` or dynamic SQL lets the plan fit the actual values."},{"q":"A deploy script changes a proc by running `DROP PROCEDURE` then `CREATE PROCEDURE`. Afterwards the app gets \"EXECUTE permission was denied\". What is the best fix for future deploys?","options":["Use `CREATE OR ALTER PROCEDURE`, which keeps the existing GRANTs","Add `SET NOCOUNT ON` to the proc","Rename the proc with an `sp_` prefix","Give the app SELECT rights on the tables"],"answer":0,"why":"Dropping a proc discards its permissions, so the new one has no `GRANT EXECUTE`. `CREATE OR ALTER` (2016 SP1+) keeps them and can be re-run safely."},{"q":"A payment proc's `CATCH` block runs `ROLLBACK` and `RETURN 0`. The app shows a green tick for failed payments. What should the block do instead?","options":["`RETURN NULL`, so the caller sees the failure","Skip the `ROLLBACK` so the caller can inspect the data","Use `SET NOCOUNT ON` to hide the error","Roll back, log the error, then `THROW` so the caller gets the real error"],"answer":3,"why":"`RETURN NULL` still becomes 0. `THROW` re-raises the original error so the app cannot miss it. Log after `ROLLBACK`, or the rollback undoes the log row too."}],"cheat":[{"rule":"Start every proc with `SET NOCOUNT ON`.","why":"Stops row-count messages that old drivers mistake for results and that pile up in loops. `@@ROWCOUNT` still works."},{"rule":"Name procs `Thing_Action`, never `sp_`.","why":"`sp_` names are looked up in the system databases first, so a same-named system proc would run instead of yours."},{"rule":"Rows as a result set, values as `OUTPUT`, status as `RETURN`.","why":"`RETURN` carries one INT and turns NULL into 0, so data sent through it can silently vanish."},{"rule":"For optional filters use `OPTION (RECOMPILE)` or dynamic SQL, not `IS NULL OR`.","why":"One cached plan must serve every filter combination, so the `(@p IS NULL OR col = @p)` form usually scans the table."},{"rule":"Roll back, log, then `THROW`; never swallow errors.","why":"A caught-and-ignored error tells the app a failed payment worked. Log after `ROLLBACK`, or it undoes the log row."}]},"strings":{"quiz":[{"q":"A script that builds a `#Names` table and joins it to `dbo.Borrower` runs fine on a developer laptop, but fails on production with Msg 468. The code is identical. What is the most likely cause?","options":["Production has more rows, so the join runs out of memory and reports a collation error.","`#Names` text columns take tempdb's collation, and on production that differs from the database's collation.","Msg 468 appears whenever a `#temp` table is joined to a table with an index.","Production needs `N'...'` literals in the `INSERT` into `#Names`."],"answer":1,"why":"A `#temp` table lives in tempdb and uses its collation, which is the server's. On the laptop everything matches; on production the two collations differ, so SQL Server refuses to guess."},{"q":"`Surname` has a case-insensitive index and you need exact-case matches for `Smith` on a 200,000-row table, still using the index. Which query does that best?","options":["`WHERE Surname COLLATE Latin1_General_CS_AS = 'Smith'`","`WHERE UPPER(Surname) = 'SMITH'`","`ALTER DATABASE` to a case-sensitive collation, then `WHERE Surname = 'Smith'`","`WHERE Surname = 'Smith' AND Surname = 'Smith' COLLATE Latin1_General_CS_AS`"],"answer":3,"why":"The plain predicate lets the case-insensitive index seek to the few candidates; the COLLATE predicate then filters them. Collating the column alone re-compares every row, and ALTER DATABASE leaves existing columns unchanged."},{"q":"Top-ups of loan 5521 are `LN-5521_A` and `LN-5521_B`. A search with `LIKE 'LN-5521_%'` also returns `LN-55210` and `LN-5521X`. Why, and what fixes it?","options":["`_` matches any single character; write `LIKE 'LN-5521[_]%'` or use `ESCAPE`.","`%` matches too much; replace it with `_`.","The collation is case-insensitive; switch to a BIN2 collation.","LIKE ignores the underscore entirely; use `=` with `OR`."],"answer":0,"why":"In LIKE, `_` is a wildcard for exactly one character, so 0 and X fit. Wrapping it as `[_]` or using `ESCAPE` makes it a literal underscore. No error is raised, which is why it goes unnoticed."},{"q":"In a Latin1 database, `SET @Name = '王芳'` into an `NVARCHAR(50)` variable returns `??`. Why does the `NVARCHAR` type not save it?","options":["`NVARCHAR` cannot store Chinese unless the database uses a `_UTF8` collation.","The case-insensitive collation strips characters it cannot compare.","A literal without `N` is `VARCHAR`, so it is squeezed through the code page before it reaches the variable.","The variable needs more than 50 bytes for two characters."],"answer":2,"why":"The literal is converted to the database's code page first, and characters not in it become `?` permanently. `N'王芳'` is Unicode from the start, so it arrives intact in `NVARCHAR`."}],"cheat":[{"rule":"Check server, database and column collation before trusting a text comparison.","why":"The same `=` can be TRUE on one server and FALSE on another; the query text won't tell you."},{"rule":"Declare `#temp` text columns with `COLLATE DATABASE_DEFAULT`.","why":"Otherwise they take tempdb's collation and can fail with Msg 468 on servers where it differs."},{"rule":"Put `COLLATE` on the side without the index.","why":"Changing the indexed column's collation forces every row to be re-compared, turning a seek into a scan."},{"rule":"Escape `_`, `%` and `[` in LIKE patterns when you mean them literally.","why":"`_` matches any one character, so unescaped patterns return extra rows with no error."},{"rule":"Use `N'...'` for Unicode literals and size `VARCHAR(n)` in bytes.","why":"A literal without N is VARCHAR and loses characters outside the code page; UTF-8 characters can take 2 to 4 bytes."}]},"triggers":{"quiz":[{"q":"A trigger copies `inserted` into variables and writes one audit row. A bulk `UPDATE` changes 200 loans. How many audit rows result?","options":["200, because the trigger fires once per row","1, for an arbitrary one of the 200 loans","0, because the trigger errors on multiple rows","200, but only if `RECURSIVE_TRIGGERS` is ON"],"answer":1,"why":"A trigger fires once per statement and `inserted` holds all 200 rows. Variable assignment keeps one value, from an undefined row, with no error. The other 199 changes go unaudited."},{"q":"A trigger logs rate changes using only `IF UPDATE(Rate)`. An app runs `UPDATE dbo.Loan SET Rate = Rate, Status = 'Review'` on 5 loans. What is logged?","options":["Nothing, because every rate value is identical","Only the loans whose rate differs from before","All 5 loans, as fake changes","An error, because two columns are in the SET list"],"answer":2,"why":"`UPDATE(Rate)` is true whenever `Rate` appears in the SET list, whatever the values. Only comparing `inserted` with `deleted` shows whether the rate really changed."},{"q":"A trigger on 500 loans looks up a credit score on a linked server for each row, and that server is down. What happens to the caller's `UPDATE`?","options":["It rolls back entirely, because an error in a trigger ends the caller's transaction","The 500 loans change and the trigger error is ignored","Only the row being processed is undone","It commits and the trigger retries later"],"answer":0,"why":"The trigger runs inside the caller's transaction and `XACT_ABORT` is on in triggers. A failure there rolls back the caller's change, so a remote outage breaks a local update."},{"q":"Total payments on a loan must never exceed its payoff amount, and payments arrive from the app, a bank file and fix scripts. Which fits best?","options":["A `CHECK` constraint on `LoanPayment.Amount`","A check inside the app's payment stored procedure","A `DEFAULT` constraint on `LoanPayment`","A set-based AFTER trigger joining `inserted` to `Loan`"],"answer":3,"why":"The rule spans rows and tables, and every writer must obey it. A `CHECK` can't see other rows and a procedure is bypassed by other writers. A set-based trigger covers all of them."}],"cheat":[{"rule":"Join to `inserted`; never copy it into variables.","why":"A trigger fires once per statement, so a variable keeps one row of many and the rest are silently missed."},{"rule":"Compare `inserted` with `deleted`; don't trust `UPDATE(col)` alone.","why":"`UPDATE(col)` is true whenever the column is in the SET list, even if the value is identical."},{"rule":"Keep triggers short; queue slow work instead of calling other systems.","why":"The caller waits with locks held, and a trigger error rolls back the caller's whole transaction."},{"rule":"Reject with `THROW`, not a bare `ROLLBACK`.","why":"A bare rollback gives the caller error 3609, which doesn't say which rule failed."},{"rule":"Use constraints first; keep triggers for cross-table rules every writer must obey.","why":"Constraints are declarative and trusted; triggers can be disabled or skipped by `TRUNCATE` and bulk loads."}]},"xml":{"quiz":[{"q":"A supplier's valuation feed worked for months. Overnight every `.value()` returns NULL, with no error. The sender changed the top tag to `xmlns=\"urn:example:valuation:v2\"`. Why NULL?","options":["The xml column was corrupted and silently emptied","SQL Server caches the old XML and needs a restart","The namespace is part of every tag name, so the old-name paths now match nothing","`.value()` returns NULL whenever the XML changes shape"],"answer":2,"why":"A default namespace is part of every tag's full name. The path still asks for the v1 names, which no longer exist, so it matches nothing. A wrong path never raises an error."},{"q":"`SELECT @x.value('/Response/Valuation/Amount', 'DECIMAL(12,2)')` fails with Msg 2389. What is the right fix?","options":["Change the type to `VARCHAR(50)`","Wrap the path and take the first match: `(/Response/Valuation/Amount)[1]`","Add `TOP 1` to the SELECT","Switch to `.query()` so it can return many values"],"answer":1,"why":"`.value()` must return one value, and SQL Server checks that from the path before reading data. It cannot prove one Amount exists, so `(path)[1]` forces a single match."},{"q":"You nest a `FOR XML PATH('Payment')` subquery inside a `FOR XML PATH('Loan')` query without `TYPE`. The receiver sees `&lt;Payment&gt;` instead of tags. Why?","options":["`ROOT` was missing, so the tags were damaged","The receiver cannot read nested XML","Attribute columns came after the tag columns","The inner result is plain text, so the outer query escapes its angle brackets"],"answer":3,"why":"Without `TYPE` the inner FOR XML returns NVARCHAR text. The outer query treats it as ordinary text and escapes `\u003c` and `>`. Adding `, TYPE` keeps it as real XML."},{"q":"A report filters 200,000 stored responses with `WHERE Doc.value('(/Response/Valuation/Amount/text())[1]', 'DECIMAL(12,2)') > 600000` and is slow. What is the best fix?","options":["Shred the amount into a real column when each response arrives, and index that","Add a normal nonclustered index on the xml column","Change the column to NVARCHAR(MAX) so it is faster to read","Remove `/text()` from the path"],"answer":0,"why":"The query parses every document on every run, and a normal index cannot help. Copying fields into real columns once on arrival lets reports and indexes work on plain data."}],"cheat":[{"rule":"Always write `(path)[1]` inside `.value()`.","why":"`.value()` must return one value; without `[1]` SQL Server refuses with Msg 2389."},{"rule":"Treat a NULL from `.value()` as a question: check spelling, case, namespace.","why":"A wrong path never errors; it matches nothing, so a typo looks like a missing field."},{"rule":"Declare the exact namespace with `WITH XMLNAMESPACES`.","why":"The namespace is part of every tag name; the `*:` wildcard would also accept a v2 message."},{"rule":"Add `, TYPE` to every nested `FOR XML` subquery.","why":"Without it the inner XML is text and gets escaped by the outer query."},{"rule":"Shred needed fields into real columns once, on arrival.","why":"Querying stored XML re-parses every document each run; XML indexes are heavy."}]}};
+const QZ_KEY = 'sqlguide-quiz';
+let qzState = {};
+try { qzState = JSON.parse(localStorage.getItem(QZ_KEY) || '{}') || {}; } catch(e){ qzState = {}; }
+function qzSave(){ try { localStorage.setItem(QZ_KEY, JSON.stringify(qzState)); } catch(e){} }
+const qzTxt = s => esc(s).replace(/`([^`]+)`/g, '<code>$1</code>');
+const qzIds = $$('section.topic').map(s => s.id).filter(id => QZ_DATA[id] && QZ_DATA[id].quiz && QZ_DATA[id].quiz.length);
+const qzCheatIds = $$('section.topic').map(s => s.id).filter(id => QZ_DATA[id] && QZ_DATA[id].cheat && QZ_DATA[id].cheat.length);
+function qzTitle(id){ const h = document.querySelector('#' + id + ' > header h2'); return h ? h.textContent.trim() : id; }
+function qzStatus(id){
+  const qs = QZ_DATA[id].quiz, st = qzState[id] || {};
+  let ans = 0, right = 0;
+  qs.forEach((q, i) => { if (st[i] !== undefined){ ans++; if (st[i] === q.answer) right++; } });
+  return { n: qs.length, ans, right, done: ans === qs.length && right === qs.length, started: ans > 0 };
+}
+function qzRenderOne(id){
+  const box = document.getElementById('qz-' + id); if (!box) return;
+  const qs = QZ_DATA[id].quiz, st = qzState[id] || {}, s = qzStatus(id);
+  box.innerHTML = '<div class="qz-head"><h3>Test yourself</h3><span class="qz-tally"></span></div>' + qs.map((q, i) => {
+    const pick = st[i], done = pick !== undefined;
+    const opts = q.options.map((o, j) => {
+      let c = 'qz-opt';
+      if (done) c += j === q.answer ? ' qz-right' : j === pick ? ' qz-wrong' : ' qz-dim';
+      return '<button type="button" class="' + c + '" data-j="' + j + '"' + (done ? ' disabled' : '') + '>' + qzTxt(o) + '</button>';
+    }).join('');
+    const res = done ? '<div class="qz-res ' + (pick === q.answer ? 'qz-ok">Right.' : 'qz-no">Not quite. The green answer is the right one.') + '</div><span class="whyline"><b>Why?</b> ' + qzTxt(q.why) + '</span>' : '';
+    return '<div class="qz-q" data-i="' + i + '"><p><span>Q' + (i + 1) + '</span>' + qzTxt(q.q) + '</p><div class="qz-opts">' + opts + '</div>' + res + '</div>';
+  }).join('') + (s.ans ? '<div class="qz-foot"><button type="button" class="btn ghost qz-retry">Try this quiz again</button></div>' : '');
+  box.querySelector('.qz-tally').textContent = s.ans === s.n ? 'Score: ' + s.right + ' / ' + s.n + (s.done ? ' · all right!' : '') : s.ans + ' of ' + s.n + ' answered';
+}
+function qzSummary(){
+  let n = 0, ans = 0, right = 0, done = 0;
+  qzIds.forEach(id => { const s = qzStatus(id); n += s.n; ans += s.ans; right += s.right; if (s.done) done++; });
+  if ($('#qzAns')){
+    $('#qzAns').textContent = fmt(ans) + ' / ' + fmt(n);
+    $('#qzRight').textContent = fmt(right);
+    $('#qzDone').textContent = done + ' / ' + qzIds.length;
+    $('#qzBarFill').style.width = (n ? Math.round(right / n * 100) : 0) + '%';
+    $('#qzSecs').innerHTML = qzIds.map(id => { const s = qzStatus(id); return '<a href="#qz-' + id + '" class="' + (s.done ? 'qz-s-done' : s.started ? 'qz-s-part' : '') + '">' + esc(qzTitle(id)) + '</a>'; }).join('');
+  }
+  qzIds.forEach(id => { const ok = qzStatus(id).done; $$('.toc a[href="#' + id + '"]').forEach(a => a.classList.toggle('qz-toc-done', ok)); });
+}
+qzIds.forEach(id => {
+  const sec = document.getElementById(id);
+  const box = document.createElement('div'); box.className = 'qz'; box.id = 'qz-' + id;
+  const foot = sec.querySelector(':scope > footer');
+  sec.insertBefore(box, foot);
+  box.addEventListener('click', e => {
+    const b = e.target.closest('.qz-opt');
+    if (b && !b.disabled){
+      const i = +b.closest('.qz-q').dataset.i;
+      if (!qzState[id]) qzState[id] = {};
+      qzState[id][i] = +b.dataset.j;
+      qzSave(); qzRenderOne(id); qzSummary();
+      const q = box.querySelector('.qz-q[data-i="' + i + '"] .whyline'); if (q && q.scrollIntoView && !RM) q.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      return;
+    }
+    if (e.target.closest('.qz-retry')){ delete qzState[id]; qzSave(); qzRenderOne(id); qzSummary(); }
+  });
+  qzRenderOne(id);
+});
+function qzCheatRender(){
+  const box = $('#qzCheat'); if (!box) return;
+  const f = ($('#qzFind').value || '').trim().toLowerCase();
+  let rules = 0, groups = 0;
+  box.innerHTML = qzCheatIds.map(id => {
+    const t = qzTitle(id);
+    const items = QZ_DATA[id].cheat.filter(c => !f || (c.rule + ' ' + c.why + ' ' + t).toLowerCase().includes(f));
+    if (!items.length) return '';
+    rules += items.length; groups++;
+    return '<div class="qz-grp"><h4><a href="#' + id + '">' + esc(t) + '</a></h4><ul>' + items.map(c => '<li><b>' + qzTxt(c.rule) + '</b><span>' + qzTxt(c.why) + '</span></li>').join('') + '</ul></div>';
+  }).join('') || '<p class="note">No rules match that search.</p>';
+  $('#qzCount').textContent = rules + ' rules of thumb across ' + groups + ' topics' + (f ? ' matching “' + f + '”' : '') + '.';
+}
+if ($('#qzCheat')){
+  $('#qzFind').addEventListener('input', qzCheatRender);
+  $('#qzPrint').addEventListener('click', () => {
+    document.body.classList.add('qz-printing');
+    const off = () => document.body.classList.remove('qz-printing');
+    window.addEventListener('afterprint', off, { once: true });
+    try { window.print(); } catch(e){}
+    setTimeout(off, 1500);
+  });
+  $('#qzNext').addEventListener('click', () => {
+    const id = qzIds.find(x => !qzStatus(x).done);
+    const el = id ? document.getElementById('qz-' + id) : null;
+    if (el) el.scrollIntoView({ behavior: RM ? 'auto' : 'smooth', block: 'start' });
+  });
+  let qzArm = 0;
+  $('#qzReset').addEventListener('click', () => {
+    const b = $('#qzReset');
+    if (Date.now() - qzArm > 4000){ qzArm = Date.now(); b.textContent = 'Click again to clear'; setTimeout(() => { b.textContent = 'Clear all answers'; }, 4000); return; }
+    qzArm = 0; qzState = {}; qzSave(); qzIds.forEach(qzRenderOne); qzSummary(); b.textContent = 'Clear all answers';
+  });
+  qzCheatRender();
+}
+qzSummary();
 
 })();
