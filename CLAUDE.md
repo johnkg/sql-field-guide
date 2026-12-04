@@ -13,13 +13,13 @@ The access rules still apply: no git, no DB connections — sample T-SQL is teac
 ## What it is
 
 A static, single-page, interactive SQL Server learning guide for beginners / 15-year-olds
-(loan-company examples: Loan, Borrower, Broker tables). 45 topics plus a cheat sheet, a quiz on every topic, animated demos, sample
+(loan-company examples: Loan, Borrower, Broker tables). 48 topics plus a cheat sheet, a quiz on every topic, animated demos, sample
 T-SQL, a checklist, and green **"Why?"** lines that explain the reason behind every tip.
 No build step, no dependencies — open `index.html` in a browser.
 
 Also published as a private Claude Artifact: https://claude.ai/artifact/69BExZcdfMmarmUnoKWKp9
-(version 14). Republish to that same URL so the link keeps working: publish `index.html`
-with `files` mapping `style.css` and `script.js` (or inline them back into one page).
+(version 15). Republish to that same URL so the link keeps working: publish the three files
+from this folder with `publish_files` (`index.html`, `style.css`, `script.js`); since v15 the artifact is multi-file.
 
 ## Files
 
@@ -37,7 +37,8 @@ sdd (statistics), ixs (indexing strategy), nul (NULL traps), cns (constraints), 
 functions — `wfn`/`wgen` alone are taken by older code, so names are `wfnX…`), ctv (CTEs, views,
 functions), dtm (dates — older #types code already owns `dtm`, `dtmR`, `dtmRender`, so names are
 `dtmL…/dtmD…/dtmZ…`), sfx (safe data fixes), exi (EXISTS/IN/JOIN), trg (triggers), spr (stored
-procedures), stc (strings and collations), xmx (XML), jsn (JSON), qz (quizzes + cheat sheet).
+procedures), stc (strings and collations), xmx (XML), jsn (JSON), tcx (error handling — `err` is taken),
+dlk (deadlocks), xev (Extended Events and waits), qz (quizzes + cheat sheet).
 A new lesson gets a new unique prefix.
 Avoid the old generic classes `.tl .flow .part .msg .axis .dot .mk` — they already have styles.
 

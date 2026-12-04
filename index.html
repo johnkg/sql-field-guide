@@ -58,6 +58,7 @@
         <li><a href="#ctes">CTEs, views, functions</a></li>
         <li><a href="#sargable">Sargability</a></li>
         <li><a href="#triage">Finding slow queries</a></li>
+        <li><a href="#xevents">Extended Events and waits</a></li>
         <li><a href="#plans">Execution plans</a></li>
         <li><a href="#statistics">Statistics</a></li>
         <li><a href="#sniffing">Parameter sniffing</a></li>
@@ -77,7 +78,9 @@
         <li><a href="#transactions">Transactions</a></li>
         <li><a href="#datafix">Safe data fixes</a></li>
         <li><a href="#procs">Stored procedures</a></li>
+        <li><a href="#errors">Error handling</a></li>
         <li><a href="#locking">Locking and isolation</a></li>
+        <li><a href="#deadlocks">Deadlocks</a></li>
         <li><a href="#deploy">Idempotent deploys</a></li>
         <li><a href="#dynamic">Dynamic SQL</a></li>
         <li><a href="#security">Security</a></li>
@@ -134,12 +137,14 @@
               <li><a href="#windows">Window functions deep dive</a></li>
               <li><a href="#ctes">CTEs, views and functions</a></li>
               <li><a href="#triage">Finding slow queries</a></li>
+              <li><a href="#xevents">Extended Events and waits</a></li>
               <li><a href="#plans">Reading execution plans</a></li>
               <li><a href="#statistics">Statistics deep dive</a></li>
               <li><a href="#ixstrategy">Indexing strategy deep dive</a></li>
               <li><a href="#transactions">Transactions</a></li>
               <li><a href="#datafix">Safe data fixes</a></li>
               <li><a href="#procs">Stored procedure craft</a></li>
+              <li><a href="#errors">Error handling deep dive</a></li>
               <li><a href="#types">Data types that bite</a></li>
               <li><a href="#dates">Dates and times done right</a></li>
               <li><a href="#strings">Strings and collations</a></li>
@@ -160,6 +165,7 @@
               <li><a href="#tempdata">#temp vs @table</a></li>
               <li><a href="#dynamic">Dynamic SQL</a></li>
               <li><a href="#locking">Locking and isolation</a></li>
+              <li><a href="#deadlocks">Deadlocks deep dive</a></li>
               <li><a href="#ha">High availability</a></li>
               <li><a href="#batching">Batching big writes</a></li>
               <li><a href="#partitioning">Partitioning and archiving</a></li>
@@ -251,7 +257,7 @@
         </div>
         <div class="sub">
           <h3>The trap: a WHERE that undoes your LEFT JOIN</h3>
-          <p>Filtering the right-hand table in <code>WHERE</code> throws away the NULL rows the LEFT JOIN just kept, so it quietly behaves like an INNER JOIN. Put that condition in <code>ON</code> instead.</p>
+          <p>Filtering the right-hand table in <code>WHERE</code> throws away the NULL rows the LEFT JOIN just kept, so it quietly behaves like an INNER JOIN. Put that condition in <code>ON</code> instead. The demo uses the <code>Active</code> column of <code>dbo.Broker</code> (1 = active, 0 = not), shown in the Broker table above: Alice 1, Bao 0, Chen 1.</p>
           <div class="bench" id="jt">
             <div class="bench-bar">
               <span class="bench-label">Live demo · every loan, plus its broker if active</span>
@@ -1966,6 +1972,7 @@ WHERE r.session_id &lt;&gt; @@SPID;</code></pre></div>
 FROM sys.dm_os_wait_stats
 WHERE wait_type NOT LIKE '%SLEEP%' AND wait_type NOT LIKE 'BROKER%'   -- still noisy: real scripts skip a longer list
 ORDER BY wait_time_ms DESC;</code></pre></div>
+          <p class="note">Go deeper: snapshot diffs, a guide to common wait types and recording events with Extended Events, in <a href="#xevents">Extended Events and waits</a>.</p>
         </div>
         <div class="sub">
           <h3>Most expensive cached queries</h3>
@@ -1986,6 +1993,278 @@ ORDER BY avg_reads DESC;</code></pre></div>
           <p>The plan cache is wiped on restart and under memory pressure. Query Store keeps plan and runtime history in the database itself, shows which queries regressed, and lets you pin a known good plan.</p>
           <div class="codewrap"><pre class="code"><code>ALTER DATABASE CURRENT SET QUERY_STORE = ON;
 EXEC sp_query_store_force_plan @query_id = 42, @plan_id = 7;</code></pre></div>
+        </div>
+      </section>
+
+      <!-- XEVENTS -->
+      <section class="topic" id="xevents">
+        <header>
+          <div class="eyebrow">Diagnosis</div>
+          <h2>Extended Events and waits: the server’s flight recorder</h2>
+        </header>
+        <p>The tools in <a href="#triage">Finding slow queries</a> show what is slow <b>while you watch</b>. But the complaint usually arrives the next morning: "the loan app froze at 2:15 last night". By then the blocking is gone and the plan cache may have moved on. <b>Extended Events</b> (XE for short) is SQL Server’s flight recorder: you tell it which events to note down, and it keeps recording while you sleep. Wait statistics are the other half: they tell you what the server spent its time waiting <em>for</em>.</p>
+        <div class="callout">The basics live elsewhere, so this lesson links instead of repeating them. Reads vs seconds, what is blocking right now and a first look at wait stats: <a href="#triage">Finding slow queries</a>. Waits per query (2017+): <a href="#querystore">Query Store</a>. Reading a deadlock graph: <a href="#deadlocks">Deadlocks</a>. Catching errors in code: <a href="#errors">Error handling</a>.</div>
+
+        <div class="sub">
+          <h3>Extended Events, not Profiler</h3>
+          <p>You may have seen <b>SQL Server Profiler</b>, or its engine underneath, <b>SQL Trace</b>. Both are deprecated for the database engine since SQL Server 2012. Extended Events arrived in 2008 and got a proper screen in SSMS 2012. Think of Profiler as filming the whole street and scrolling through the tape later; XE is a motion-sensor camera that only records the people you described.</p>
+          <div class="tbl-wrap"><table class="grid xev-vs">
+            <thead><tr><th></th><th>Profiler / SQL Trace</th><th>Extended Events</th></tr></thead>
+            <tbody>
+              <tr><td>Status</td><td>deprecated, no new events since 2012</td><td>the supported way, still growing</td></tr>
+              <tr><td>Filtering</td><td>event data is gathered, then filtered</td><td>predicates run the moment an event fires, before extra data is collected</td></tr>
+              <tr><td>Cost</td><td>the Profiler screen can slow a busy server</td><td>light when the filter is good</td></tr>
+              <tr><td>Newer features</td><td>can’t see Query Store, columnstore, availability groups…</td><td>has events for all of them</td></tr>
+            </tbody>
+          </table></div>
+          <div class="callout bad">Never point the Profiler screen at a busy production server.<span class="whyline"><b>Why?</b> Because Profiler streams every event across the network to your PC. When your PC can’t keep up, the server’s own threads wait for it, so the tool slows down the very thing you are measuring.</span></div>
+        </div>
+
+        <div class="sub">
+          <h3>A session has four parts</h3>
+          <p>An XE <b>session</b> is a saved recording plan. It is built from four pieces, like a security camera setup: what to watch, a motion filter, extra notes on each clip, and where the clips are stored.</p>
+          <div class="tbl-wrap"><table class="grid xev-parts">
+            <thead><tr><th>Part</th><th>What it is</th><th>Loan example</th><th>Cost</th></tr></thead>
+            <tbody>
+              <tr><td>Event</td><td>Something that happened: a statement finished, an error was raised, a deadlock was found. Each event carries its own fields.</td><td><code>sqlserver.sql_statement_completed</code> with <code>duration</code>, <code>logical_reads</code>, <code>statement</code></td><td>its own fields come free</td></tr>
+              <tr><td>Predicate</td><td>The <code>WHERE</code> filter, checked the moment the event fires.</td><td><code>WHERE duration &gt; 1000000</code></td><td>cheapest part: rejected events are thrown away almost for free</td></tr>
+              <tr><td>Action</td><td>Extra information glued on to each event that passes the filter.</td><td><code>sqlserver.sql_text</code>, <code>sqlserver.client_app_name</code>, <code>sqlserver.username</code></td><td>runs on the user’s own thread for every captured event: costs extra</td></tr>
+              <tr><td>Target</td><td>Where the captured events go.</td><td><code>package0.event_file</code>, <code>ring_buffer</code>, <code>histogram</code></td><td>file writes happen in the background</td></tr>
+            </tbody>
+          </table></div>
+          <div class="tbl-wrap"><table class="grid xev-tgt">
+            <thead><tr><th>Target</th><th>Keeps</th><th>After a restart</th><th>Good for</th></tr></thead>
+            <tbody>
+              <tr><td>event_file</td><td>every captured event, in <code>.xel</code> files on disk</td><td>still there</td><td>the default for anything you want to keep, share or read tomorrow</td></tr>
+              <tr><td>ring_buffer</td><td>the newest N events, in memory</td><td>gone (also gone when the session stops)</td><td>a quick look; reading a big one through its XML is slow and may not show everything</td></tr>
+              <tr><td>histogram</td><td>one counter per value, such as per <code>error_number</code> or per app</td><td>gone</td><td>"which error happens most?" for almost no cost</td></tr>
+            </tbody>
+          </table></div>
+          <p>Two more exist: <code>event_counter</code> just counts each event, and <code>pair_matching</code> finds "starts" with no matching "end". Session options control the recording itself:</p>
+          <div class="tbl-wrap"><table class="grid xev-opts">
+            <thead><tr><th>Option</th><th>Default</th><th>What it means</th></tr></thead>
+            <tbody>
+              <tr><td>STARTUP_STATE</td><td>OFF</td><td>ON starts the session again every time the server starts.</td></tr>
+              <tr><td>MAX_DISPATCH_LATENCY</td><td>30 SECONDS</td><td>Events wait in memory buffers for up to this long before reaching the target. That is why live data lags a little.</td></tr>
+              <tr><td>EVENT_RETENTION_MODE</td><td>ALLOW_SINGLE_EVENT_LOSS</td><td>If the buffers are full, drop an event rather than make the user wait.</td></tr>
+              <tr><td>MAX_MEMORY</td><td>4 MB</td><td>Memory for those buffers.</td></tr>
+            </tbody>
+          </table></div>
+          <div class="callout">Leave <code>EVENT_RETENTION_MODE</code> at <code>ALLOW_SINGLE_EVENT_LOSS</code>; avoid <code>NO_EVENT_LOSS</code>.<span class="whyline"><b>Why?</b> Because with NO_EVENT_LOSS a user’s query must wait whenever the buffers are full. Your recorder would slow down the very app you are trying to watch.</span></div>
+        </div>
+
+        <div class="sub">
+          <h3>system_health: the recorder that is already running</h3>
+          <p>Every SQL Server (2008 and later) starts a session called <code>system_health</code> by itself. It is like a car’s dashcam: always on, and nobody remembers it until something goes wrong. Among other things it records:</p>
+          <div class="tbl-wrap"><table class="grid xev-sh">
+            <thead><tr><th>What it records</th><th>Why you care</th></tr></thead>
+            <tbody>
+              <tr><td>every deadlock (<code>xml_deadlock_report</code>)</td><td>the full deadlock graph, even though nobody set up a trace (<a href="#deadlocks">Deadlocks</a>)</td></tr>
+              <tr><td>errors of severity 20 and up</td><td>serious errors that usually end the connection, with the SQL text and session id</td></tr>
+              <tr><td>memory errors such as 701 and 802</td><td>"insufficient memory" moments</td></tr>
+              <tr><td>sessions waiting more than 15 s on latches or 30 s on locks</td><td>long waits, with what the session was running</td></tr>
+              <tr><td>non-yielding schedulers and <code>sp_server_diagnostics</code> health checks</td><td>the server’s own health reports</td></tr>
+            </tbody>
+          </table></div>
+          <p>It writes to <code>system_health*.xel</code> files in the SQL Server LOG folder and to a ring buffer. The files are small (5 MB each, 4 files by default; newer Standard and Enterprise editions keep more), so on a busy server older events can roll off within days. Save anything you need.</p>
+          <div class="codewrap"><pre class="code"><code>-- deadlocks that system_health already caught
+SELECT x.ev.value('(event/@timestamp)[1]', 'datetime2') AS at_utc,
+       x.ev.query('(event/data[@name="xml_report"]/value/deadlock)[1]') AS deadlock_graph
+FROM   sys.fn_xe_file_target_read_file(N'system_health*.xel', NULL, NULL, NULL) AS f
+CROSS APPLY (SELECT CAST(f.event_data AS XML)) AS x(ev)
+WHERE  f.object_name = N'xml_deadlock_report'
+ORDER BY at_utc DESC;
+-- click a deadlock_graph, save it as .xdl, open it in SSMS to see the picture</code></pre></div>
+          <div class="rules">
+            <div><b>Look in system_health first.</b><span>Before you create anything, check what it already holds.<span class="whyline"><b>Why?</b> Because last night’s deadlock or fatal error was probably already recorded there. A new session only catches problems from now on.</span></span></div>
+            <div><b>Don’t stop or change system_health.</b><span>Build your own session next to it instead.<span class="whyline"><b>Why?</b> Because it is the only record you will have of the next surprise. Nobody plans the problems it catches, so it must already be running when they happen.</span></span></div>
+          </div>
+        </div>
+
+        <div class="sub">
+          <h3>Build your own: three recipes</h3>
+          <p>The three sessions people build most are <b>slow statements</b>, <b>errors</b> and <b>deadlocks</b>. Pick one below, choose a filter, a target and whether to add actions, and the builder writes the T-SQL. The meters show a model of what it would cost on a busy server.</p>
+          <div class="callout bad">For <code>sql_statement_completed</code> and <code>rpc_completed</code>, <code>duration</code> is in <b>microseconds</b>. One second is <code>1000000</code>.<span class="whyline"><b>Why?</b> Because XE measures these events in millionths of a second. <code>duration &gt; 1000</code> looks like "over 1 second" but means 1 millisecond, and the session floods with almost every statement.</span></div>
+          <div class="bench" id="xevB">
+            <div class="bench-bar">
+              <span class="bench-label">Live demo · session builder</span>
+            </div>
+            <div class="bench-bar">
+              <div class="xev-ctl"><span>1 · What to catch</span>
+                <div class="seg xev-seg" id="xevBG" role="group" aria-label="What to catch">
+                  <button type="button" data-v="slow" aria-pressed="true">Slow statements</button>
+                  <button type="button" data-v="errors" aria-pressed="false">Errors</button>
+                  <button type="button" data-v="deadlocks" aria-pressed="false">Deadlocks</button>
+                </div>
+              </div>
+              <div class="xev-ctl"><span>2 · Predicate</span>
+                <div class="seg mono xev-seg" id="xevBF" role="group" aria-label="Predicate">
+                  <button type="button" data-v="0" aria-pressed="false">No filter</button>
+                  <button type="button" data-v="1" aria-pressed="false">&gt; 100 ms</button>
+                  <button type="button" data-v="2" aria-pressed="true">&gt; 1 s</button>
+                </div>
+                <span class="xev-fnote" id="xevBFN" hidden>Not needed: every deadlock report matters.</span>
+              </div>
+            </div>
+            <div class="bench-bar">
+              <div class="xev-ctl"><span>3 · Target</span>
+                <div class="seg mono xev-seg" id="xevBT" role="group" aria-label="Target">
+                  <button type="button" data-v="file" aria-pressed="true">event_file</button>
+                  <button type="button" data-v="ring" aria-pressed="false">ring_buffer</button>
+                  <button type="button" data-v="hist" aria-pressed="false" title="Not for deadlocks: you need the whole report, not a count">histogram</button>
+                </div>
+              </div>
+              <div class="xev-ctl"><span>4 · Actions</span>
+                <div class="seg xev-seg" id="xevBA" role="group" aria-label="Actions">
+                  <button type="button" data-v="off" aria-pressed="false">Off</button>
+                  <button type="button" data-v="on" aria-pressed="true">On</button>
+                </div>
+              </div>
+              <button type="button" class="btn" id="xevBGo">Run it for 1 hour</button>
+            </div>
+            <div class="plain"><b>In plain English</b><p>The model server is busy: 3,000 statements finish every second (10.8 million an hour), on 8 CPU cores. The four boxes are the four parts of the session. Watch how many events survive the filter, what each one costs, and how far back your 200 MB of files can remember. A filter that is too loose doesn’t just cost CPU; it fills the files so fast that the event you wanted gets overwritten.</p></div>
+            <div class="pflow chain" id="xevBP"></div>
+            <span class="xev-cap">Model meters</span>
+            <div class="xev-bars" id="xevBM"></div>
+            <div class="statebox kv4 xev-st" id="xevBS"></div>
+            <div class="verdict" id="xevBV"></div>
+            <div class="codewrap"><pre class="code"><code id="xevBQ"></code></pre></div>
+            <p class="note">Model numbers, not measurements: 0.3 µs to check each fired event against the filter, 40 µs to capture one, plus 20 µs (slow) or 60 µs (errors, because of <code>sql_text</code>) when actions are on. About 1.2 KB per slow-statement event, 12 KB per deadlock report. Real costs depend on the server and version.</p>
+          </div>
+          <p>A few notes on the recipes. Slow statements: the <code>statement</code> field already holds the statement text, so you don’t need the <code>sql_text</code> action; <code>rpc_completed</code> catches procedure calls sent by apps. Errors: <code>severity &gt;= 16</code> skips information messages, and you can add <code>AND error_number &lt;&gt; 50001</code> to skip a message your own code raises on purpose. Deadlocks: no filter or actions. The deadlock monitor, not the user’s session, raises the event, so an action like client_app_name would describe the monitor, not your app. The report already names everyone involved.</p>
+        </div>
+
+        <div class="sub">
+          <h3>Reading what you caught</h3>
+          <p>XE stores each event as a small XML document. <code>sys.fn_xe_file_target_read_file</code> reads every file that matches a name pattern, and <code>.value()</code> pulls out one field. See <a href="#xml">XML in T-SQL</a> if <code>.value()</code> is new to you.</p>
+          <div class="codewrap"><pre class="code"><code>WITH f AS (
+    SELECT CAST(event_data AS XML) AS ev
+    FROM   sys.fn_xe_file_target_read_file(N'LoanSlow*.xel', NULL, NULL, NULL)
+)
+SELECT ev.value('(event/@timestamp)[1]', 'datetime2')                                 AS at_utc,
+       ev.value('(event/@name)[1]', 'varchar(60)')                                     AS event_name,
+       ev.value('(event/data[@name="duration"]/value)[1]', 'bigint') / 1000            AS duration_ms,
+       ev.value('(event/data[@name="logical_reads"]/value)[1]', 'bigint')              AS logical_reads,
+       ev.value('(event/data[@name="statement"]/value)[1]', 'nvarchar(max)')           AS statement_text,
+       ev.value('(event/action[@name="client_app_name"]/value)[1]', 'nvarchar(128)')   AS app
+FROM   f
+ORDER BY duration_ms DESC;</code></pre></div>
+          <p>For a quick look there is also <b>Watch Live Data</b> in SSMS: Object Explorer → Management → Extended Events → Sessions → right-click your session. Events appear as they arrive, up to <code>MAX_DISPATCH_LATENCY</code> late. You can also double-click an <code>.xel</code> file to open it in SSMS.</p>
+          <div class="codewrap"><pre class="code"><code>ALTER EVENT SESSION LoanSlow ON SERVER STATE = STOP;    -- pause it; the definition stays
+ALTER EVENT SESSION LoanSlow ON SERVER STATE = START;   -- carry on
+DROP EVENT SESSION LoanSlow ON SERVER;                  -- remove it (the .xel files stay on disk)
+
+-- which sessions exist, and which are running right now?
+SELECT s.name, s.startup_state,
+       CASE WHEN r.name IS NULL THEN 'stopped' ELSE 'running' END AS run_state
+FROM   sys.server_event_sessions AS s
+LEFT JOIN sys.dm_xe_sessions AS r ON r.name = s.name;</code></pre></div>
+          <div class="callout">Stop and drop sessions you have finished with.<span class="whyline"><b>Why?</b> Because a running session keeps paying its cost on every matching event long after anyone reads it. A forgotten "temporary" trace is a classic mystery slowdown.</span></div>
+          <p class="note">Azure SQL Database uses database-scoped sessions: <code>CREATE EVENT SESSION ... ON DATABASE</code>, and an event_file there must point at Azure Blob Storage.</p>
+        </div>
+
+        <div class="sub">
+          <h3>Waits, deeper: compare two snapshots</h3>
+          <p><code>sys.dm_os_wait_stats</code> is a <b>running total</b> since the server last restarted (or since someone cleared it). After 41 days, this afternoon’s problem is a drop in the ocean. It is like a car’s odometer: it shows every kilometre since the car was built. To know today’s trip, you read it at the start and at the end and subtract.</p>
+          <div class="bench" id="xevW">
+            <div class="bench-bar">
+              <span class="bench-label">Live demo · 41 days since restart</span>
+            </div>
+            <div class="bench-bar">
+              <div class="seg xev-seg" id="xevWS" role="group" aria-label="What is happening">
+                <button type="button" data-v="normal" aria-pressed="false">Normal afternoon</button>
+                <button type="button" data-v="block" aria-pressed="true">"It’s slow!" at 14:12</button>
+                <button type="button" data-v="report" aria-pressed="false">Month-end report</button>
+                <button type="button" data-v="import" aria-pressed="false">Row-by-row import</button>
+              </div>
+              <div class="seg xev-seg" id="xevWB" role="group" aria-label="Benign waits">
+                <button type="button" data-v="hide" aria-pressed="true">Hide benign waits</button>
+                <button type="button" data-v="show" aria-pressed="false">Show everything</button>
+              </div>
+              <button type="button" class="btn" id="xevWGo">Take two snapshots</button>
+            </div>
+            <div class="plain"><b>In plain English</b><p>The top list is the odometer: everything since the restart, in hours. The bottom list is the trip meter: only what grew in the 5 minutes between two snapshots, in seconds. Pick what is happening on the server, take the snapshots, and see which list points at the real problem. Then show everything to meet the "sleeping" waits that drown out the rest.</p></div>
+            <span class="xev-cap">Since restart (running total)</span>
+            <div class="xev-bars" id="xevWA"></div>
+            <div class="xev-snaps" id="xevWC"></div>
+            <span class="xev-cap">Grew between the snapshots (5 minutes)</span>
+            <div class="xev-bars" id="xevWD"></div>
+            <div class="statebox kv4 xev-st" id="xevWT"></div>
+            <div class="verdict" id="xevWV"></div>
+            <p class="note">Model numbers, not measurements. "Avg tasks waiting" is the real wait added divided by the 300 seconds between snapshots.</p>
+          </div>
+          <div class="codewrap"><pre class="code"><code>-- snapshot 1
+SELECT wait_type, wait_time_ms, signal_wait_time_ms, waiting_tasks_count
+INTO   #w1
+FROM   sys.dm_os_wait_stats;
+
+WAITFOR DELAY '00:05:00';     -- or run the part below by hand a few minutes later
+
+-- snapshot 2 minus snapshot 1
+SELECT w2.wait_type,
+       w2.wait_time_ms        - w1.wait_time_ms        AS wait_ms,
+       w2.signal_wait_time_ms - w1.signal_wait_time_ms AS signal_ms,
+       w2.waiting_tasks_count - w1.waiting_tasks_count AS waits
+FROM   sys.dm_os_wait_stats AS w2
+JOIN   #w1 AS w1 ON w1.wait_type = w2.wait_type
+WHERE  w2.wait_time_ms - w1.wait_time_ms &gt; 0
+  AND  w2.wait_type NOT IN (N'SLEEP_TASK', N'LAZYWRITER_SLEEP', N'XE_TIMER_EVENT', N'XE_DISPATCHER_WAIT',
+           N'BROKER_TO_FLUSH', N'BROKER_TASK_STOP', N'REQUEST_FOR_DEADLOCK_SEARCH',
+           N'SQLTRACE_INCREMENTAL_FLUSH_SLEEP', N'CHECKPOINT_QUEUE', N'LOGMGR_QUEUE', N'DIRTY_PAGE_POLL',
+           N'SP_SERVER_DIAGNOSTICS_SLEEP', N'HADR_FILESTREAM_IOMGR_IOCOMPLETION',
+           N'WAITFOR')        -- our own WAITFOR DELAY shows up too
+ORDER BY wait_ms DESC;</code></pre></div>
+          <div class="callout">Diff two snapshots; don’t clear the totals with <code>DBCC SQLPERF('sys.dm_os_wait_stats', CLEAR)</code>.<span class="whyline"><b>Why?</b> Because clearing wipes the totals for everyone, including monitoring tools and colleagues. Two snapshots give you the same answer and take nothing away.</span></div>
+          <p><b>Signal vs resource wait.</b> <code>wait_time_ms</code> includes <code>signal_wait_time_ms</code>. The resource part is waiting for the thing itself (a page, a lock). The signal part is the time after the thing was ready, queueing to get back on a CPU, like a meal that is cooked but waiting for a free waiter. If signal waits are a big share of the total (people often use about 20% as a warning sign), the CPUs are busy.</p>
+          <p>Two more views. <code>sys.dm_exec_session_wait_stats</code> (2016+) gives the same totals for one session, reset when the session starts or a pooled connection is reused. <code>sys.dm_os_waiting_tasks</code> shows who is waiting <b>right now</b>, and on what.</p>
+          <div class="codewrap"><pre class="code"><code>-- what has session 61 waited on since it connected? (2016+)
+SELECT TOP (5) wait_type, wait_time_ms, waiting_tasks_count
+FROM   sys.dm_exec_session_wait_stats
+WHERE  session_id = 61
+ORDER BY wait_time_ms DESC;
+
+-- who is waiting at this very moment?
+SELECT wt.session_id, wt.wait_type, wt.wait_duration_ms, wt.blocking_session_id, wt.resource_description
+FROM   sys.dm_os_waiting_tasks AS wt
+JOIN   sys.dm_exec_sessions AS s ON s.session_id = wt.session_id
+WHERE  s.is_user_process = 1
+ORDER BY wt.wait_duration_ms DESC;</code></pre></div>
+        </div>
+
+        <div class="sub">
+          <h3>Common waits: what they mean, what to check first</h3>
+          <div class="tbl-wrap"><table class="grid xev-wt">
+            <thead><tr><th>Wait</th><th>What it means</th><th>Check first</th></tr></thead>
+            <tbody>
+              <tr><td>PAGEIOLATCH_SH / _EX</td><td>Waiting for a data page to be read from disk into memory.</td><td>Which queries read the most (scans, missing indexes). Then memory, and only then disk speed.</td></tr>
+              <tr><td>LCK_M_* (S, U, X, IX…)</td><td>Waiting for a lock another session holds: blocking.</td><td>The head blocker and long open transactions (<a href="#locking">Locking</a>).</td></tr>
+              <tr><td>CXPACKET / CXCONSUMER</td><td>Threads of one parallel query waiting for each other. Since 2016 SP2 / 2017 CU3 the mostly harmless part is split out as CXCONSUMER.</td><td>Big parallel scans and uneven work between threads; cost threshold for parallelism and MAXDOP settings. Don’t just set MAXDOP 1.</td></tr>
+              <tr><td>SOS_SCHEDULER_YIELD</td><td>A query used its 4 ms turn on the CPU and stepped aside for others.</td><td>The queries using the most CPU (Query Store), and the signal wait share.</td></tr>
+              <tr><td>WRITELOG</td><td>Waiting for the transaction log to reach disk at commit.</td><td>Code that commits one row at a time (<a href="#batching">Batching</a>), then log disk speed.</td></tr>
+              <tr><td>RESOURCE_SEMAPHORE</td><td>A query waiting for a memory grant before it can even start.</td><td>Big sorts and hashes, bad row estimates (<a href="#statistics">Statistics</a>), <code>sys.dm_exec_query_memory_grants</code>.</td></tr>
+              <tr><td>ASYNC_NETWORK_IO</td><td>Results are ready, but the client isn’t reading them fast enough.</td><td>Usually the app, not the network: huge result sets, or reading row by row while doing other work.</td></tr>
+              <tr><td>PAGELATCH_* in tempdb</td><td>Waiting for a page already <b>in memory</b>, often tempdb allocation pages (<code>resource_description</code> 2:1:1, 2:1:2, 2:1:3).</td><td>Lots of small #temp tables; the number of tempdb data files (equal size, one per core up to 8 is the usual start).</td></tr>
+            </tbody>
+          </table></div>
+          <p>Benign waits to filter out: background threads resting between jobs. They grow with the clock whatever happens.</p>
+          <div class="xev-ben"><span class="pill mute">SLEEP_TASK</span><span class="pill mute">LAZYWRITER_SLEEP</span><span class="pill mute">XE_TIMER_EVENT</span><span class="pill mute">XE_DISPATCHER_WAIT</span><span class="pill mute">BROKER_TO_FLUSH</span><span class="pill mute">BROKER_TASK_STOP</span><span class="pill mute">REQUEST_FOR_DEADLOCK_SEARCH</span><span class="pill mute">SQLTRACE_INCREMENTAL_FLUSH_SLEEP</span><span class="pill mute">CHECKPOINT_QUEUE</span><span class="pill mute">LOGMGR_QUEUE</span><span class="pill mute">DIRTY_PAGE_POLL</span><span class="pill mute">SP_SERVER_DIAGNOSTICS_SLEEP</span><span class="pill mute">WAITFOR</span></div>
+          <p class="note">Real scripts skip a much longer list. Community scripts such as the First Responder Kit (mentioned in <a href="#triage">Finding slow queries</a>) keep one up to date.</p>
+        </div>
+
+        <div class="sub">
+          <h3>Rules of thumb for XE and waits</h3>
+          <div class="rules">
+            <div><b>Use XE, not Profiler.</b><span>Build a session with a tight predicate and an event_file target.<span class="whyline"><b>Why?</b> Because XE filters events the moment they fire, while Profiler gathers everything first. Profiler is also deprecated and can’t see newer features.</span></span></div>
+            <div><b>Filter early with predicates.</b><span>Put <code>WHERE duration &gt; 1000000</code> in the session, not in your query afterwards.<span class="whyline"><b>Why?</b> Because a rejected event costs almost nothing. An event you filter later was already captured, given actions and written to disk.</span></span></div>
+            <div><b>Remember: microseconds.</b><span><code>duration</code> on statement events is in millionths of a second.<span class="whyline"><b>Why?</b> Because typing 1000 for "one second" catches everything over 1 millisecond and floods the session.</span></span></div>
+            <div><b>Add only the actions you will read.</b><span><code>sql_text</code> for errors, app and user names when you need to know who.<span class="whyline"><b>Why?</b> Because each action runs on the user’s own thread for every captured event, and adds bytes to every row in the file.</span></span></div>
+            <div><b>event_file for anything you keep.</b><span>ring_buffer only for a quick look; histogram for counts.<span class="whyline"><b>Why?</b> Because memory targets vanish on a restart or when the session stops, which is often exactly when you need the evidence.</span></span></div>
+            <div><b>Check system_health before building.</b><span>Deadlocks, severe errors and long waits are probably already there.<span class="whyline"><b>Why?</b> Because it was recording when the problem happened. A new session only sees problems from now on.</span></span></div>
+            <div><b>Diff wait snapshots.</b><span>Two reads of <code>sys.dm_os_wait_stats</code> a few minutes apart, subtracted.<span class="whyline"><b>Why?</b> Because the view is a running total since restart. Weeks of history hide what is going wrong this afternoon.</span></span></div>
+            <div><b>Ignore the sleepers.</b><span>Filter benign waits before you read the list.<span class="whyline"><b>Why?</b> Because idle background threads top an unfiltered list every time and say nothing about your users.</span></span></div>
+            <div><b>A wait is a clue, not a fix.</b><span>PAGEIOLATCH usually means "reading too much" before it means "buy faster disks".<span class="whyline"><b>Why?</b> Because the wait shows where time goes, not why. Fixing the query that causes the reads is usually cheaper than new hardware.</span></span></div>
+            <div><b>Clean up after yourself.</b><span>Stop and drop sessions when the hunt is over.<span class="whyline"><b>Why?</b> Because a forgotten session keeps paying for every event it catches, for months, with nobody reading the result.</span></span></div>
+          </div>
         </div>
       </section>
 
@@ -4367,6 +4646,7 @@ WHERE BrokerId = 17;</code></pre></div>
           <div class="eyebrow">Correctness</div>
           <h2>Transactions and error handling</h2>
         </header>
+        <div class="callout">This lesson gives the short version. For what each kind of error stops, <code>XACT_STATE()</code>, procs calling procs and <code>THROW</code> vs <code>RAISERROR</code>, see <a href="#errors">Error handling deep dive</a>.</div>
         <div class="sub">
           <h3>SET XACT_ABORT ON</h3>
           <p>By default, many errors (FK violations, constraint failures) abort only the failing <em>statement</em>. The batch carries on and the <code>COMMIT</code> still runs, so you commit half a unit of work. <code>XACT_ABORT ON</code> makes almost any runtime error roll back the whole transaction.</p>
@@ -4827,6 +5107,316 @@ COMMIT;                                        -- 0: loan and fees saved togethe
         </div>
       </section>
 
+      <!-- ERRORS -->
+      <section class="topic" id="errors">
+        <header>
+          <div class="eyebrow">Resilience</div>
+          <h2>Error handling deep dive: when things go wrong</h2>
+        </header>
+        <p>Sooner or later every proc has a bad day: a fee breaks a rule, two sessions deadlock, or the app gets bored of waiting and hangs up. Error handling decides <b>what is left behind</b> when that happens. Think of a fire drill. It doesn’t stop fires; it makes sure everyone knows the way out, so nobody is left inside.</p>
+        <div class="callout">This lesson builds on others instead of repeating them: the standard <code>SET XACT_ABORT ON</code> + <code>TRY</code>/<code>CATCH</code> template and its demo are in <a href="#transactions">Transactions</a>, "fail loudly" and the <code>@@TRANCOUNT</code> basics are in <a href="#procs">Stored procedures</a>, and why deadlocks happen is in <a href="#more">More tricks</a>.</div>
+
+        <div class="sub">
+          <h3>What SQL Server does when nobody handles the error</h3>
+          <p>Without <code>TRY</code>/<code>CATCH</code>, an error doesn’t always stop everything. How much stops depends on the error, and most of the time it is only the <b>one statement</b>. SQL Server reports the error, then carries on with the next line as if nothing happened.</p>
+          <div class="tbl-wrap"><table class="grid tcx-t">
+            <thead><tr><th>What stops</th><th>Typical errors</th><th>Next line runs?</th><th>Open transaction</th></tr></thead>
+            <tbody>
+              <tr><td>The statement</td><td>duplicate key (2627), CHECK or FOREIGN KEY failure (547), NULL into a NOT NULL column (515), and most other errors</td><td>yes</td><td>stays open</td></tr>
+              <tr><td>The proc</td><td>a table that doesn’t exist when the line runs (208)</td><td>yes, back in the caller</td><td>stays open</td></tr>
+              <tr><td>The batch</td><td>deadlock victim (1205), many conversion errors such as <code>'abc'</code> to INT (245)</td><td>no</td><td>rolled back</td></tr>
+              <tr><td>The connection</td><td>severity 20 and up: serious engine trouble</td><td>no, the connection closes</td><td>rolled back</td></tr>
+            </tbody>
+          </table></div>
+          <p>The first row is the dangerous one. A failed <code>INSERT</code> in the middle of a transaction leaves the transaction open and the next lines running, so a <code>COMMIT</code> further down can still save half the work. <code>SET XACT_ABORT ON</code> turns almost every runtime error into the "batch" kind: stop and roll back.<span class="whyline"><b>Why?</b> Because half-finished work is worse than no work. All-or-nothing means the data is either fully right or untouched, and the app can simply try again.</span></p>
+        </div>
+
+        <div class="sub">
+          <h3>Error path simulator</h3>
+          <p>The same three-step transaction every time: add loan 9001, add its fee, take the first payment. Step 2 goes wrong. Choose the settings and the kind of trouble, then press <b>Run</b> and watch which lines run and what is left behind.</p>
+          <div class="bench" id="tcxS">
+            <div class="bench-bar">
+              <span class="bench-label">Live demo · one transaction, three INSERTs</span>
+              <button type="button" class="btn" id="tcxSGo">Run</button>
+            </div>
+            <div class="bench-bar">
+              <div class="tcx-ctl"><span class="tcx-lab">XACT_ABORT</span>
+                <div class="seg mono tcx-seg" id="tcxSA" role="group" aria-label="XACT_ABORT setting">
+                  <button type="button" data-v="off" aria-pressed="true">OFF</button>
+                  <button type="button" data-v="on" aria-pressed="false">ON</button>
+                </div></div>
+              <div class="tcx-ctl"><span class="tcx-lab">TRY/CATCH</span>
+                <div class="seg mono tcx-seg" id="tcxSC" role="group" aria-label="TRY/CATCH around the work">
+                  <button type="button" data-v="no" aria-pressed="true">No</button>
+                  <button type="button" data-v="yes" aria-pressed="false">Yes</button>
+                </div></div>
+              <div class="tcx-ctl"><span class="tcx-lab">Step 2 hits</span>
+                <div class="seg tcx-seg" id="tcxSE" role="group" aria-label="What goes wrong in step 2">
+                  <button type="button" data-v="constraint" aria-pressed="true">CHECK violation</button>
+                  <button type="button" data-v="timeout" aria-pressed="false">App timeout</button>
+                  <button type="button" data-v="deadlock" aria-pressed="false">Deadlock 1205</button>
+                </div></div>
+            </div>
+            <div class="plain"><b>In plain English</b><p>A cashier is ringing up three items and the till beeps an error on item two. Do they skip it and finish the sale anyway (statement stops, XACT_ABORT OFF)? Void the whole sale (XACT_ABORT ON)? Call the manager (CATCH)? And what if the customer just walks off mid-sale (an app timeout)? Then nobody calls the manager, and without XACT_ABORT the till drawer is left hanging open.</p></div>
+            <div class="stmts tcx-lines" id="tcxSL" aria-live="polite"></div>
+            <div class="key"><span><i class="sw green"></i>saved for good</span><span><i class="sw blue"></i>written, not saved yet</span><span><i class="sw orange"></i>not saved, still locked</span><span><i class="sw red"></i>failed</span><span><i class="sw dim"></i>rolled back or never ran</span></div>
+            <div class="tcx-rows" id="tcxSR"></div>
+            <div class="statebox kv4 tcx-sb" id="tcxSB"></div>
+            <div class="verdict" id="tcxSV"></div>
+            <p class="note">A model of documented behaviour, not a measurement. 30 s is the default command timeout in .NET; other drivers differ.</p>
+          </div>
+          <p>The two settings that leave a mess: <b>XACT_ABORT OFF with no CATCH</b> (half the work saved) and <b>XACT_ABORT OFF with a timeout</b> (an open transaction holding locks, CATCH or not). Turning XACT_ABORT ON fixes both.<span class="whyline"><b>Why?</b> Because a timeout isn’t an error inside SQL Server, so no CATCH ever runs. XACT_ABORT is the only thing that rolls back when the app hangs up.</span></p>
+        </div>
+
+        <div class="sub">
+          <h3>TRY/CATCH, piece by piece</h3>
+          <p><code>BEGIN TRY ... END TRY</code> must be followed straight away by <code>BEGIN CATCH ... END CATCH</code>. When an error of severity 11 or more happens inside TRY, SQL Server jumps to CATCH and skips the rest of TRY. Inside CATCH, six functions describe the error.</p>
+          <div class="codewrap"><pre class="code"><code>DECLARE @Months INT = 0;
+BEGIN TRY
+    SELECT 350000 / @Months AS Monthly;   -- divide by zero
+END TRY
+BEGIN CATCH
+    SELECT ERROR_NUMBER()    AS ErrNo,     -- 8134
+           ERROR_SEVERITY()  AS Severity,  -- 16
+           ERROR_STATE()     AS ErrState,  -- 1
+           ERROR_PROCEDURE() AS ProcName,  -- NULL: this is a plain batch, not a proc
+           ERROR_LINE()      AS ErrLine,   -- 3
+           ERROR_MESSAGE()   AS Msg;       -- Divide by zero error encountered.
+END CATCH;</code></pre></div>
+          <div class="tbl-wrap"><table class="grid tcx-t">
+            <thead><tr><th>Function</th><th>Gives you</th></tr></thead>
+            <tbody>
+              <tr><td>ERROR_NUMBER()</td><td>the error’s id, such as 547 or 1205. Use it to decide what to do, for example "retry a 1205".</td></tr>
+              <tr><td>ERROR_MESSAGE()</td><td>the full text, with the table and constraint names filled in</td></tr>
+              <tr><td>ERROR_SEVERITY()</td><td>how serious: 11 to 16 are problems with your data or code, 17 and up are server trouble</td></tr>
+              <tr><td>ERROR_STATE()</td><td>a small extra code; the same error number can be raised from different places</td></tr>
+              <tr><td>ERROR_PROCEDURE()</td><td>the proc or trigger where it happened, NULL for a plain batch</td></tr>
+              <tr><td>ERROR_LINE()</td><td>the line number inside that proc, trigger or batch</td></tr>
+            </tbody>
+          </table></div>
+          <p>Outside a CATCH block all six return <code>NULL</code>. They do work anywhere in the CATCH’s reach, including a logging proc you <code>EXEC</code> from inside CATCH. In a nested TRY/CATCH they describe the error that the innermost CATCH is handling.<span class="whyline"><b>Why?</b> Because SQL Server only remembers the error while it is being handled. Copy the values into variables early if later code in the CATCH needs them.</span></p>
+        </div>
+
+        <div class="sub">
+          <h3>XACT_STATE(): healthy, empty or doomed</h3>
+          <p><code>@@TRANCOUNT</code> counts how many <code>BEGIN TRAN</code>s are open. It can’t tell you whether the transaction is still <em>usable</em>. <code>XACT_STATE()</code> can.</p>
+          <div class="tbl-wrap"><table class="grid tcx-t">
+            <thead><tr><th>XACT_STATE()</th><th>Means</th><th>You may</th></tr></thead>
+            <tbody>
+              <tr><td>1</td><td>a transaction is open and healthy</td><td>COMMIT or ROLLBACK</td></tr>
+              <tr><td>0</td><td>no transaction at all</td><td>nothing to undo</td></tr>
+              <tr><td>-1</td><td>open but <b>doomed</b>: an error broke it</td><td>only ROLLBACK. Reads still work; any write, and COMMIT, fails with error 3930</td></tr>
+            </tbody>
+          </table></div>
+          <p>With <code>XACT_ABORT ON</code>, any error caught inside a transaction leaves it at -1. With it OFF, batch-aborting errors such as a deadlock (1205) still do, but a simple error such as a CHECK failure leaves it at 1, still healthy, so a careless CATCH could even COMMIT the half that worked. A doomed transaction still shows <code>@@TRANCOUNT = 1</code>, which is why the count alone can fool you.</p>
+          <div class="codewrap"><pre class="code"><code>SET XACT_ABORT ON;
+BEGIN TRY
+    BEGIN TRAN;
+    INSERT dbo.Fee (LoanId, Amount) VALUES (9001, -600);   -- breaks CK_Fee_Amount
+    COMMIT;
+END TRY
+BEGIN CATCH
+    SELECT XACT_STATE() AS XState, @@TRANCOUNT AS TranCount;   -- -1 and 1
+    -- COMMIT;  would fail with error 3930: a doomed transaction can only roll back
+    IF XACT_STATE() &lt;&gt; 0 ROLLBACK;                          -- same test as @@TRANCOUNT &gt; 0
+    THROW;
+END CATCH;</code></pre></div>
+          <div class="callout">In CATCH, roll back. Don’t try to rescue the transaction by committing what worked.<span class="whyline"><b>Why?</b> Because something already failed, so the work is incomplete. Committing a healthy-but-half-done transaction saves wrong data, and committing a doomed one fails anyway.</span></div>
+        </div>
+
+        <div class="sub">
+          <h3>Procs calling procs: who owns the transaction?</h3>
+          <p>Quick recap from <a href="#procs">Stored procedures</a>: a <code>BEGIN TRAN</code> inside a transaction only adds 1 to <code>@@TRANCOUNT</code>, and a <code>ROLLBACK</code> anywhere throws away everything back to the <b>outermost</b> <code>BEGIN TRAN</code> and sets the count to 0. If a proc ends with a different count than it started with, SQL Server adds <b>error 266</b> on top of the real error.</p>
+          <p>One rule keeps this tidy: <b>whoever starts the transaction finishes it.</b> An inner proc only opens a transaction if none is open yet, and only commits or rolls back a transaction it opened. Otherwise it just <code>THROW</code>s and lets the owner decide.<span class="whyline"><b>Why?</b> Because then every proc leaves @@TRANCOUNT as it found it, so error 266 never appears, and the caller’s work isn’t undone behind its back by a proc it called.</span></p>
+          <div class="codewrap"><pre class="code"><code>CREATE OR ALTER PROCEDURE dbo.Fee_Add      -- CREATE OR ALTER: 2016 SP1+
+    @LoanId INT,
+    @Amount DECIMAL(19,4)
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET XACT_ABORT ON;
+    DECLARE @OwnTran BIT = 0;
+    BEGIN TRY
+        IF @@TRANCOUNT = 0
+        BEGIN
+            BEGIN TRAN;
+            SET @OwnTran = 1;                  -- I started it, so I finish it
+        END;
+
+        INSERT dbo.Fee (LoanId, Amount) VALUES (@LoanId, @Amount);
+
+        IF @OwnTran = 1 COMMIT;
+    END TRY
+    BEGIN CATCH
+        IF @OwnTran = 1 AND @@TRANCOUNT &gt; 0 ROLLBACK;   -- not mine? leave it to the owner
+        THROW;                                          -- either way, the caller hears about it
+    END CATCH;
+END;</code></pre></div>
+          <p><b>Savepoints</b> look like a way out. <code>SAVE TRAN</code> sets a bookmark, and <code>ROLLBACK TRAN</code> with that name undoes only the work after it, leaving <code>@@TRANCOUNT</code> alone.</p>
+          <div class="codewrap"><pre class="code"><code>SAVE TRAN BeforeFee;                           -- bookmark
+INSERT dbo.Fee (LoanId, Amount) VALUES (9001, 600);
+ROLLBACK TRAN BeforeFee;                       -- undoes only the fee; @@TRANCOUNT unchanged</code></pre></div>
+          <div class="callout">Savepoints have catches. They can’t rescue a doomed transaction (<code>XACT_STATE() = -1</code>), and with <code>XACT_ABORT ON</code> every error dooms it, so they only help with XACT_ABORT OFF and an error that leaves the transaction healthy. They aren’t allowed in distributed transactions, and names don’t have to be unique: the rollback goes to the most recent one with that name.<span class="whyline"><b>Why?</b> Because of all that, most teams keep the simple rule: on any error, roll back the whole transaction and let the caller retry the whole thing.</span></div>
+        </div>
+
+        <div class="sub">
+          <h3>THROW vs RAISERROR</h3>
+          <p>Both send an error to the caller. <code>THROW</code> (SQL Server 2012+) is the modern one, and Microsoft says new code should use it. <code>RAISERROR</code> is older and behaves differently in ways that surprise people.</p>
+          <div class="tbl-wrap"><table class="grid tcx-t">
+            <thead><tr><th>&nbsp;</th><th>THROW</th><th>RAISERROR</th></tr></thead>
+            <tbody>
+              <tr><td>Re-raise the caught error</td><td><code>THROW;</code> keeps its number, message and severity</td><td>can’t: you rebuild the text, and the number becomes 50000</td></tr>
+              <tr><td>Your own error</td><td>number 50000 or more, plain text, state</td><td>any severity, printf-style text (<code>%s</code>, <code>%d</code>)</td></tr>
+              <tr><td>Severity</td><td>always 16 when you give a number</td><td>you choose; 19+ needs sysadmin and <code>WITH LOG</code>, and 20+ ends the connection</td></tr>
+              <tr><td>Outside TRY</td><td>ends the batch</td><td>prints the error and runs the next line</td></tr>
+              <tr><td>Honours XACT_ABORT</td><td>yes</td><td>no</td></tr>
+              <tr><td>Needs <code>;</code> before it</td><td>yes</td><td>no</td></tr>
+            </tbody>
+          </table></div>
+          <div class="codewrap"><pre class="code"><code>-- your own error: number 50000 or more, message, state
+THROW 50001, 'Loan is already paid off.', 1;
+
+-- THROW takes a literal or a variable, not an expression, so build the text first
+DECLARE @Msg NVARCHAR(2048) = CONCAT(N'Loan ', @LoanId, N' is already paid off.');
+THROW 50001, @Msg, 1;
+
+-- the old way: execution carries on after it, so you need the RETURN
+RAISERROR('Loan %d is already paid off.', 16, 1, @LoanId);
+RETURN;</code></pre></div>
+          <p><b>The semicolon trap.</b> <code>THROW</code> isn’t a reserved word, so without a <code>;</code> on the line before, SQL Server can read it as part of that statement.</p>
+          <div class="codewrap"><pre class="code"><code>BEGIN CATCH
+    SELECT ERROR_MESSAGE()    -- no semicolon here...
+    THROW                     -- ...so THROW becomes a column alias. No error is raised!
+END CATCH;</code></pre></div>
+          <p>The caller gets a one-row result instead of an error, and carries on as if everything worked. End every statement with <code>;</code> and write <code>;THROW</code> if you don’t trust the line above.<span class="whyline"><b>Why?</b> Because this bug swallows errors silently, which is the worst kind. The code looks right, compiles and runs, and nothing tells you the error was lost.</span></p>
+          <div class="callout good">One job where <code>RAISERROR</code> still wins: progress messages in a long script. <code>RAISERROR('Batch 3 of 40 done', 0, 1) WITH NOWAIT;</code> shows up straight away.<span class="whyline"><b>Why?</b> Because PRINT messages wait in a buffer and often appear all at once at the end. Severity 0 with NOWAIT is just a message, sent immediately, and stops nothing.</span></div>
+        </div>
+
+        <div class="sub">
+          <h3>What CATCH can’t catch</h3>
+          <p>TRY/CATCH is a safety net with holes. These go straight past it:</p>
+          <div class="tbl-wrap"><table class="grid tcx-t">
+            <thead><tr><th>Problem</th><th>Why CATCH misses it</th><th>What helps</th></tr></thead>
+            <tbody>
+              <tr><td>Syntax error in the same batch</td><td>the batch never compiles, so nothing runs at all, TRY included</td><td>it is caught one level down: inside a proc or <code>sp_executesql</code> called from the TRY</td></tr>
+              <tr><td>Missing table (208), same level</td><td>names are checked only when the line runs, and that error goes to the level above</td><td>same: move the code into a proc or <code>sp_executesql</code></td></tr>
+              <tr><td>Client timeout or cancel</td><td>not an error inside SQL Server: the app says "stop" and it stops on the spot</td><td><code>SET XACT_ABORT ON</code>, so the stop also rolls back</td></tr>
+              <tr><td>Severity 20+ that ends the session</td><td>the connection is gone, so nobody is left to run CATCH</td><td>SQL Server rolls the transaction back itself</td></tr>
+              <tr><td>KILL by an admin</td><td>the session is ended from outside</td><td>rolled back by the server</td></tr>
+              <tr><td>Warnings, severity 10 or lower</td><td>they are messages, not errors</td><td>read them in the app if they matter</td></tr>
+            </tbody>
+          </table></div>
+          <div class="codewrap"><pre class="code"><code>BEGIN TRY
+    SELECT COUNT(*) FROM dbo.LoanArchive2019;   -- this table doesn’t exist
+END TRY
+BEGIN CATCH
+    PRINT 'Never printed: error 208 goes straight to the caller';
+END CATCH;
+GO
+BEGIN TRY
+    EXEC sp_executesql N'SELECT COUNT(*) FROM dbo.LoanArchive2019;';   -- one level down
+END TRY
+BEGIN CATCH
+    PRINT CONCAT('Caught: ', ERROR_NUMBER());   -- Caught: 208
+END CATCH;</code></pre></div>
+          <p>The timeout is the one that bites in real life. The app gives up (30 seconds is the .NET default), the batch stops mid-transaction, and with XACT_ABORT OFF the transaction stays open, <b>holding its locks</b>, until that connection is closed or reused from the pool. Everyone who needs those rows waits; see <a href="#locking">Locking</a>.<span class="whyline"><b>Why?</b> Because no CATCH runs on a timeout, so only XACT_ABORT ON makes the server roll back the moment the app hangs up.</span></p>
+        </div>
+
+        <div class="sub">
+          <h3>Logging an error that survives the rollback</h3>
+          <p>A log row written inside the transaction is <b>part of</b> the transaction. When CATCH rolls back, the log row goes too, and the only record of what went wrong disappears. Order matters.</p>
+          <div class="bench" id="tcxL">
+            <div class="bench-bar">
+              <span class="bench-label">Live demo · the CATCH block after error 547</span>
+              <button type="button" class="btn" id="tcxLGo">Run CATCH</button>
+            </div>
+            <div class="bench-bar">
+              <div class="tcx-ctl"><span class="tcx-lab">Order</span>
+                <div class="seg tcx-seg" id="tcxLO" role="group" aria-label="Order of the CATCH lines">
+                  <button type="button" data-v="logFirst" aria-pressed="true">Log, then roll back</button>
+                  <button type="button" data-v="rbFirst" aria-pressed="false">Roll back, then log</button>
+                  <button type="button" data-v="tvar" aria-pressed="false">+ table variable trail</button>
+                </div></div>
+              <div class="tcx-ctl"><span class="tcx-lab">XACT_ABORT</span>
+                <div class="seg mono tcx-seg" id="tcxLA" role="group" aria-label="XACT_ABORT setting">
+                  <button type="button" data-v="off" aria-pressed="true">OFF</button>
+                  <button type="button" data-v="on" aria-pressed="false">ON</button>
+                </div></div>
+            </div>
+            <div class="plain"><b>In plain English</b><p>You write "the vase broke" on a whiteboard, then wipe the board clean to reset the room. The note is gone with everything else. Wipe first, then write the note. A table variable is like a sticky note in your pocket: wiping the board doesn’t touch it, so you can copy it up afterwards.</p></div>
+            <div class="stmts tcx-lines" id="tcxLL" aria-live="polite"></div>
+            <div class="tbl-wrap"><table class="grid tcx-log" id="tcxLT"></table></div>
+            <div class="statebox tcx-sb" id="tcxLB"></div>
+            <div class="verdict" id="tcxLV"></div>
+          </div>
+          <div class="codewrap"><pre class="code"><code>DECLARE @Trail TABLE (Msg NVARCHAR(400));      -- table variables ignore ROLLBACK
+BEGIN TRY
+    BEGIN TRAN;
+    INSERT dbo.Loan (LoanId, BorrowerId, Amount) VALUES (9001, 42, 350000);
+    INSERT @Trail (Msg) VALUES (N'Loan 9001 added');
+    INSERT dbo.Fee (LoanId, Amount) VALUES (9001, -600);   -- fails: error 547
+    COMMIT;
+END TRY
+BEGIN CATCH
+    IF @@TRANCOUNT &gt; 0 ROLLBACK;                  -- 1. undo the work
+    INSERT dbo.ErrorLog (ErrorNumber, Msg)        -- 2. then log: nothing can undo this now
+    SELECT NULL, Msg FROM @Trail
+    UNION ALL
+    SELECT ERROR_NUMBER(), ERROR_MESSAGE();
+    THROW;                                        -- 3. then tell the caller
+END CATCH;</code></pre></div>
+          <p class="note">One more trap: a proc that doesn’t own the transaction can’t log safely either, because the owner’s later ROLLBACK removes its log row. That’s why the template below logs only when <code>@@TRANCOUNT = 0</code> and leaves the rest to the owner.</p>
+        </div>
+
+        <div class="sub">
+          <h3>The final template</h3>
+          <p>Everything above in one proc. Copy it, rename it, and put the real work in the middle.</p>
+          <div class="codewrap"><pre class="code"><code>CREATE OR ALTER PROCEDURE dbo.Payment_Apply   -- CREATE OR ALTER: 2016 SP1+
+    @LoanId INT,
+    @Amount DECIMAL(19,4)
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET XACT_ABORT ON;                         -- errors and timeouts roll back
+
+    IF @Amount &lt;= 0
+        THROW 50001, 'Payment amount must be above zero.', 1;   -- check before any work
+
+    DECLARE @OwnTran BIT = 0;
+    BEGIN TRY
+        IF @@TRANCOUNT = 0
+        BEGIN
+            BEGIN TRAN;
+            SET @OwnTran = 1;
+        END;
+
+        INSERT dbo.Payment (LoanId, Amount, PaidAt)
+        VALUES (@LoanId, @Amount, SYSUTCDATETIME());
+        UPDATE dbo.Loan SET Balance = Balance - @Amount WHERE LoanId = @LoanId;
+
+        IF @OwnTran = 1 COMMIT;
+    END TRY
+    BEGIN CATCH
+        IF @OwnTran = 1 AND @@TRANCOUNT &gt; 0 ROLLBACK;   -- the owner undoes everything
+        IF @@TRANCOUNT = 0                               -- log only when nothing can undo it
+            INSERT dbo.ErrorLog (ProcName, ErrorNumber, ErrorLine, Msg)
+            VALUES (ERROR_PROCEDURE(), ERROR_NUMBER(), ERROR_LINE(), ERROR_MESSAGE());
+        THROW;                                           -- the caller gets the real error
+    END CATCH;
+END;</code></pre></div>
+          <div class="rules">
+            <div><b>SET XACT_ABORT ON in every proc that writes.</b><span>Inside the proc itself, not just in the app.<span class="whyline"><b>Why?</b> Because then a failed statement or an app timeout rolls everything back, and a SET inside a proc switches back when the proc ends, so you can’t rely on callers.</span></span></div>
+            <div><b>Check inputs before BEGIN TRAN.</b><span>Bad amount, missing loan: <code>THROW</code> before any work starts.<span class="whyline"><b>Why?</b> Because failing before the transaction opens means there is nothing to undo and no locks were taken. Cheap, clear, and fast for the caller.</span></span></div>
+            <div><b>Whoever starts the transaction finishes it.</b><span>Begin only if <code>@@TRANCOUNT = 0</code>; commit or roll back only your own.<span class="whyline"><b>Why?</b> Because a ROLLBACK in an inner proc undoes the caller’s work too and triggers error 266. One owner means one place decides.</span></span></div>
+            <div><b>In CATCH: roll back, log, THROW.</b><span>In that order, every time.<span class="whyline"><b>Why?</b> Because logging before the rollback loses the log row, and skipping THROW tells the caller a failed payment worked.</span></span></div>
+            <div><b>Re-raise with a bare THROW;</b><span>Not <code>RAISERROR(ERROR_MESSAGE(), 16, 1)</code>. End the line before it with <code>;</code>.<span class="whyline"><b>Why?</b> Because THROW; keeps the original error number, so the app can still tell a deadlock (1205) from a broken rule (547).</span></span></div>
+            <div><b>Look at XACT_STATE(), not only @@TRANCOUNT.</b><span>-1 means doomed: roll back, no writes, no COMMIT.<span class="whyline"><b>Why?</b> Because a doomed transaction still has @@TRANCOUNT = 1. Code that only checks the count may try to commit or log and fail with error 3930.</span></span></div>
+            <div><b>Retry deadlocks in the outermost caller.</b><span>Only for error 1205, a few times, after a short pause. See <a href="#more">More tricks</a>.<span class="whyline"><b>Why?</b> Because once CATCH has rolled back, the whole transaction is gone. Only the code that started it can start it again, and other errors would just fail the same way.</span></span></div>
+            <div><b>Test the unhappy paths.</b><span>Force a CHECK failure, a short client timeout and a missing table in a test database.<span class="whyline"><b>Why?</b> Because error paths run rarely, so their bugs hide for months. A five-minute test shows whether the data is left clean before a real outage does.</span></span></div>
+          </div>
+        </div>
+      </section>
+
       <!-- LOCKING -->
       <section class="topic" id="locking">
         <header>
@@ -5024,7 +5614,7 @@ DECLARE @r int;
 EXEC @r = sp_getapplock @Resource = 'NightlyInterestRun', @LockMode = 'Exclusive',
                         @LockOwner = 'Session', @LockTimeout = 0;
 IF @r &lt; 0 THROW 50002, 'Another run is already in progress.', 1;</code></pre></div>
-          <p class="note">More on this topic: <a href="#triage">finding the head blocker</a>, <a href="#more">deadlocks and the retry loop</a>, <a href="#transactions">RCSI and the race-free upsert</a>.</p>
+          <p class="note">More on this topic: <a href="#triage">finding the head blocker</a>, <a href="#deadlocks">deadlocks deep dive</a>, <a href="#transactions">RCSI and the race-free upsert</a>.</p>
         </div>
 
         <div class="sub">
@@ -5038,6 +5628,242 @@ IF @r &lt; 0 THROW 50002, 'Another run is already in progress.', 1;</code></pre>
             <div><b>Batch big changes.</b><span>Stay under about 5,000 locks per statement and let others in between chunks.<span class="whyline"><b>Why?</b> Because past about 5,000 locks SQL Server may lock the whole table and freeze everyone. Small chunks also save as they go, so a failure only redoes one chunk, not hours of work.</span></span></div>
           </div>
           <div class="callout">Newer engines (Azure SQL Database, and SQL Server 2025 with Accelerated Database Recovery) offer <b>optimized locking</b>: writers hold one lock per transaction instead of thousands of row locks, and rows are checked before they're locked. Escalation and blocking get much rarer, but the rules above still apply.<span class="whyline"><b>Why?</b> Because a long transaction still makes others wait for the rows it changed, and NOLOCK still returns wrong answers. Optimized locking cuts the number of locks; it doesn't remove waiting.</span></div>
+        </div>
+      </section>
+
+      <!-- DEADLOCKS -->
+      <section class="topic" id="deadlocks">
+        <header>
+          <div class="eyebrow">Concurrency</div>
+          <h2>Deadlocks deep dive: two cars at a narrow bridge</h2>
+        </header>
+        <p>Picture a one-lane bridge. A car drives on from the north end, another from the south end, and they meet in the middle. Neither can go forward, and neither will reverse. They could sit there forever. In SQL Server the "cars" are sessions, the "bridge" is a set of locked rows, and somebody has to be told to back up. That somebody is the <b>deadlock victim</b>.</p>
+        <div class="callout">This lesson builds on <a href="#locking">Locking and isolation</a> (lock modes S, U and X, the hints table, why U locks exist) and the short card <a href="#more">Deadlocks: why they happen</a>. The error-handling side links to <a href="#transactions">Transactions</a> and <a href="#errors">Error handling</a>; capturing events in general is in <a href="#xevents">Extended Events</a>; live blocking chains are in <a href="#triage">Finding slow queries</a>.</div>
+
+        <div class="sub">
+          <h3>Blocking is a queue, a deadlock is a circle</h3>
+          <p>People mix these two up all the time. <b>Blocking</b> is normal: B wants a row that A has locked, so B waits in line. As soon as A commits, B carries on. A <b>deadlock</b> is A waiting for B <em>while</em> B waits for A. Nobody in a circle can ever reach the front, so it never ends by itself.</p>
+          <div class="tbl-wrap"><table class="grid dlk-vs">
+            <thead><tr><th></th><th>Blocking</th><th>Deadlock</th></tr></thead>
+            <tbody>
+              <tr><td>Shape</td><td>a line: B waits for A</td><td>a circle: A waits for B, B waits for A</td></tr>
+              <tr><td>Ends when</td><td>the lock holder commits or rolls back</td><td>never, until SQL Server kills one session</td></tr>
+              <tr><td>Error</td><td>none (unless you set <code>LOCK_TIMEOUT</code>: Msg 1222)</td><td>Msg 1205 to the victim only</td></tr>
+              <tr><td>Wait time</td><td>as long as the holder takes, even hours</td><td>a few seconds: until the lock monitor’s next check</td></tr>
+              <tr><td>Where to look</td><td>live: the head blocker in <a href="#triage">triage</a></td><td>after the fact: the deadlock graph (below)</td></tr>
+            </tbody>
+          </table></div>
+          <p class="note">So "my query waited two minutes" is almost never a deadlock. It is blocking behind a long transaction, and the fix is to find and shorten that transaction.</p>
+        </div>
+
+        <div class="sub">
+          <h3>The lock monitor: SQL Server’s referee</h3>
+          <p>A background thread called the <b>lock monitor</b> looks for circles about <b>every 5 seconds</b>. Once it finds one it checks more often (as often as every 100 ms) for a while, and drops back to 5 seconds when deadlocks stop. When it finds a circle it picks one session to lose:</p>
+          <ol class="dlk-steps">
+            <li><b>Lowest <code>DEADLOCK_PRIORITY</code> loses.</b> LOW is -5, NORMAL (the default) is 0, HIGH is 5, or any whole number from -10 to 10.</li>
+            <li><b>Same priority? The cheapest to roll back loses</b>: the transaction that has written the least to the transaction log.</li>
+            <li><b>Same priority and same cost?</b> A random pick.</li>
+          </ol>
+          <p>The victim’s <b>whole transaction</b> is rolled back, not just the last statement, its locks are released, and it receives error 1205: <em>"Transaction (Process ID 61) was deadlocked on lock resources with another process and has been chosen as the deadlock victim. Rerun the transaction."</em> The survivor never hears about it. It just waited a few seconds longer than usual and then carried on.</p>
+          <div class="codewrap"><pre class="code"><code>-- a nightly job that should lose any deadlock against the borrower portal
+SET DEADLOCK_PRIORITY LOW;      -- same as -5; NORMAL = 0, HIGH = 5, or -10 to 10
+
+-- how many deadlocks since the server started? (the counter only goes up)
+SELECT cntr_value AS DeadlocksSinceStart
+FROM   sys.dm_os_performance_counters
+WHERE  counter_name LIKE 'Number of Deadlocks/sec%'
+  AND  instance_name = '_Total';</code></pre></div>
+          <div class="callout good">1205 is the rare error where trying again is exactly the right answer. The error message literally says "Rerun the transaction".<span class="whyline"><b>Why?</b> Because the victim did nothing wrong. It lost a timing race, and its work was cleanly undone. A moment later the other session has finished and the same code usually just works.</span></div>
+
+          <div class="bench" id="dlkD">
+            <div class="bench-bar">
+              <span class="bench-label">Live demo · two sessions, one loan</span>
+            </div>
+            <div class="bench-bar">
+              <div class="seg dlk-seg" id="dlkDP" role="group" aria-label="Pattern">
+                <button type="button" data-v="opp" aria-pressed="true">Opposite order</button>
+                <button type="button" data-v="same" aria-pressed="false">Same order</button>
+                <button type="button" data-v="conv" aria-pressed="false">Read, then update</button>
+              </div>
+              <div class="seg mono dlk-seg" id="dlkDH" role="group" aria-label="Read hint (Read, then update only)">
+                <button type="button" data-v="hold" aria-pressed="true">HOLDLOCK</button>
+                <button type="button" data-v="upd" aria-pressed="false">UPDLOCK</button>
+              </div>
+              <button type="button" class="btn" id="dlkDGo">Run</button>
+            </div>
+            <div class="dlk-set">
+              <div class="dlk-who-set"><b>A</b>
+                <label class="sel">priority <select id="dlkDPA"><option value="-5">LOW (-5)</option><option value="0" selected>NORMAL (0)</option><option value="5">HIGH (5)</option></select></label>
+                <label class="sel">log used <select id="dlkDLA"><option value="312" selected>312 bytes</option><option value="4096">4 KB</option><option value="61440">60 KB</option></select></label>
+              </div>
+              <div class="dlk-who-set"><b>B</b>
+                <label class="sel">priority <select id="dlkDPB"><option value="-5">LOW (-5)</option><option value="0" selected>NORMAL (0)</option><option value="5">HIGH (5)</option></select></label>
+                <label class="sel">log used <select id="dlkDLB"><option value="312">312 bytes</option><option value="4096" selected>4 KB</option><option value="61440">60 KB</option></select></label>
+              </div>
+            </div>
+            <div class="plain"><b>In plain English</b><p>Two clerks work on loan 5521 at the same time. Each one locks the rows it changes until it commits. Pick a pattern and press <b>Run</b>. With <b>Opposite order</b> they grab one row each and then wait for each other: the circle. With <b>Read, then update</b> both read the balance first, then both try to change it. Change each session’s priority and "log used" to see who the lock monitor sacrifices.</p></div>
+            <div class="key"><span><i class="sw green"></i>holds a lock</span><span><i class="sw orange"></i>waiting</span><span><i class="sw red"></i>circle / victim</span></div>
+            <div class="dlk-board">
+              <div class="dlk-sess" id="dlkDA" aria-live="polite"></div>
+              <div class="dlk-rcol">
+                <div class="dlk-res" id="dlkDRL"></div>
+                <div class="dlk-res" id="dlkDRF"></div>
+              </div>
+              <div class="dlk-sess" id="dlkDB" aria-live="polite"></div>
+            </div>
+            <div class="dlk-wfg" id="dlkDW"></div>
+            <div class="stmts dlk-log" id="dlkDL"></div>
+            <div class="statebox kv4" id="dlkDS"></div>
+            <div class="verdict" id="dlkDV"></div>
+            <p class="note">A model, not a measurement. Real UPDATEs first take a U lock while they find the row, then convert it to X; the demo shows the X they end up needing. The log sizes are made-up examples.</p>
+          </div>
+        </div>
+
+        <div class="sub">
+          <h3>The usual shapes</h3>
+          <p>Most deadlocks you will meet are one of a handful of shapes. Spot the shape and the fix follows.</p>
+
+          <h4 class="dlk-h4">1. Opposite order</h4>
+          <p>The classic. One procedure changes Loan then Fee; another changes Fee then Loan. Run them at the same moment for the same loan and each grabs its first row, then waits for the other’s.</p>
+          <div class="codewrap"><pre class="code"><code>-- usp_SettleLoan                       -- usp_AddLateFee
+BEGIN TRAN;                             -- BEGIN TRAN;
+UPDATE dbo.Loan ... WHERE LoanId = 5521; -- UPDATE dbo.Fee  ... WHERE LoanId = 5521;
+UPDATE dbo.Fee  ... WHERE LoanId = 5521; -- UPDATE dbo.Loan ... WHERE LoanId = 5521;
+COMMIT;                                 -- COMMIT;</code></pre></div>
+          <p><b>Fix:</b> agree one order for the whole codebase (for example parent before child: Borrower, Loan, Fee, Payment) and stick to it.<span class="whyline"><b>Why?</b> Because if everyone grabs Loan first, the second session waits at Loan while holding nothing. A line forms instead of a circle, and lines always clear.</span></p>
+
+          <h4 class="dlk-h4">2. Conversion deadlock: both read, then both write</h4>
+          <p>Two sessions read the same Loan row and <b>keep</b> their shared (S) lock, then both try to update it. Updating needs X, and X can’t be granted while anyone else still holds S. Each waits for the other’s S lock to go away. One row, two sessions, a circle.</p>
+          <div class="codewrap"><pre class="code"><code>BEGIN TRAN;
+SELECT @Bal = Balance FROM dbo.Loan WITH (HOLDLOCK) WHERE LoanId = 5521;  -- S, kept
+-- ... work out the new balance ...
+UPDATE dbo.Loan SET Balance = @Bal - 500 WHERE LoanId = 5521;              -- needs X: stuck
+COMMIT;
+
+-- fix: reserve the row while reading (only one session can hold U)
+SELECT @Bal = Balance FROM dbo.Loan WITH (UPDLOCK) WHERE LoanId = 5521;</code></pre></div>
+          <p>This needs the S lock to <em>stay</em>: <code>HOLDLOCK</code>, <code>REPEATABLE READ</code> or <code>SERIALIZABLE</code>. Under plain <code>READ COMMITTED</code> the S lock is dropped right after the read, so instead of a deadlock you get the quieter <a href="#locking">lost update</a>. <code>UPDLOCK</code> fixes both, and it is the reason U locks exist at all.<span class="whyline"><b>Why?</b> Because U locks don’t share with each other. The second session waits at its read, then reads the first session’s saved value instead of an old one.</span></p>
+          <div class="callout">.NET’s <code>TransactionScope</code> uses <b>SERIALIZABLE</b> unless you tell it otherwise, so read-then-update code in an app can hit this shape without a single hint in sight.<span class="whyline"><b>Why?</b> Because SERIALIZABLE keeps every S lock until commit. Two app requests that read the same loan and then save it are exactly the "both read, then both write" pattern.</span></div>
+
+          <h4 class="dlk-h4">3. Key lookup deadlock: a reader and a writer on one row</h4>
+          <p>This one surprises people because one side is "just a SELECT". The reader finds rows through a nonclustered index, then does a <b>key lookup</b> into the clustered index for the columns the index doesn’t have. The writer goes the other way: it changes the clustered row first, then fixes up the nonclustered index.</p>
+          <div class="codewrap"><pre class="code"><code>-- reader (borrower portal): seek IX_Loan_Status, then key lookup for Amount, BrokerId
+SELECT LoanId, Amount, BrokerId FROM dbo.Loan WHERE Status = 'Arrears';
+
+-- writer (a payment brings loan 5521 out of arrears)
+UPDATE dbo.Loan SET Status = 'Current', Amount = Amount - 500 WHERE LoanId = 5521;</code></pre></div>
+          <div class="tbl-wrap"><table class="grid dlk-kl">
+            <thead><tr><th>Step</th><th>Reader (SELECT)</th><th>Writer (UPDATE)</th></tr></thead>
+            <tbody>
+              <tr><td>1</td><td>S lock on index entry ('Arrears', 5521)</td><td></td></tr>
+              <tr><td>2</td><td></td><td>X lock on clustered row 5521</td></tr>
+              <tr><td>3</td><td>needs S on clustered row 5521 for Amount: <b>waits for writer</b></td><td></td></tr>
+              <tr><td>4</td><td></td><td>needs X on index entry ('Arrears', 5521) to move it: <b>waits for reader</b></td></tr>
+            </tbody>
+          </table></div>
+          <div class="codewrap"><pre class="code"><code>-- fix: a covering index, so the reader never visits the clustered row
+CREATE NONCLUSTERED INDEX IX_Loan_Status
+ON dbo.Loan (Status)
+INCLUDE (Amount, BrokerId)
+WITH (DROP_EXISTING = ON);</code></pre></div>
+          <p>With the extra columns in the index, the reader touches one structure and the writer only waits a moment for it.<span class="whyline"><b>Why?</b> Because a circle needs two locks taken in opposite order. If the reader only ever locks the index entry, there is no second lock for it to wait on.</span></p>
+
+          <h4 class="dlk-h4">4. What RCSI fixes, and what it doesn’t</h4>
+          <p>With <a href="#transactions">READ_COMMITTED_SNAPSHOT</a> on, ordinary reads stop taking S locks and read the last committed version instead. That wipes out <b>reader-vs-writer</b> deadlocks like shape 3. It does nothing for <b>writer-vs-writer</b> deadlocks like shape 1, because UPDATEs still lock the rows they change, and nothing for reads that ask for locks with hints, like the HOLDLOCK in shape 2.<span class="whyline"><b>Why?</b> Because RCSI only changes how plain reads behave. Two sessions changing the same rows still need exclusive locks, so they can still form a circle.</span></p>
+          <p class="note">One more you may see: a graph where the same session appears several times and the resources are <code>exchangeEvent</code>. That is a parallel query deadlocking with its own threads. A better index (so the big parallel scan goes away) or a lower <code>MAXDOP</code> for that query usually cures it.</p>
+        </div>
+
+        <div class="sub">
+          <h3>Catching them: system_health and the deadlock graph</h3>
+          <p>You don’t need to set anything up. The built-in <b>system_health</b> Extended Events session runs by default and records every deadlock as an <code>xml_deadlock_report</code> event. On SQL Server 2012 and later it writes to <code>system_health*.xel</code> files you can query. It only keeps a limited amount of history, so on a busy server copy out the graphs you care about.<span class="whyline"><b>Why?</b> Because its files roll over: once they are full, the oldest events are thrown away, deadlocks included.</span> (The older way, trace flag 1222, writes deadlocks to the error log instead.)</p>
+          <div class="codewrap"><pre class="code"><code>-- newest deadlocks first; click a DeadlockGraph cell, save it as .xdl and SSMS draws it
+SELECT x.ev.value('@timestamp', 'datetime2')                 AS WhenUtc,
+       x.ev.query('data[@name="xml_report"]/value/deadlock') AS DeadlockGraph
+FROM  (SELECT CAST(event_data AS XML) AS ed
+       FROM   sys.fn_xe_file_target_read_file('system_health*.xel', NULL, NULL, NULL)
+       WHERE  object_name = 'xml_deadlock_report') AS f
+CROSS APPLY f.ed.nodes('/event') AS x(ev)
+ORDER BY WhenUtc DESC;</code></pre></div>
+          <p>The graph is XML with three parts: <b>who lost</b> (victim list), <b>who was involved</b> (one process per session) and <b>what they fought over</b> (one resource per lock, each with an owner and a waiter). Click through a real-looking one below. For your own event sessions see <a href="#xevents">Extended Events</a>.</p>
+          <div class="bench" id="dlkG">
+            <div class="bench-bar">
+              <span class="bench-label">Live demo · read a deadlock graph</span>
+            </div>
+            <div class="bench-bar">
+              <div class="seg mono dlk-seg" id="dlkGS" role="group" aria-label="Part of the graph">
+                <button type="button" data-v="victim" aria-pressed="true">victim-list</button>
+                <button type="button" data-v="proc" aria-pressed="false">process-list</button>
+                <button type="button" data-v="p1" aria-pressed="false">spid 61</button>
+                <button type="button" data-v="p2" aria-pressed="false">spid 74</button>
+                <button type="button" data-v="res" aria-pressed="false">resource-list</button>
+                <button type="button" data-v="own" aria-pressed="false">owners</button>
+                <button type="button" data-v="wait" aria-pressed="false">waiters</button>
+              </div>
+            </div>
+            <div class="plain" id="dlkGT"></div>
+            <div class="dlk-xml"><pre id="dlkGX"></pre></div>
+            <p class="note">Trimmed: a real graph has more attributes (host name, login, transaction name, start times, SQL handles). Recipe: find the victim, then for each resource write "owner holds, waiter wants" and join the dots into a circle.</p>
+          </div>
+        </div>
+
+        <div class="sub">
+          <h3>Fixes, best first</h3>
+          <div class="tbl-wrap"><table class="grid dlk-fix">
+            <thead><tr><th>#</th><th>Fix</th><th>Cures</th></tr></thead>
+            <tbody>
+              <tr><td>1</td><td><b>Same order everywhere.</b> Parent before child, every procedure.<span class="whyline"><b>Why?</b> Because a circle needs two sessions grabbing in opposite order. Same order means the second one waits in line holding nothing.</span></td><td>shape 1</td></tr>
+              <tr><td>2</td><td><b>Shorter transactions.</b> No user input, emails or API calls between BEGIN TRAN and COMMIT.<span class="whyline"><b>Why?</b> Because locks are held until COMMIT. The shorter that window, the less chance two sessions overlap at all.</span></td><td>every shape</td></tr>
+              <tr><td>3</td><td><b>Indexes, so fewer rows get locked.</b> Seek instead of scan; INCLUDE columns to kill key lookups.<span class="whyline"><b>Why?</b> Because a scanning UPDATE locks every row it checks, and a lookup takes a second lock. Fewer locks, fewer chances to collide.</span></td><td>shape 3, scan-heavy writes</td></tr>
+              <tr><td>4</td><td><b>UPDLOCK on read-then-write.</b><span class="whyline"><b>Why?</b> Because only one session can hold U on a row, so the second reader waits at the SELECT instead of deadlocking at the UPDATE.</span></td><td>shape 2</td></tr>
+              <tr><td>5</td><td><b>RCSI</b> for reader-vs-writer.<span class="whyline"><b>Why?</b> Because plain readers stop taking S locks, so they can’t be half of a circle with a writer.</span></td><td>shape 3, most reader deadlocks</td></tr>
+              <tr><td>6</td><td><b>Retry on 1205</b> for whatever is left.<span class="whyline"><b>Why?</b> Because you can make deadlocks rare but never impossible on a busy system. A retry turns a rare error into a short delay.</span></td><td>the leftovers</td></tr>
+            </tbody>
+          </table></div>
+          <p>The retry has to run the <b>whole transaction</b> again, from <code>BEGIN TRAN</code>, because that is what was rolled back. Keep it to a few tries with a short, growing pause, and re-raise anything that isn’t 1205.<span class="whyline"><b>Why?</b> Because the pause lets the winner finish first, and a cap on tries stops a real design problem hiding behind endless silent retries.</span></p>
+          <div class="codewrap"><pre class="code"><code>CREATE OR ALTER PROCEDURE dbo.usp_SettleLoan @LoanId INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET XACT_ABORT ON;
+    -- inside the caller's transaction? the deadlock kills that too, so let the caller retry
+    DECLARE @try INT = 1,
+            @max INT = CASE WHEN @@TRANCOUNT = 0 THEN 3 ELSE 1 END,
+            @pause CHAR(12);
+
+    WHILE 1 = 1
+    BEGIN
+        BEGIN TRY
+            BEGIN TRAN;
+                UPDATE dbo.Loan SET Status = 'Settled' WHERE LoanId = @LoanId;  -- Loan first
+                UPDATE dbo.Fee  SET Waived = 1        WHERE LoanId = @LoanId;  -- then Fee
+            COMMIT;
+            BREAK;                                         -- success: leave the loop
+        END TRY
+        BEGIN CATCH
+            IF XACT_STATE() &lt;&gt; 0 ROLLBACK;                 -- safety net: never leave a tran open
+            IF ERROR_NUMBER() &lt;&gt; 1205 OR @try &gt;= @max
+                THROW;                                     -- not a deadlock, or out of tries
+            SET @pause = CASE @try WHEN 1 THEN '00:00:00.100' ELSE '00:00:00.300' END;
+            SET @try += 1;
+            WAITFOR DELAY @pause;                          -- let the winner finish first
+        END CATCH;
+    END;
+END;</code></pre></div>
+          <p class="note">Retrying in the app works too (many data libraries have a retry policy), as long as it re-runs the whole unit of work. Anything outside the database, like an email sent half-way through, is <b>not</b> rolled back, which is one more reason to keep those out of transactions.</p>
+        </div>
+
+        <div class="sub">
+          <h3>Rules of thumb for deadlocks</h3>
+          <div class="rules">
+            <div><b>Don’t call blocking a deadlock.</b><span>A long wait is a queue; look for the head blocker.<span class="whyline"><b>Why?</b> Because a deadlock is ended by the lock monitor within seconds. A wait of minutes is someone holding locks too long, and the fix is different.</span></span></div>
+            <div><b>Pick one table order and write it down.</b><span>Borrower, Loan, Fee, Payment: everywhere, in every procedure.<span class="whyline"><b>Why?</b> Because opposite order is the most common deadlock of all, and a written rule is the only way a whole team keeps the same order.</span></span></div>
+            <div><b>Read-then-write? Use UPDLOCK.</b><span>Or do the maths in one UPDATE statement.<span class="whyline"><b>Why?</b> Because two sessions holding S locks and both wanting X is a circle. UPDLOCK makes the second one queue at the read instead.</span></span></div>
+            <div><b>Cover the hot lookups.</b><span>If a deadlock graph shows a SELECT, check its plan for a key lookup.<span class="whyline"><b>Why?</b> Because the lookup is the second lock that closes the circle with a writer. INCLUDE the columns and it disappears.</span></span></div>
+            <div><b>Mark background jobs as the loser.</b><span><code>SET DEADLOCK_PRIORITY LOW;</code> in batch jobs and reports.<span class="whyline"><b>Why?</b> Because a job can quietly retry later, while a borrower clicking "Pay" should never see an error. Low priority makes the job the victim.</span></span></div>
+            <div><b>Retry 1205 a few times, then give up loudly.</b><span>Whole transaction, short growing pause, then <code>THROW</code>.<span class="whyline"><b>Why?</b> Because endless retries hide a real design problem, while giving up loudly gets it noticed and fixed.</span></span></div>
+            <div><b>Look at the graph before guessing.</b><span>Check system_health for <code>xml_deadlock_report</code>.<span class="whyline"><b>Why?</b> Because the graph names the exact procedures, lines and locked objects. Guessing usually "fixes" the wrong query.</span></span></div>
+            <div><b>Count them.</b><span>Watch the "Number of Deadlocks/sec" counter over time.<span class="whyline"><b>Why?</b> Because a sudden jump after a release points straight at the new code, long before users complain.</span></span></div>
+          </div>
         </div>
       </section>
 
@@ -6011,7 +6837,7 @@ ORDER BY LoanId;</code></pre></div></div>
 
         <div class="sub">
           <h3>Deadlocks: why they happen and how to stop them</h3>
-          <p>A deadlock is two sessions each holding something the other one needs. Neither can move, so SQL Server picks a "victim", kills it with error 1205 and lets the other finish. The usual cause is two procs touching the same tables in opposite order.</p>
+          <p>A deadlock is two sessions each holding something the other one needs. Neither can move, so SQL Server picks a "victim", kills it with error 1205 and lets the other finish. The usual cause is two procs touching the same tables in opposite order. The full story, with how the victim is chosen and a retry proc, is in <a href="#deadlocks">Deadlocks deep dive</a>.</p>
           <div class="bench" id="dl">
             <div class="bench-bar">
               <span class="bench-label">Live demo</span>
