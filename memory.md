@@ -34,3 +34,14 @@ artifact version instead of a Jira ticket.
 
 ## Project layout
 - Split the single artifact page into index.html, style.css and script.js; removed build parts and version backups. (v12)
+
+## Intermediate lessons
+- Added NULL traps, constraints, window functions, CTEs/views/functions, dates and times, safe data fixes lessons. (v13)
+- Added EXISTS/IN/JOIN, triggers, stored procedures, strings and collations, XML, JSON lessons. (v14)
+- Added error handling, deadlocks, Extended Events and waits deep dives. (v15)
+
+## Quizzes and cheat sheet
+- Added a quiz to every topic plus a searchable, printable cheat sheet with score and TOC ticks. (v14)
+
+## JOINs
+- Broker table in the JOINs demo now shows the Active column used by the WHERE vs ON trap. (v15)

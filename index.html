@@ -82,9 +82,11 @@
         <li><a href="#locking">Locking and isolation</a></li>
         <li><a href="#deadlocks">Deadlocks</a></li>
         <li><a href="#deploy">Idempotent deploys</a></li>
+        <li><a href="#testing">Testing T-SQL</a></li>
         <li><a href="#dynamic">Dynamic SQL</a></li>
         <li><a href="#security">Security</a></li>
         <li><a href="#backup">Backup and recovery</a></li>
+        <li><a href="#agentjobs">SQL Agent jobs</a></li>
         <li><a href="#ha">High availability</a></li>
         <li><a href="#batching">Batching big writes</a></li>
         <li><a href="#partitioning">Partitioning and archiving</a></li>
@@ -92,6 +94,7 @@
         <li><a href="#more">More tricks</a></li>
         <li><a href="#features">Power features</a></li>
         <li><a href="#cheatsheet">Cheat sheet &amp; quizzes</a></li>
+        <li><a href="#review">Code review checklist</a></li>
         <li><a href="#habits">Five habits</a></li>
       </ol>
     </nav>
@@ -152,8 +155,10 @@
               <li><a href="#json">JSON in T-SQL</a></li>
               <li><a href="#totals">Subtotals</a></li>
               <li><a href="#deploy">Idempotent deploys</a></li>
+              <li><a href="#testing">Testing T-SQL</a></li>
               <li><a href="#security">Security and permissions</a></li>
               <li><a href="#backup">Backup and recovery</a></li>
+              <li><a href="#agentjobs">SQL Agent jobs</a></li>
             </ol></div>
             <div><span class="impact dba">Advanced</span><ol>
               <li><a href="#sniffing">Parameter sniffing</a></li>
@@ -171,6 +176,7 @@
               <li><a href="#partitioning">Partitioning and archiving</a></li>
               <li><a href="#more">More tricks</a></li>
               <li><a href="#cheatsheet">Cheat sheet and quizzes</a></li>
+              <li><a href="#review">Code review checklist</a></li>
             </ol></div>
           </div>
         </div>
@@ -5902,6 +5908,274 @@ DROP TABLE IF EXISTS #tmp;                    -- 2016+</code></pre></div>
         </div>
       </section>
 
+      <!-- TESTING -->
+      <section class="topic" id="testing">
+        <header>
+          <div class="eyebrow">Shipping</div>
+          <h2>Testing T-SQL: prove it works before it ships</h2>
+        </header>
+        <p>Car makers crash-test every new model with dummies before anyone drives it. They don’t wait for a real crash to find out the seatbelt was fitted backwards. A <b>test</b> does the same for your code: it runs the procedure on made-up data, in a safe place, and checks the answer automatically. If someone breaks it next month, the test goes red before a borrower ever sees the bug.</p>
+        <div class="callout">Related lessons: <a href="#procs">Stored procedure craft</a> (how to write the procs you are testing), <a href="#errors">Error handling</a> (THROW and TRY/CATCH, which the error tests rely on), <a href="#datafix">Safe data fixes</a> (dry runs and row-count guards for one-off changes), <a href="#triggers">Triggers</a> (test them with 0, 1 and many rows), <a href="#deploy">Idempotent deploys</a> and the <a href="#more">Prove a refactor with EXCEPT</a> card.</div>
+
+        <div class="sub">
+          <h3>Why test database code at all?</h3>
+          <p>A stored procedure is a program. It has <code>IF</code>s, maths and edge cases, so it has bugs like any other program. In a loan system those bugs are money: a payment that never lowers the balance, a fee charged twice, a loan that goes below zero. Clicking through the app by hand finds some of them once. A test finds them <b>every time anyone changes anything</b>, in seconds.<span class="whyline"><b>Why?</b> Because the bug that hurts is usually not in the code you just wrote. It is in the old code your change quietly broke, which nobody thought to click through again.</span></p>
+          <p>A <b>unit test</b> checks one small behaviour of one piece of code. Every unit test has the same three steps, like testing a vending machine:</p>
+          <div class="tbl-wrap"><table class="grid tqa-aaa">
+            <thead><tr><th>Step</th><th>Vending machine</th><th>Loan payment proc</th></tr></thead>
+            <tbody>
+              <tr><td>Arrange</td><td>Fill slot B4 with one can of cola</td><td>Put one loan with a balance of 1,000 in an empty Loan table</td></tr>
+              <tr><td>Act</td><td>Put in $2 and press B4</td><td><code>EXEC dbo.Loan_ApplyPayment @LoanId = 1, @Amount = 250</code></td></tr>
+              <tr><td>Assert</td><td>One cola came out, the change is right</td><td>Balance is now 750, and exactly one Payment row of 250 exists</td></tr>
+            </tbody>
+          </table></div>
+          <p class="note">A good test checks <b>one</b> behaviour and is named like a sentence: "test overpayment is rejected". When it goes red, the name alone tells you what broke.</p>
+        </div>
+
+        <div class="sub">
+          <h3>tSQLt: a test framework that lives inside SQL Server</h3>
+          <p><b>tSQLt</b> is a free, open-source unit-testing framework for SQL Server. Your tests are ordinary stored procedures written in T-SQL, so you don’t need another language. A few ideas make it work:</p>
+          <ul class="tqa-list">
+            <li><b>Test classes are schemas.</b> <code>EXEC tSQLt.NewTestClass 'LoanPaymentTests';</code> creates a schema that holds related tests.<span class="whyline"><b>Why?</b> Because grouping tests by the thing they test lets you run just that group while you work on it, and keeps hundreds of tests tidy.</span></li>
+            <li><b>A test is a procedure whose name starts with "test".</b> Names can have spaces inside square brackets: <code>[test overpayment is rejected]</code>.<span class="whyline"><b>Why?</b> Because tSQLt finds tests by that prefix, so a helper procedure in the same schema with a different name is never run as a test by accident.</span></li>
+            <li><b>Every test runs inside a transaction that is rolled back.</b> Whatever it inserts, fakes or changes is undone when it finishes, pass or fail.<span class="whyline"><b>Why?</b> Because each test then starts from the same clean state, so tests can’t break each other and the database is left exactly as it was.</span></li>
+            <li><b>A procedure called <code>SetUp</code> in the class runs before each test.</b><span class="whyline"><b>Why?</b> Because most tests in a class need the same fake tables. Writing the arrange step once means fixing it once when the table changes.</span></li>
+          </ul>
+          <div class="tbl-wrap"><table class="grid tqa-api">
+            <thead><tr><th>Procedure</th><th>What it does</th></tr></thead>
+            <tbody>
+              <tr><td>tSQLt.NewTestClass</td><td>Creates a test class (a schema) for your tests. Running it again starts that class fresh.</td></tr>
+              <tr><td>tSQLt.FakeTable</td><td>Swaps a table for an <b>empty copy with no constraints</b>, so you insert only the columns your test needs. Identity, defaults and computed columns are left out unless you ask: <code>@Identity = 1</code>, <code>@Defaults = 1</code>, <code>@ComputedColumns = 1</code>.</td></tr>
+              <tr><td>tSQLt.SpyProcedure</td><td>Swaps a procedure for a fake that just writes each call, with its parameters, to a log table named <code>&lt;proc&gt;_SpyProcedureLog</code>.</td></tr>
+              <tr><td>tSQLt.AssertEquals</td><td>Fails the test if two values differ: <code>@Expected</code>, <code>@Actual</code>.</td></tr>
+              <tr><td>tSQLt.AssertEqualsTable</td><td>Fails the test if two tables hold different rows (you name them, e.g. <code>'#Expected', '#Actual'</code>). Row order doesn’t matter.</td></tr>
+              <tr><td>tSQLt.ExpectException</td><td>Says "from here on, an error must happen". Optional filters such as <code>@ExpectedErrorNumber</code> and <code>@ExpectedMessage</code>. Only one per test.</td></tr>
+              <tr><td>tSQLt.Run / tSQLt.RunAll</td><td>Runs one class (or one test), or every test in the database, and prints a summary.</td></tr>
+            </tbody>
+          </table></div>
+          <div class="codewrap"><pre class="code"><code>-- DEV or BUILD server only. Once per server, as sysadmin:
+--   run PrepareServer.sql from the tSQLt download (it turns on CLR and installs a certificate)
+-- then once in each database you want to test:
+--   run tSQLt.class.sql
+
+-- check the two server settings tSQLt cares about
+SELECT name, value_in_use
+FROM   sys.configurations
+WHERE  name IN ('clr enabled', 'clr strict security');   -- strict security: SQL Server 2017+</code></pre></div>
+          <p>tSQLt contains a small .NET (CLR) assembly, so CLR must be enabled. SQL Server 2017 and later also have <b>clr strict security</b> switched on by default, which only lets <em>trusted</em> assemblies load. Current tSQLt downloads handle that with <code>PrepareServer.sql</code>, which signs things with a certificate, so you don’t need to switch strict security off or mark the database TRUSTWORTHY.<span class="whyline"><b>Why?</b> Because turning off a server-wide security check just to run tests would weaken the whole server. A certificate trusts only assemblies signed with it, not everything.</span></p>
+          <div class="callout bad"><b>Never install tSQLt on production.</b> Install it on developer and build databases only.<span class="whyline"><b>Why?</b> Because tSQLt can swap real tables and procedures for fakes, and it adds a CLR assembly and lots of objects. None of that belongs next to real borrowers’ money.</span></div>
+        </div>
+
+        <div class="sub">
+          <h3>A full worked example: dbo.Loan_ApplyPayment</h3>
+          <p>Here is the procedure under test. It takes a payment, refuses bad amounts and overpayments with <code>THROW</code>, lowers the balance and records the payment.</p>
+          <div class="codewrap"><pre class="code"><code>CREATE OR ALTER PROCEDURE dbo.Loan_ApplyPayment
+    @LoanId INT,
+    @Amount DECIMAL(12,2)
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET XACT_ABORT ON;
+
+    IF @Amount IS NULL OR @Amount &lt;= 0
+        THROW 50010, 'Payment amount must be more than zero.', 1;
+
+    DECLARE @Bal DECIMAL(12,2);
+
+    BEGIN TRAN;
+        SELECT @Bal = Balance
+        FROM   dbo.Loan WITH (UPDLOCK)        -- reserve the row: see Deadlocks
+        WHERE  LoanId = @LoanId;
+
+        IF @Bal IS NULL
+            THROW 50011, 'Loan not found.', 1;
+        IF @Amount &gt; @Bal
+            THROW 50012, 'Payment is more than the balance.', 1;
+
+        UPDATE dbo.Loan
+        SET    Balance = Balance - @Amount
+        WHERE  LoanId = @LoanId;
+
+        INSERT dbo.Payment (LoanId, Amount, PaidOn)
+        VALUES (@LoanId, @Amount, SYSUTCDATETIME());
+    COMMIT;
+END;</code></pre></div>
+          <p><b>Test 1, the happy path.</b> Fake both tables, add one loan, pay 250, then check one value and one whole table.</p>
+          <div class="codewrap"><pre class="code"><code>EXEC tSQLt.NewTestClass 'LoanPaymentTests';
+GO
+CREATE PROCEDURE LoanPaymentTests.[test payment reduces balance and writes a Payment row]
+AS
+BEGIN
+    -- arrange: empty stand-ins for the real tables
+    EXEC tSQLt.FakeTable 'dbo.Loan';
+    EXEC tSQLt.FakeTable 'dbo.Payment';
+    INSERT dbo.Loan (LoanId, Balance) VALUES (1, 1000.00);   -- only the columns this test needs
+
+    -- act
+    EXEC dbo.Loan_ApplyPayment @LoanId = 1, @Amount = 250.00;
+
+    -- assert 1: one value
+    DECLARE @Bal DECIMAL(12,2) = (SELECT Balance FROM dbo.Loan WHERE LoanId = 1);
+    EXEC tSQLt.AssertEquals @Expected = 750.00, @Actual = @Bal;
+
+    -- assert 2: a whole table (PaidOn is left out: it is different on every run)
+    SELECT LoanId, Amount INTO #Actual FROM dbo.Payment;
+    SELECT TOP (0) * INTO #Expected FROM #Actual;           -- same columns, no rows
+    INSERT #Expected (LoanId, Amount) VALUES (1, 250.00);
+    EXEC tSQLt.AssertEqualsTable '#Expected', '#Actual';
+END;
+GO</code></pre></div>
+          <p>Because the faked Loan table has no constraints, the test only fills <code>LoanId</code> and <code>Balance</code>, not the borrower, broker, dates and status a real row would need.<span class="whyline"><b>Why?</b> Because a test that needs 15 columns of setup is hard to read and breaks whenever an unrelated column is added. Two columns show exactly what the test is about.</span></p>
+          <p>Compare only the columns you care about, and leave out anything that changes on every run, like <code>PaidOn</code> or an identity value.<span class="whyline"><b>Why?</b> Because a test that compares the current time can never match its expected row, so it fails every run and people learn to ignore it.</span></p>
+          <p><b>Test 2, the error path.</b> Overpaying must fail with error 50012.</p>
+          <div class="codewrap"><pre class="code"><code>CREATE PROCEDURE LoanPaymentTests.[test overpayment is rejected]
+AS
+BEGIN
+    EXEC tSQLt.FakeTable 'dbo.Loan';
+    EXEC tSQLt.FakeTable 'dbo.Payment';
+    INSERT dbo.Loan (LoanId, Balance) VALUES (1, 1000.00);
+
+    -- say what should go wrong BEFORE the line that does it
+    EXEC tSQLt.ExpectException @ExpectedErrorNumber = 50012;
+
+    EXEC dbo.Loan_ApplyPayment @LoanId = 1, @Amount = 1200.00;
+END;
+GO
+
+EXEC tSQLt.Run 'LoanPaymentTests';   -- one class while you work
+EXEC tSQLt.RunAll;                   -- everything, before you ship</code></pre></div>
+          <p>Always say <em>which</em> error you expect, not just "some error".<span class="whyline"><b>Why?</b> Because a typo or a missing table also raises an error. A test that accepts any error would pass for the wrong reason and hide the real bug.</span></p>
+          <p>tSQLt prints a table with one row per test, marked <b>Success</b>, <b>Failure</b> or <b>Error</b>, then a summary line. <b>Failure</b> means an assert said "no". <b>Error</b> means something unexpected blew up, like a THROW the test didn’t ask for.</p>
+          <p>If the proc calls another proc, say <code>dbo.Borrower_SendReceipt</code> to email the borrower, spy on it. The test then checks that it <em>was called</em>, with the right values, without sending anything.<span class="whyline"><b>Why?</b> Because a unit test should test one proc. You don’t want it emailing real people, or failing because the mail server is down.</span></p>
+          <div class="codewrap"><pre class="code"><code>EXEC tSQLt.SpyProcedure 'dbo.Borrower_SendReceipt';   -- now it only logs calls
+EXEC dbo.Loan_ApplyPayment @LoanId = 1, @Amount = 250.00;
+
+SELECT LoanId, Amount INTO #Actual FROM dbo.Borrower_SendReceipt_SpyProcedureLog;</code></pre></div>
+          <p class="note">FakeTable means the test is <b>not</b> checking the table’s own constraints. Test those separately (tSQLt has <code>tSQLt.ApplyConstraint</code> to put one constraint back on a faked table). And if a proc does its own full <code>ROLLBACK</code>, for example in a CATCH block, that also ends tSQLt’s test transaction, and tSQLt reports an error instead of a pass or fail.</p>
+
+          <div class="bench" id="tqaR">
+            <div class="bench-bar">
+              <span class="bench-label">Live demo · plant a bug, run the tests</span>
+            </div>
+            <div class="bench-bar">
+              <div class="seg tqa-seg" id="tqaRB" role="group" aria-label="Planted bug">
+                <button type="button" data-v="none" aria-pressed="false">No bug</button>
+                <button type="button" data-v="over" aria-pressed="false">Overpayment allowed</button>
+                <button type="button" data-v="bal" aria-pressed="false">Balance not reduced</button>
+                <button type="button" data-v="row" aria-pressed="true">Payment row missing</button>
+                <button type="button" data-v="null" aria-pressed="false">NULL amount accepted</button>
+                <button type="button" data-v="edge" aria-pressed="false">Exact payoff refused</button>
+              </div>
+            </div>
+            <fieldset class="tqa-pick" id="tqaRT">
+              <legend>Tests you have written</legend>
+              <label><input type="checkbox" data-t="happy" checked> <span>payment reduces balance</span></label>
+              <label><input type="checkbox" data-t="row"> <span>payment writes one Payment row</span></label>
+              <label><input type="checkbox" data-t="over" checked> <span>overpayment is rejected</span></label>
+              <label><input type="checkbox" data-t="null"> <span>NULL amount is rejected</span></label>
+              <label><input type="checkbox" data-t="payoff"> <span>exact payoff leaves zero</span></label>
+            </fieldset>
+            <div class="bench-bar">
+              <button type="button" class="btn" id="tqaRGo">Run tests</button>
+              <button type="button" class="btn ghost" id="tqaRAll">Tick all</button>
+            </div>
+            <div class="plain"><b>In plain English</b><p>A teammate has slipped one bug into <code>dbo.Loan_ApplyPayment</code> (or none). You decide which tests exist by ticking them, then press <b>Run tests</b>. Each test fakes the tables, puts in a loan of 1,000, makes a payment and checks the result. Did your tests catch the bug, or did it ship with everything green?</p></div>
+            <div class="key"><span><i class="sw green"></i>Success</span><span><i class="sw red"></i>Failure</span><span><i class="sw orange"></i>Error</span><span><i class="sw dim"></i>not written</span></div>
+            <div class="tqa-board">
+              <div class="tqa-proc">
+                <div class="tqa-cap">dbo.Loan_ApplyPayment, as shipped</div>
+                <pre id="tqaRP"></pre>
+              </div>
+              <div class="tqa-tests" id="tqaRL" aria-live="polite"></div>
+            </div>
+            <div class="statebox kv4" id="tqaRS"></div>
+            <div class="verdict" id="tqaRV"></div>
+            <p class="note">A model, not a real tSQLt run. Failure messages are shortened versions of what tSQLt prints. Every test fakes Loan and Payment and starts from a balance of 1,000.</p>
+          </div>
+        </div>
+
+        <div class="sub">
+          <h3>What to test: the edges, not just the middle</h3>
+          <p>The happy path ("pay 250 off 1,000") almost always works, because it is the case the developer tried. Bugs live at the edges. For each proc, walk through this list and write a test for every edge that applies.</p>
+          <div class="rules">
+            <div><b>NULLs</b><span>Pass NULL for each parameter, and put NULLs in the rows the proc reads.<span class="whyline"><b>Why?</b> Because any comparison with NULL is UNKNOWN, so an <code>IF</code> guard can quietly let it through. See <a href="#nulls">NULL traps</a>.</span></span></div>
+            <div><b>Zero rows</b><span>A LoanId that doesn’t exist, an empty table, a filter that matches nothing.<span class="whyline"><b>Why?</b> Because an UPDATE that matches nothing succeeds silently. Without a check the proc reports success and changes nothing.</span></span></div>
+            <div><b>Many rows</b><span>Procs and triggers that work on sets: try 0, 1 and 500 rows.<span class="whyline"><b>Why?</b> Because code written with one row in mind (a variable that holds "the" row) passes every one-row test and breaks on a bulk change. See <a href="#triggers">Triggers</a>.</span></span></div>
+            <div><b>Boundaries</b><span>0, one cent, exactly the balance, one cent over, the last day of the month.<span class="whyline"><b>Why?</b> Because <code>&gt;</code> versus <code>&gt;=</code> bugs only show up exactly on the line. Paying off a loan in full is the boundary borrowers hit most.</span></span></div>
+            <div><b>Duplicates</b><span>The same payment sent twice, two rows with the same key in an import.<span class="whyline"><b>Why?</b> Because apps retry, users double-click and files get loaded twice. Charging a borrower twice is a real-money bug.</span></span></div>
+            <div><b>Error paths</b><span>Every <code>THROW</code> in the proc deserves a test that makes it happen.<span class="whyline"><b>Why?</b> Because error code runs rarely, so it is the code most likely to be broken when it finally matters. See <a href="#errors">Error handling</a>.</span></span></div>
+            <div><b>Permissions</b><span>Run as a user who only has <code>EXECUTE</code> on the proc (<code>EXECUTE AS USER</code>), in a test database.<span class="whyline"><b>Why?</b> Because the proc works for you as an admin, then fails in production where the app login has far fewer rights. See <a href="#security">Security</a>.</span></span></div>
+            <div><b>What it must NOT touch</b><span>Check that other loans’ rows are unchanged after the call.<span class="whyline"><b>Why?</b> Because a missing or wrong <code>WHERE</code> changes every loan. Testing only the target row would never notice.</span></span></div>
+          </div>
+          <p><b>What not to test.</b> Don’t test SQL Server itself (that an INSERT inserts). Don’t test how the proc does its job inside, like a temp table name or a join order, only what comes out. Don’t use unit tests for speed: that is a job for <a href="#plans">execution plans</a> and real-sized data.<span class="whyline"><b>Why?</b> Because tests tied to the inside break every time you improve the code, even when the answer is still right, and people stop trusting red.</span></p>
+        </div>
+
+        <div class="sub">
+          <h3>No framework? Plain T-SQL tests still work</h3>
+          <p>You can test without tSQLt: open a transaction, arrange, act, assert with <code>IF ... THROW</code>, and always roll back. It runs against the <b>real</b> tables, so you have to fill every required column and respect foreign keys, and it must only ever run on a dev or test database.</p>
+          <div class="codewrap"><pre class="code"><code>-- a plain T-SQL test: dev or test database only, never production
+SET XACT_ABORT ON;
+BEGIN TRY
+    BEGIN TRAN;
+        -- arrange: real table, so every NOT NULL column and foreign key must be satisfied
+        INSERT dbo.Loan (LoanId, BorrowerId, BrokerId, Amount, Balance, Status)
+        VALUES (990001, 1, 1, 1000.00, 1000.00, 'Current');
+
+        -- act
+        EXEC dbo.Loan_ApplyPayment @LoanId = 990001, @Amount = 250.00;
+
+        -- assert: written so that NULL fails too
+        DECLARE @Bal DECIMAL(12,2) = (SELECT Balance FROM dbo.Loan WHERE LoanId = 990001);
+        IF @Bal IS NULL OR @Bal &lt;&gt; 750.00
+            THROW 50900, 'FAIL: balance should be 750.00', 1;
+
+        IF (SELECT COUNT(*) FROM dbo.Payment
+            WHERE LoanId = 990001 AND Amount = 250.00) &lt;&gt; 1
+            THROW 50901, 'FAIL: expected exactly one Payment row of 250.00', 1;
+
+        PRINT 'PASS: payment reduces balance and writes one Payment row';
+    ROLLBACK;                    -- always undo: a test leaves no trace
+END TRY
+BEGIN CATCH
+    IF @@TRANCOUNT &gt; 0 ROLLBACK;
+    THROW;                       -- show the FAIL message, or the real error
+END CATCH;</code></pre></div>
+          <div class="callout bad">Never write the assert as plain <code>IF @Bal &lt;&gt; 750</code>.<span class="whyline"><b>Why?</b> Because if a bug sets the balance to NULL, <code>NULL &lt;&gt; 750</code> is UNKNOWN, the THROW is skipped and the test prints PASS. The broken proc gets a green tick.</span></div>
+          <p>To compare whole result sets, use <code>EXCEPT</code> <b>both ways</b>, as in the <a href="#more">Prove a refactor with EXCEPT</a> card: save the expected and actual rows into temp tables, and fail if either direction returns a row. EXCEPT ignores duplicate copies, so also compare the row counts.<span class="whyline"><b>Why?</b> Because one direction only finds rows that are missing. Extra rows the proc should not have returned only show up in the other direction.</span></p>
+          <div class="codewrap"><pre class="code"><code>IF EXISTS (SELECT * FROM #Expected EXCEPT SELECT * FROM #Actual)
+OR EXISTS (SELECT * FROM #Actual EXCEPT SELECT * FROM #Expected)
+    THROW 50902, 'FAIL: result rows differ', 1;</code></pre></div>
+        </div>
+
+        <div class="sub">
+          <h3>Tests in the pipeline</h3>
+          <p>Tests pay off when they run <b>automatically on every change</b>, not when someone remembers. A typical build does this:</p>
+          <ol class="tqa-steps">
+            <li><b>Build a fresh database from the scripts in source control</b>, the same scripts that deploy to production (<a href="#deploy">Idempotent deploys</a>).<span class="whyline"><b>Why?</b> Because it proves the scripts build a working database from nothing, and the tests check the code you are about to ship, not something someone edited by hand.</span></li>
+            <li><b>Install tSQLt and your test classes there.</b> Tests are scripts in source control too.<span class="whyline"><b>Why?</b> Because a test that only exists on one developer’s laptop protects nobody else’s changes.</span></li>
+            <li><b>Run <code>EXEC tSQLt.RunAll;</code></b> and let any failure fail the build: RunAll raises an error if any test fails or errors.<span class="whyline"><b>Why?</b> Because a red test that doesn’t stop anything gets ignored. A blocked build gets fixed today.</span></li>
+            <li><b>Publish the results</b>: <code>EXEC tSQLt.XmlResultFormatter;</code> outputs them as JUnit-style XML that most CI tools can display. Run it even when RunAll failed, or the report never appears.<span class="whyline"><b>Why?</b> Because the team can see which test failed and since when, without anyone connecting to the build database.</span></li>
+            <li><b>Throw the build database away.</b><span class="whyline"><b>Why?</b> Because the next build starts from scratch again, so leftovers from an old run can never make a broken change look fine.</span></li>
+          </ol>
+          <p>Tests are also <b>documentation that can’t go out of date</b>. A new teammate who reads <code>[test exact payoff leaves zero]</code> and <code>[test overpayment is rejected]</code> learns the payment rules in ten seconds, and if the rules change without the tests changing, the build says so.<span class="whyline"><b>Why?</b> Because a written spec can quietly drift from the code, but a test that disagrees with the code fails loudly.</span></p>
+          <p>When you fix a bug, <b>write the test first</b>: a test that fails because of the bug, then the fix that makes it pass.<span class="whyline"><b>Why?</b> Because a red-then-green test proves the fix works, and it stays in the suite so that same bug can never come back unnoticed.</span></p>
+        </div>
+
+        <div class="sub">
+          <h3>Rules of thumb for testing</h3>
+          <div class="rules">
+            <div><b>Arrange, act, assert. One behaviour per test.</b><span>Name it like a sentence: "test overpayment is rejected".<span class="whyline"><b>Why?</b> Because when a small, well-named test goes red, the name tells you what broke before you read any code.</span></span></div>
+            <div><b>Fake what you don’t test.</b><span><code>FakeTable</code> for tables, <code>SpyProcedure</code> for other procs.<span class="whyline"><b>Why?</b> Because then the test depends only on the code under test, not on whatever data or email server happens to be around.</span></span></div>
+            <div><b>Expect a specific error.</b><span><code>ExpectException @ExpectedErrorNumber = 50012</code>, called before the failing line.<span class="whyline"><b>Why?</b> Because "any error" also passes when a typo or a missing table blows up, so the test passes for the wrong reason.</span></span></div>
+            <div><b>Test the edges.</b><span>NULL, 0 rows, many rows, 0, exact payoff, one cent over, duplicates.<span class="whyline"><b>Why?</b> Because the middle case is the one the developer already tried by hand. Real bugs sit on the edges.</span></span></div>
+            <div><b>Make NULL fail your asserts.</b><span><code>IF @x IS NULL OR @x &lt;&gt; 750</code>, and always roll back.<span class="whyline"><b>Why?</b> Because a plain <code>&lt;&gt;</code> treats NULL as "not different", so a NULL bug gets a green tick.</span></span></div>
+            <div><b>Green is not proof of no bugs.</b><span>It only means no test you wrote found one.<span class="whyline"><b>Why?</b> Because a bug in something no test checks, like a missing Payment row, ships with every test green.</span></span></div>
+            <div><b>Every bug fix gets a test.</b><span>Make it fail first, then fix.<span class="whyline"><b>Why?</b> Because the bug that happened once is the one most likely to come back in the next change.</span></span></div>
+            <div><b>Tests run in the build, never on production.</b><span>Fresh database from scripts, <code>tSQLt.RunAll</code>, then throw it away.<span class="whyline"><b>Why?</b> Because automatic tests catch every change, and tSQLt’s fakes and CLR assembly have no business near real money.</span></span></div>
+          </div>
+        </div>
+      </section>
+
       <!-- DYNAMIC -->
       <section class="topic" id="dynamic">
         <header>
@@ -6342,6 +6616,383 @@ SELECT * FROM msdb.dbo.suspect_pages;              -- pages that failed a check
 -- then take a fresh log backup and restore that WITH RECOVERY
 RESTORE DATABASE LoanDB PAGE = '1:57' FROM DISK = 'B:\bak\LoanDB_FULL_20261122.bak' WITH NORECOVERY;</code></pre></div>
           <div class="callout bad"><code>DBCC CHECKDB ... REPAIR_ALLOW_DATA_LOSS</code> does exactly what its name says: it fixes the structure by throwing away whatever data is in the way. It's the last resort, after every restore option has failed.</div>
+        </div>
+      </section>
+
+      <!-- AGENTJOBS -->
+      <section class="topic" id="agentjobs">
+        <header>
+          <div class="eyebrow">Resilience</div>
+          <h2>SQL Agent jobs: the night shift that must not fail silently</h2>
+        </header>
+        <p>While everyone sleeps, a loan company still has work to do: import the bank’s payments, add late fees to loans in arrears, refresh the report the collections team reads at 8 a.m. In SQL Server that night shift is <b>SQL Server Agent</b>. Think of it as a worker with a clipboard: a list of tasks, a start time and a logbook. A worker who fails and tells you is fine. The dangerous one fails, writes “all done!” in the logbook and goes home.</p>
+        <div class="callout">This lesson is about the jobs themselves. Related lessons: backup schedules in <a href="#backup">Backup and recovery</a>, jobs on failover partners in <a href="#ha">High availability</a>, chunking big writes in <a href="#batching">Batching</a>, <code>XACT_ABORT</code> and <code>THROW</code> in <a href="#errors">Error handling</a>, retrying error 1205 in <a href="#deadlocks">Deadlocks</a>, the app lock in <a href="#locking">Locking</a>, tracing in <a href="#xevents">Extended Events</a> and logins in <a href="#security">Security</a>.</div>
+
+        <div class="sub">
+          <h3>What SQL Server Agent is</h3>
+          <p>Agent is a separate Windows service (<code>SQLSERVERAGENT</code>, or <code>SQLAgent$NAME</code> for a named instance) that sits next to the database engine and runs things on a timetable. Everything it knows lives in the <code>msdb</code> system database.</p>
+          <div class="tbl-wrap"><table class="grid agt-terms">
+            <thead><tr><th>Word</th><th>What it is</th><th>Night-shift version</th></tr></thead>
+            <tbody>
+              <tr><td>Job</td><td>A named unit of work with an owner, an on/off switch and notification settings.</td><td>one task sheet on the clipboard</td></tr>
+              <tr><td>Step</td><td>One action inside a job: T-SQL, PowerShell, a command line, an SSIS package. Each step says what to do next on success and on failure.</td><td>the numbered lines on the sheet</td></tr>
+              <tr><td>Schedule</td><td>When the job starts: daily at 01:00, every 15 minutes, when Agent starts. One schedule can be shared by many jobs.</td><td>the shift start time</td></tr>
+              <tr><td>History</td><td>One row per step run plus one “job outcome” row per run, in <code>msdb.dbo.sysjobhistory</code>.</td><td>the logbook</td></tr>
+              <tr><td>Operator</td><td>A name plus an email address Agent can notify.</td><td>who to phone when it goes wrong</td></tr>
+              <tr><td>Alert</td><td>A rule that reacts to an error number or severity and notifies an operator.</td><td>the smoke alarm</td></tr>
+            </tbody>
+          </table></div>
+          <div class="tbl-wrap"><table class="grid agt-where">
+            <thead><tr><th>Where you run</th><th>Agent?</th><th>Notes</th></tr></thead>
+            <tbody>
+              <tr><td>SQL Server Standard, Enterprise, Developer (Windows)</td><td>Yes</td><td>Set the service’s start mode to Automatic.</td></tr>
+              <tr><td>SQL Server on Linux (2017 CU4+)</td><td>Yes</td><td>Off until you switch it on with <code>mssql-conf set sqlagent.enabled true</code>.</td></tr>
+              <tr><td>SQL Server Express</td><td>No</td><td>Use Windows Task Scheduler running <code>sqlcmd</code>.</td></tr>
+              <tr><td>Azure SQL Managed Instance</td><td>Yes</td><td>Mostly the same, with a few differences (for example, no command-line or PowerShell steps).</td></tr>
+              <tr><td>Azure SQL Database</td><td>No</td><td>Use <b>Elastic Jobs</b> (or Azure Automation) instead.</td></tr>
+            </tbody>
+          </table></div>
+          <p class="note">If Agent is not there, nothing in this lesson runs. The first check on any new server: is the Agent service running, and will it start again after a reboot?<span class="whyline"><b>Why?</b> Because a stopped Agent runs no jobs and sends no emails, so nothing tells you it is stopped. Checking takes a minute; finding out later can take weeks.</span></p>
+        </div>
+
+        <div class="sub">
+          <h3>Building a job in T-SQL</h3>
+          <p>You can click a job together in SSMS, but a script can be reviewed, kept in source control and re-run on the next server. Five procedures in <code>msdb</code> do the work: create the job, add steps, create a schedule, attach it, and tell the job which server runs it.</p>
+          <div class="codewrap"><pre class="code"><code>USE msdb;
+GO
+-- the operator must exist before the job can name it
+IF NOT EXISTS (SELECT 1 FROM msdb.dbo.sysoperators WHERE name = N'DBA Team')
+    EXEC msdb.dbo.sp_add_operator @name = N'DBA Team', @email_address = N'dba-team@example.com';
+
+-- safe to re-run: drop the old copy first (this also deletes the job's history)
+IF EXISTS (SELECT 1 FROM msdb.dbo.sysjobs WHERE name = N'Nightly - Apply late fees')
+    EXEC msdb.dbo.sp_delete_job @job_name = N'Nightly - Apply late fees',
+                                @delete_unused_schedule = 1;
+
+EXEC msdb.dbo.sp_add_job
+     @job_name                   = N'Nightly - Apply late fees',
+     @description                = N'Adds a late fee to every loan in arrears.',
+     @owner_login_name           = N'sa',             -- not a person (see the traps below)
+     @notify_level_email         = 2,                 -- 2 = email on failure
+     @notify_email_operator_name = N'DBA Team';
+
+EXEC msdb.dbo.sp_add_jobstep
+     @job_name          = N'Nightly - Apply late fees',
+     @step_id           = 1,
+     @step_name         = N'Apply late fees',
+     @subsystem         = N'TSQL',
+     @database_name     = N'LoanDB',
+     @command           = N'EXEC dbo.usp_ApplyLateFees;',
+     @retry_attempts    = 2,                          -- try again up to twice...
+     @retry_interval    = 5,                          -- ...waiting 5 MINUTES each time
+     @on_success_action = 1,                          -- 1 = quit reporting success
+     @on_fail_action    = 2;                          -- 2 = quit reporting failure
+
+EXEC msdb.dbo.sp_add_schedule
+     @schedule_name     = N'Daily 01:00',
+     @freq_type         = 4,                          -- 4 = daily (8 = weekly, 16 = monthly)
+     @freq_interval     = 1,                          -- every 1 day
+     @active_start_time = 10000;                      -- HHMMSS as a number: 01:00:00
+
+EXEC msdb.dbo.sp_attach_schedule
+     @job_name = N'Nightly - Apply late fees', @schedule_name = N'Daily 01:00';
+
+EXEC msdb.dbo.sp_add_jobserver
+     @job_name = N'Nightly - Apply late fees';        -- run it on this server
+GO</code></pre></div>
+          <div class="tbl-wrap"><table class="grid agt-act">
+            <thead><tr><th>Value</th><th>@on_success_action / @on_fail_action means</th></tr></thead>
+            <tbody>
+              <tr><td>1</td><td>Quit the job reporting <b>success</b> (the default for on success)</td></tr>
+              <tr><td>2</td><td>Quit the job reporting <b>failure</b> (the default for on failure)</td></tr>
+              <tr><td>3</td><td>Go to the next step</td></tr>
+              <tr><td>4</td><td>Go to step <code>@on_success_step_id</code> / <code>@on_fail_step_id</code></td></tr>
+            </tbody>
+          </table></div>
+          <p>The job’s final result is decided by the <b>last step that runs</b> and the action it takes. A job whose step 2 failed can still end “succeeded” if step 2 said “go to the next step” and step 3 quit with success. Hold that thought: it is trap number 2.<span class="whyline"><b>Why?</b> Because Agent does not add up the steps. It only reports how the job ended, so a failure in the middle can be hidden by a happy last step.</span></p>
+          <p>The <code>IF EXISTS … sp_delete_job</code> guard makes the script safe to run twice, the same idea as <a href="#deploy">idempotent deploy scripts</a>. If you need to keep the history, change the job in place with <code>sp_update_job</code> and <code>sp_update_jobstep</code> instead.<span class="whyline"><b>Why?</b> Because deleting a job deletes its rows in <code>sysjobhistory</code> too. Drop-and-create is tidy for a new server but wipes the logbook on an old one.</span></p>
+          <p class="note">Times are the server’s local time. <code>@retry_interval</code> is in minutes, not seconds. Weekly schedules use <code>@freq_interval</code> as a list of days added together (1 = Sunday, 2 = Monday, 4 = Tuesday …) and need <code>@freq_recurrence_factor = 1</code>.</p>
+        </div>
+
+        <div class="sub">
+          <h3>Night shift simulator</h3>
+          <p>One job, three steps, one night. Step 2 adds the late fees and something goes wrong part-way through. Change how the job is built, press <b>Run</b>, and see what the logbook says, whether the fees were really added and whether anyone got an email.</p>
+          <div class="bench" id="agtN">
+            <div class="bench-bar">
+              <span class="bench-label">Live demo · Nightly - Apply late fees</span>
+              <span class="pill mute" id="agtNC">06:00</span>
+              <button type="button" class="btn" id="agtNGo">Run</button>
+            </div>
+            <div class="agt-ctl">
+              <div><span class="agt-cl">Step 2’s CATCH block</span>
+                <div class="seg agt-seg" id="agtNS" role="group" aria-label="Step 2 error handling">
+                  <button type="button" data-v="eat" aria-pressed="true">PRINTs and carries on</button>
+                  <button type="button" data-v="throw" aria-pressed="false">logs, then THROW</button>
+                </div></div>
+              <div><span class="agt-cl">Step 2 on failure</span>
+                <div class="seg agt-seg" id="agtNF" role="group" aria-label="Step 2 on failure action">
+                  <button type="button" data-v="quit" aria-pressed="true">2 · quit with failure</button>
+                  <button type="button" data-v="next" aria-pressed="false">3 · go to next step</button>
+                </div></div>
+              <div><span class="agt-cl">Step 2 retry attempts</span>
+                <div class="seg mono agt-seg" id="agtNR" role="group" aria-label="Retry attempts">
+                  <button type="button" data-v="0" aria-pressed="true">0</button>
+                  <button type="button" data-v="2" aria-pressed="false">2 (30 min apart)</button>
+                </div></div>
+              <div><span class="agt-cl">Job notification</span>
+                <div class="seg agt-seg" id="agtNO" role="group" aria-label="Notify operator">
+                  <button type="button" data-v="yes" aria-pressed="true">email DBA Team on failure</button>
+                  <button type="button" data-v="no" aria-pressed="false">none</button>
+                </div></div>
+              <div><span class="agt-cl">What goes wrong in step 2</span>
+                <div class="seg agt-seg" id="agtNE" role="group" aria-label="Error type">
+                  <button type="button" data-v="permanent" aria-pressed="true">bad data (every time)</button>
+                  <button type="button" data-v="transient" aria-pressed="false">deadlock (just once)</button>
+                </div></div>
+            </div>
+            <div class="plain"><b>In plain English</b><p>Step 1 imports payments, step 2 adds late fees, step 3 rebuilds the arrears report. Steps 1 and 2 go to the next step when they succeed; step 3 then quits reporting success. A <b>deadlock</b> is a one-off timing clash that works if you simply try again; <b>bad data</b> (a loan with no fee amount) fails every time until a person fixes it.</p></div>
+            <div class="key"><span><i class="sw green"></i>step succeeded</span><span><i class="sw red"></i>step failed</span><span><i class="sw orange"></i>error swallowed</span><span><i class="sw dim"></i>waiting to retry</span></div>
+            <div class="agt-tl">
+              <div class="agt-labs" aria-hidden="true"><span></span><span>1 · import</span><span>2 · late fees</span><span>3 · report</span></div>
+              <div class="agt-tracks" id="agtNT" role="img" aria-label="Timeline of the job from 01:00 to 06:00">
+                <div class="agt-hrs"><span>01:00</span><span>02:00</span><span>03:00</span><span>04:00</span><span>05:00</span><span>06:00</span></div>
+                <div class="agt-lane" id="agtNL1"></div>
+                <div class="agt-lane" id="agtNL2"></div>
+                <div class="agt-lane" id="agtNL3"></div>
+                <div class="agt-now" id="agtNN"></div>
+              </div>
+            </div>
+            <div class="stmts agt-log" id="agtNLog" aria-live="polite"></div>
+            <div class="tbl-wrap"><table class="grid agt-hist">
+              <thead><tr><th>step_id</th><th>step_name</th><th>run_status</th><th>run_time</th><th>run_duration</th><th>message</th></tr></thead>
+              <tbody id="agtNH"></tbody>
+            </table></div>
+            <div class="statebox kv4" id="agtNB"></div>
+            <div class="verdict" id="agtNV"></div>
+            <p class="note">A model, not a measurement. The table is what <code>msdb.dbo.sysjobhistory</code> would hold: <code>run_time</code> and <code>run_duration</code> are HHMMSS numbers, and step_id 0 is the job outcome row. Real retry intervals are usually a few minutes; 30 keeps the picture readable.</p>
+          </div>
+        </div>
+
+        <div class="sub">
+          <h3>Eight ways a job fails silently</h3>
+          <p>Each of these ends the same way: the logbook looks fine, or nobody reads it, and the business finds out days later from an angry borrower or a wrong report.</p>
+          <ol class="agt-traps">
+            <li><b>The CATCH that eats the error.</b><p>The step wraps its work in <code>TRY…CATCH</code>, prints the message and ends normally. Agent only sees a batch that finished, so the step “succeeds”. Retries, the on-failure action and the email never fire.</p>
+              <p><b>Fix:</b> log what you need, then re-raise with <code>THROW;</code> (see <a href="#errors">Error handling</a>).<span class="whyline"><b>Why?</b> Because Agent learns about failure only from errors that reach it. An error you catch and keep is, as far as Agent knows, a success.</span></p></li>
+            <li><b>“Go to the next step” on failure.</b><p>Step 2 fails, step 3 runs and quits with success, and the job outcome says Succeeded. Only the step 2 row in history shows the red cross.</p>
+              <p><b>Fix:</b> use “quit reporting failure” unless the next step really can run without this one; and monitor step rows, not just the job outcome.<span class="whyline"><b>Why?</b> Because the job outcome is set by the last step that ran. A clean-up step that always succeeds will paint over every earlier failure.</span></p></li>
+            <li><b>Nobody is notified.</b><p>The job fails properly, with a red Failed in history, but no operator is set. The first person to notice is whoever looks at Job Activity Monitor, which is often nobody.</p>
+              <p><b>Fix:</b> give every job <code>@notify_level_email = 2</code> and a team operator, and check that the mail really arrives (next section).<span class="whyline"><b>Why?</b> Because a failure only helps if a person hears about it while there is still time to fix and rerun before the business opens.</span></p></li>
+            <li><b>A “warning” that is not an error.</b><p><code>PRINT 'Fees failed'</code> or <code>RAISERROR('Fees failed', 10, 1)</code> only adds text to the step’s message. Severity 10 and below is information, so the step still succeeds.</p>
+              <p><b>Fix:</b> use <code>THROW</code>, or <code>RAISERROR</code> with severity 16, when the step should fail.<span class="whyline"><b>Why?</b> Because SQL Server treats severity 0–10 as a friendly note, like a sticky note on the logbook. Only real errors (11 and up) make the step fail.</span></p></li>
+            <li><b>The owner left the company.</b><p>The job was created by Sam and is owned by <code>CORP\sam</code>. Sam leaves, the account is disabled, and the job starts failing with “Unable to determine if the owner … has server access”.</p>
+              <p><b>Fix:</b> own jobs with <code>sa</code> or a dedicated service login, never a person. Find the risky ones with <code>SELECT name, SUSER_SNAME(owner_sid) FROM msdb.dbo.sysjobs;</code><span class="whyline"><b>Why?</b> Because people move on and their accounts get switched off. A job owner should be an account that only exists to own jobs, so it never leaves.</span></p></li>
+            <li><b>Switched off and forgotten.</b><p>Someone disables the job, or just its schedule, “for tonight’s maintenance” and never turns it back on. A disabled job doesn’t fail. It simply doesn’t run, so there is nothing in history to alert on.</p>
+              <p><b>Fix:</b> a daily check for disabled jobs and schedules, and for jobs with no run in the last day (queries below).<span class="whyline"><b>Why?</b> Because failure alerts only fire when something runs and fails. A job that never starts makes no noise at all, so you have to look for the missing run.</span></p></li>
+            <li><b>Overlaps and runs that never end.</b><p>If a job is still running when its schedule fires again, Agent does not start a second copy; that run is skipped. A job that used to take 20 minutes and now takes 9 hours is still “running”, not failed, while it blocks the morning’s work.</p>
+              <p><b>Fix:</b> alert when a job runs much longer than usual (Agent has no built-in time limit), and stop <em>other</em> callers overlapping with <code>sp_getapplock</code> (shown below).<span class="whyline"><b>Why?</b> Because a skipped or never-ending run produces no failure row. Only a duration check notices that last night’s work is still not done.</span></p></li>
+            <li><b>The Agent service itself is stopped.</b><p>After a patch reboot the Agent service stays down because its start mode is Manual. No jobs run, no history is written, and no emails go out, including the ones that would tell you.</p>
+              <p><b>Fix:</b> start mode Automatic, and have something <em>outside</em> the server check that jobs ran.<span class="whyline"><b>Why?</b> Because a smoke alarm can’t ring if its battery is out. The thing that sends the alerts can’t also report that it is dead.</span></p></li>
+          </ol>
+          <div class="pair">
+            <div><div class="lbl bad">Silent: the step succeeds</div>
+              <div class="codewrap"><pre class="code"><code>BEGIN TRY
+    EXEC dbo.usp_ApplyLateFees;
+END TRY
+BEGIN CATCH
+    PRINT 'Late fees failed: ' + ERROR_MESSAGE();
+END CATCH;</code></pre></div></div>
+            <div><div class="lbl good">Loud: the step fails</div>
+              <div class="codewrap"><pre class="code"><code>BEGIN TRY
+    EXEC dbo.usp_ApplyLateFees;
+END TRY
+BEGIN CATCH
+    PRINT 'Late fees failed: ' + ERROR_MESSAGE();
+    THROW;           -- hand the error back to Agent
+END CATCH;</code></pre></div></div>
+          </div>
+        </div>
+
+        <div class="sub">
+          <h3>Getting told: Database Mail, operators and alerts</h3>
+          <p>Agent sends email through <b>Database Mail</b>, and every link in the chain has to be in place. Miss one and the job fails quietly with “NOTE: Failed to notify” hidden in its history message.</p>
+          <ol class="agt-chain">
+            <li><b>Set up Database Mail</b>: an SMTP account and a profile (SSMS: Management → Database Mail). Test it with <code>sp_send_dbmail</code>.<span class="whyline"><b>Why?</b> Because a wrong SMTP server or password fails quietly into a queue. One test email shows whether the pipe works before you rely on it.</span></li>
+            <li><b>Point Agent at it</b>: Agent → Properties → Alert System → tick <em>Enable mail profile</em> and pick the profile, then <b>restart the Agent service</b>.<span class="whyline"><b>Why?</b> Because this is the step everyone forgets. Database Mail can work perfectly for your own tests while Agent itself has no profile and drops every notification.</span></li>
+            <li><b>Create an operator</b> for a team mailbox, not one person.<span class="whyline"><b>Why?</b> Because people go on holiday and change jobs. A shared mailbox is still read at 3 a.m. by whoever is on call.</span></li>
+            <li><b>Tell each job to notify</b>: <code>@notify_level_email = 2</code> (0 = never, 1 = on success, 2 = on failure, 3 = always).<span class="whyline"><b>Why?</b> Because the operator only hears about jobs that are told to notify. The default for a new job is no email at all.</span></li>
+            <li><b>Add alerts</b> for serious errors, so problems outside any job also reach you. Set a <em>fail-safe operator</em> on the same Alert System page as a backup contact.<span class="whyline"><b>Why?</b> Because disk corruption or a full log can hit at any time, not only inside a job. Alerts catch those even when every job is green.</span></li>
+          </ol>
+          <div class="codewrap"><pre class="code"><code>-- 1. does mail work at all?
+EXEC msdb.dbo.sp_send_dbmail @profile_name = N'LoanMail',
+     @recipients = N'dba-team@example.com', @subject = N'Test from the night shift';
+SELECT TOP (10) sent_status, subject, send_request_date      -- sent / unsent / retrying / failed
+FROM   msdb.dbo.sysmail_allitems ORDER BY mailitem_id DESC;
+
+-- 5. alert on a bad page checksum (repeat for 823 and 825)
+EXEC msdb.dbo.sp_add_alert
+     @name = N'Error 824 - bad page checksum',
+     @message_id = 824,
+     @severity = 0,                            -- 0 because we chose a message id
+     @delay_between_responses = 900,           -- seconds: at most one email per 15 min
+     @include_event_description_in = 1;       -- 1 = put the error text in the email
+EXEC msdb.dbo.sp_add_notification
+     @alert_name = N'Error 824 - bad page checksum',
+     @operator_name = N'DBA Team',
+     @notification_method = 1;                 -- 1 = email
+
+-- and one alert per severity, 17 to 25
+EXEC msdb.dbo.sp_add_alert @name = N'Severity 19', @severity = 19,
+     @delay_between_responses = 900, @include_event_description_in = 1;
+EXEC msdb.dbo.sp_add_notification @alert_name = N'Severity 19',
+     @operator_name = N'DBA Team', @notification_method = 1;</code></pre></div>
+          <div class="callout">Agent alerts watch the <b>Windows application log</b>, so they only see errors that get written there. Severities 19–25 always are, and so are 823, 824 and 825 (the corruption early warnings from <a href="#backup">Backup and recovery</a>). A plain severity-16 error from your own code is not, unless it is raised <code>WITH LOG</code> (<code>THROW</code> cannot do that, so alerts never see it).<span class="whyline"><b>Why?</b> Because otherwise you would expect an alert for every failed insert and get silence. Know which errors an alert can see before trusting it.</span></div>
+        </div>
+
+        <div class="sub">
+          <h3>Reading the logbook: monitoring queries</h3>
+          <p>In <code>sysjobhistory</code>, <code>run_status</code> is 0 = Failed, 1 = Succeeded, 2 = Retry, 3 = Canceled (4 = In progress). Dates and times are stored as plain numbers: <code>run_date</code> 20261207 and <code>run_time</code> 13000 mean 7 Dec 2026, 01:30:00. <code>msdb.dbo.agent_datetime</code> turns the two into a datetime. It is <b>undocumented</b>, so it works today but Microsoft doesn’t promise it.</p>
+          <div class="codewrap"><pre class="code"><code>-- failed or canceled steps AND job outcomes in the last 24 hours
+-- (step rows catch trap 2: a failed step inside a "succeeded" job)
+SELECT j.name AS JobName,
+       msdb.dbo.agent_datetime(h.run_date, h.run_time) AS RunAt,   -- undocumented helper
+       h.step_id, h.step_name,
+       CASE h.run_status WHEN 0 THEN 'Failed' WHEN 1 THEN 'Succeeded' WHEN 2 THEN 'Retry'
+                         WHEN 3 THEN 'Canceled' WHEN 4 THEN 'In progress' END AS Status,
+       h.message
+FROM   msdb.dbo.sysjobhistory h
+JOIN   msdb.dbo.sysjobs j ON j.job_id = h.job_id
+WHERE  h.run_status IN (0, 3)
+  AND  msdb.dbo.agent_datetime(h.run_date, h.run_time) &gt;= DATEADD(HOUR, -24, GETDATE())
+ORDER BY RunAt DESC;
+
+-- jobs that can't run by themselves: job off, no schedule, or every schedule off
+SELECT j.name, j.enabled AS JobEnabled,
+       SUM(CASE WHEN s.enabled = 1 THEN 1 ELSE 0 END) AS EnabledSchedules
+FROM   msdb.dbo.sysjobs j
+LEFT JOIN msdb.dbo.sysjobschedules js ON js.job_id = j.job_id
+LEFT JOIN msdb.dbo.sysschedules s     ON s.schedule_id = js.schedule_id
+GROUP BY j.name, j.enabled
+HAVING j.enabled = 0 OR SUM(CASE WHEN s.enabled = 1 THEN 1 ELSE 0 END) = 0;
+
+-- nightly jobs with no finished run in the last 26 hours
+SELECT j.name, MAX(msdb.dbo.agent_datetime(h.run_date, h.run_time)) AS LastRun
+FROM   msdb.dbo.sysjobs j
+LEFT JOIN msdb.dbo.sysjobhistory h ON h.job_id = j.job_id AND h.step_id = 0
+WHERE  j.name LIKE N'Nightly%'
+GROUP BY j.name
+HAVING MAX(msdb.dbo.agent_datetime(h.run_date, h.run_time)) &lt; DATEADD(HOUR, -26, GETDATE())
+    OR MAX(h.run_date) IS NULL;
+
+-- running right now, and for how long (compare with a normal night)
+SELECT j.name, a.start_execution_date,
+       DATEDIFF(MINUTE, a.start_execution_date, GETDATE()) AS MinutesSoFar
+FROM   msdb.dbo.sysjobactivity a
+JOIN   msdb.dbo.sysjobs j ON j.job_id = a.job_id
+WHERE  a.session_id = (SELECT MAX(session_id) FROM msdb.dbo.syssessions)  -- current Agent run
+  AND  a.start_execution_date IS NOT NULL
+  AND  a.stop_execution_date IS NULL;</code></pre></div>
+          <p>Run these from a monitoring tool or a second server, not only from a job on the same server.<span class="whyline"><b>Why?</b> Because if Agent or the whole server is down, a check that lives there is down too. A watchdog can’t guard the house from inside the same locked room.</span></p>
+
+          <h4 class="agt-h4">How long does the logbook remember?</h4>
+          <p>By default Agent keeps at most <b>1,000 history rows in total</b> and <b>100 rows per job</b> (Agent → Properties → History), and deletes the oldest when it is full. Every run writes one row per step plus one job outcome row, and a retry adds another. A busy job can push last night’s failure out of history before anyone looks.</p>
+          <div class="bench" id="agtH">
+            <div class="bench-bar">
+              <span class="bench-label">Live demo · history retention</span>
+            </div>
+            <div class="agt-ctl">
+              <div><span class="agt-cl">Jobs on the server</span>
+                <div class="seg mono agt-seg" id="agtHJ" role="group" aria-label="Jobs on the server">
+                  <button type="button" data-v="5" aria-pressed="false">5</button>
+                  <button type="button" data-v="20" aria-pressed="true">20</button>
+                  <button type="button" data-v="50" aria-pressed="false">50</button>
+                </div></div>
+              <div><span class="agt-cl">This job runs</span>
+                <div class="seg agt-seg" id="agtHF" role="group" aria-label="How often this job runs">
+                  <button type="button" data-v="1" aria-pressed="false">daily</button>
+                  <button type="button" data-v="24" aria-pressed="false">hourly</button>
+                  <button type="button" data-v="96" aria-pressed="true">every 15 min</button>
+                </div></div>
+              <div><span class="agt-cl">Steps in this job</span>
+                <div class="seg mono agt-seg" id="agtHS" role="group" aria-label="Steps in this job">
+                  <button type="button" data-v="1" aria-pressed="true">1</button>
+                  <button type="button" data-v="3" aria-pressed="false">3</button>
+                </div></div>
+            </div>
+            <div class="agt-meter" aria-hidden="true"><i id="agtHM"></i><span>1 week</span></div>
+            <div class="statebox kv4" id="agtHB"></div>
+            <div class="verdict" id="agtHV"></div>
+            <p class="note">A model: it assumes every job writes about the same number of rows, so each gets a fair share of the 1,000. In real life the busiest jobs push out the quiet ones first.</p>
+          </div>
+          <p>Raise both limits on a busy server, or switch the row limits off and purge by age with <code>sp_purge_jobhistory @oldest_date = …</code> from a small cleanup job. For long-term trends, copy history into your own table.<span class="whyline"><b>Why?</b> Because the question “has this failed before?” needs weeks of history, and the defaults can keep less than a day for a job that runs every 15 minutes.</span></p>
+        </div>
+
+        <div class="sub">
+          <h3>Designing a job that survives the night</h3>
+          <p>Keep the job thin (one <code>EXEC</code>) and put the real work in a stored procedure you can test. Then make that procedure safe to run twice, safe to stop half-way and honest about failure.</p>
+          <div class="codewrap"><pre class="code"><code>CREATE OR ALTER PROCEDURE dbo.usp_ApplyLateFees
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET XACT_ABORT ON;
+    SET DEADLOCK_PRIORITY LOW;                  -- lose any deadlock against the borrower portal
+    DECLARE @Today date = CAST(GETDATE() AS date), @n int = 1, @Rows int = 0, @RunId int, @r int;
+
+    -- one copy at a time, even if someone also runs it by hand
+    EXEC @r = sp_getapplock @Resource = N'ApplyLateFees', @LockMode = 'Exclusive',
+                            @LockOwner = 'Session', @LockTimeout = 0;
+    IF @r &lt; 0 THROW 50010, 'Late fees are already being applied by another session.', 1;
+
+    INSERT dbo.JobRunLog (JobName, StartedAt, Status) VALUES (N'ApplyLateFees', SYSDATETIME(), 'Running');
+    SET @RunId = SCOPE_IDENTITY();
+
+    BEGIN TRY
+        WHILE @n &gt; 0                             -- small batches, each one commits by itself
+        BEGIN
+            INSERT dbo.Fee (LoanId, FeeType, Amount, FeeDate)
+            SELECT TOP (2000) l.LoanId, 'LATE', l.LateFeeAmount, @Today
+            FROM   dbo.Loan l
+            WHERE  l.Status = 'Arrears'
+              AND  NOT EXISTS (SELECT 1 FROM dbo.Fee f      -- already charged today? skip it
+                               WHERE f.LoanId = l.LoanId AND f.FeeType = 'LATE' AND f.FeeDate = @Today);
+            SET @n = @@ROWCOUNT;
+            SET @Rows += @n;
+        END;
+        UPDATE dbo.JobRunLog SET FinishedAt = SYSDATETIME(), RowsAffected = @Rows, Status = 'Succeeded'
+        WHERE  RunId = @RunId;
+        EXEC sp_releaseapplock @Resource = N'ApplyLateFees', @LockOwner = 'Session';
+    END TRY
+    BEGIN CATCH
+        IF XACT_STATE() &lt;&gt; 0 ROLLBACK;
+        UPDATE dbo.JobRunLog SET FinishedAt = SYSDATETIME(), RowsAffected = @Rows, Status = 'Failed',
+               ErrorMessage = ERROR_MESSAGE()
+        WHERE  RunId = @RunId;
+        EXEC sp_releaseapplock @Resource = N'ApplyLateFees', @LockOwner = 'Session';
+        THROW;                                   -- log it AND fail the job step
+    END CATCH;
+END;</code></pre></div>
+          <div class="rules">
+            <div><b>Idempotent and restartable.</b><span>The <code>NOT EXISTS</code> means a rerun only charges the loans that were missed. A unique index on (LoanId, FeeType, FeeDate) is the safety net.<span class="whyline"><b>Why?</b> Because after a 3 a.m. failure someone will press “Start job” again. If a rerun can charge a borrower twice, nobody dares to press it.</span></span></div>
+            <div><b>Log to your own table.</b><span>Start time, end time, rows, status and error, per run.<span class="whyline"><b>Why?</b> Because Agent history is short and gets trimmed. Your own table answers “how many fees did we add last Tuesday?” and shows runs slowly getting longer.</span></span></div>
+            <div><b>Batch the big work.</b><span>Thousands of rows per loop, not millions in one statement (<a href="#batching">Batching</a>).<span class="whyline"><b>Why?</b> Because each small batch commits and keeps its work. A failure at 80% loses one batch, not the whole night, and other users aren’t locked out meanwhile.</span></span></div>
+            <div><b>Stop overlaps from other callers.</b><span>Agent won’t start the same job twice, but a person or another job can still call the procedure. <code>sp_getapplock</code> makes the second caller stop loudly.<span class="whyline"><b>Why?</b> Because two copies applying fees at once can double-charge or deadlock each other. A named lock lets only one in.</span></span></div>
+            <div><b>Retries are for the weather, not the data.</b><span>Set 1–3 Agent retries for timeouts, deadlocks and failovers; handle 1205 inside the procedure too (<a href="#deadlocks">Deadlocks</a>).<span class="whyline"><b>Why?</b> Because Agent retries every failure the same way. Bad data fails on every attempt, so many retries only delay the email by hours.</span></span></div>
+            <div><b>Owner: sa or a dedicated login.</b><span>Never a person. A sysadmin owner runs the T-SQL with full rights; for least privilege use a dedicated non-sysadmin login, and give PowerShell or command-line steps a <b>proxy</b>.<span class="whyline"><b>Why?</b> Because the owner decides what the job is allowed to do, and that must not change when someone leaves or has their rights trimmed.</span></span></div>
+            <div><b>Fail loudly.</b><span>Errors reach Agent (<code>THROW</code>), steps quit with failure, the job emails a team operator.<span class="whyline"><b>Why?</b> Because a loud failure at 02:05 can be fixed by 08:00. A silent one is found by a customer next week.</span></span></div>
+            <div><b>Mind failovers.</b><span>With Availability Groups, create the job on every replica and have it check whether this replica is the primary before working (<a href="#ha">High availability</a>).<span class="whyline"><b>Why?</b> Because jobs live in msdb on each server, not in the database. After a failover, the new primary needs the job and the old one must not run it.</span></span></div>
+          </div>
+        </div>
+
+        <div class="sub">
+          <h3>Rules of thumb for Agent jobs</h3>
+          <div class="rules">
+            <div><b>Every job emails someone on failure.</b><span><code>@notify_level_email = 2</code> plus a team operator.<span class="whyline"><b>Why?</b> Because a failed job that nobody hears about is only slightly better than one that failed silently.</span></span></div>
+            <div><b>Prove the mail works.</b><span>Enable the mail profile for Agent, restart Agent, then break a test job on purpose.<span class="whyline"><b>Why?</b> Because notification problems only show up when you need them. A deliberate failure on a calm day proves the whole chain.</span></span></div>
+            <div><b>Never swallow errors in a job.</b><span>Log, then <code>THROW;</code>.<span class="whyline"><b>Why?</b> Because Agent can only react to errors it sees. Retries, failure actions and emails all depend on the step actually failing.</span></span></div>
+            <div><b>Watch step rows, not just outcomes.</b><span>Query <code>sysjobhistory</code> for any row with run_status 0.<span class="whyline"><b>Why?</b> Because a “go to next step” failure hides inside a job that reports success. Only the step row tells the truth.</span></span></div>
+            <div><b>Look for what didn’t happen.</b><span>Disabled jobs, disabled schedules, missing runs, long runs.<span class="whyline"><b>Why?</b> Because jobs that never start or never finish write no failure row, so no failure alert can ever fire for them.</span></span></div>
+            <div><b>Script jobs and keep the script.</b><span>Re-runnable, in source control, deployed to every server.<span class="whyline"><b>Why?</b> Because a job clicked together in SSMS is gone when the server is rebuilt, and nobody remembers its settings.</span></span></div>
+          </div>
         </div>
       </section>
 
@@ -7084,6 +7735,303 @@ GROUP BY t.name ORDER BY rows DESC;</code></pre></div></article>
           </div>
           <p class="note" id="qzCount"></p>
           <div class="qz-cheat" id="qzCheat"></div>
+        </div>
+      </section>
+
+      <!-- REVIEW -->
+      <section class="topic" id="review">
+        <header>
+          <div class="eyebrow">Shipping</div>
+          <h2>Code review checklist: red flags in T-SQL</h2>
+        </header>
+        <p>Before you hand in an essay, a friend reads it and spots the typo you read past ten times. You knew what you <em>meant</em>, so your eyes filled the gap. A code review is that friend for SQL: a second person reads your change before it reaches the real database. This lesson is the reviewer’s cheat card: how to read a change, and the red flags that should make you stop and ask.</p>
+        <div class="callout">This lesson is a map, not a new lesson. Each red flag gets a line or two here and a link to the lesson that explains it properly. How to prove your code works before review is in <a href="#testing">Testing T-SQL</a>; code that runs on a schedule is in <a href="#agentjobs">SQL Agent jobs</a>.</div>
+
+        <div class="sub">
+          <h3>How to review: four passes, in this order</h3>
+          <p>Don’t try to spot everything at once. Read the change several times, each time with one question in your head.</p>
+          <ol class="crv-pass">
+            <li><b>Correctness.</b> Does it return or change exactly the right rows?<span class="whyline"><b>Why?</b> Because a fast, tidy query that gives the wrong answer is still wrong, and speeding up wrong code is wasted work.</span></li>
+            <li><b>Safety.</b> What if it fails half-way, runs twice, or gets nasty input?<span class="whyline"><b>Why?</b> Because a wrong report can be rerun, but half-saved payments, deleted rows or leaked data are much harder to undo.</span></li>
+            <li><b>Speed.</b> Will it still be quick when the table is 100 times bigger?<span class="whyline"><b>Why?</b> Because everything is fast on 50 test rows. Problems like scans and row-by-row loops only show up at real size.</span></li>
+            <li><b>Style.</b> Names, schema prefixes, comments, leftovers.<span class="whyline"><b>Why?</b> Because these are the cheapest to fix and the least harmful. Arguing about them first uses up the attention the big bugs need.</span></li>
+          </ol>
+          <div class="callout">Anything that touches a big table: <b>look at the actual plan</b>, or run it on a copy with realistic data. Look for scans of big tables, key lookups repeated thousands of times, and big gaps between estimated and actual rows. See <a href="#plans">Reading execution plans</a>.<span class="whyline"><b>Why?</b> Because reading the code tells you what it asks for, while the plan tells you what SQL Server will actually do to get it.</span></div>
+
+          <h4 class="crv-h4">Five questions to ask about every change</h4>
+          <div class="tbl-wrap"><table class="grid crv-q">
+            <thead><tr><th>Ask</th><th>What to look for</th><th>Read</th></tr></thead>
+            <tbody>
+              <tr><td>What if a value is NULL?</td><td><code>NOT IN</code>, <code>= NULL</code>, text glued with <code>+</code>, aggregates that skip NULLs.<span class="whyline"><b>Why?</b> Because NULL means “unknown”, and comparing anything to unknown is never TRUE. Rows vanish with no error.</span></td><td><a href="#nulls">NULL traps</a></td></tr>
+              <tr><td>What if zero rows match?</td><td><code>SELECT @x = ...</code> keeps its old value, <code>SET @x = (SELECT ...)</code> becomes NULL, <code>SUM</code> of nothing is NULL, not 0.<span class="whyline"><b>Why?</b> Because “nothing found” is the case nobody tests, and each of these quietly carries on with a value you didn’t expect.</span></td><td><a href="#testing">Testing</a></td></tr>
+              <tr><td>What if many rows match?</td><td>Variables that hold one row, triggers written for one row, joins that multiply rows, locks escalating on big writes.<span class="whyline"><b>Why?</b> Because code tested with one loan often handles 500 loans by silently processing just one of them.</span></td><td><a href="#triggers">Triggers</a>, <a href="#batching">Batching</a></td></tr>
+              <tr><td>What if it runs twice?</td><td>Deploy scripts without existence checks, fees charged twice, a retried job step.<span class="whyline"><b>Why?</b> Because deploys get re-run and jobs get retried. A second run should do nothing, not double-charge or crash.</span></td><td><a href="#deploy">Idempotent deploys</a>, <a href="#agentjobs">Agent jobs</a></td></tr>
+              <tr><td>What if two run at once?</td><td>“Check, then insert” without locks, read-then-update, tables touched in different orders.<span class="whyline"><b>Why?</b> Because on a busy server two sessions really do run the same proc in the same millisecond: duplicates, lost updates and deadlocks follow.</span></td><td><a href="#locking">Locking</a>, <a href="#deadlocks">Deadlocks</a></td></tr>
+            </tbody>
+          </table></div>
+        </div>
+
+        <div class="sub">
+          <h3>Try it: spot the red flags</h3>
+          <p>Here is a realistic stored procedure, the kind you will be asked to review. Some lines hide a genuine problem; the rest are fine. Can you tell which?</p>
+          <div class="bench" id="crvG">
+            <div class="bench-bar">
+              <span class="bench-label">Live demo · you are the reviewer</span>
+              <span class="pill mute" id="crvGN"></span>
+            </div>
+            <div class="bench-bar">
+              <div class="seg mono crv-seg" id="crvGS" role="group" aria-label="Procedure to review">
+                <button type="button" data-v="fees" aria-pressed="true">Loan_ApplyLateFees</button>
+                <button type="button" data-v="search" aria-pressed="false">Payment_Search (harder)</button>
+              </div>
+              <button type="button" class="btn" id="crvGGo">Check</button>
+              <button type="button" class="btn ghost" id="crvGR">Reset</button>
+            </div>
+            <div class="plain"><b>In plain English</b><p>Click every line you think has a problem (or Tab to it and press Enter). Click again to unmark. If something is <em>missing</em>, click the line where it should have been. Then press <b>Check</b>: each red flag you caught turns green, each one you missed turns red, and each fine line you marked is a false alarm. You score 1 point per red flag found and lose half a point per false alarm.</p></div>
+            <div class="crv-ctx" id="crvGC"></div>
+            <div class="key"><span><i class="sw crv-sw-on"></i>marked by you</span><span><i class="sw crv-sw-hit"></i>found</span><span><i class="sw crv-sw-miss"></i>missed</span><span><i class="sw crv-sw-false"></i>false alarm</span></div>
+            <div class="crv-code" id="crvGL" role="group" aria-label="Procedure lines: press a line to mark it as a problem"></div>
+            <div class="statebox kv4" id="crvGT"></div>
+            <div class="verdict" id="crvGV" aria-live="polite"></div>
+            <div class="crv-res" id="crvGO"></div>
+            <p class="note">The procedures are made up for practice. A real review would also ask for the plan and the tests; here everything you need is in the code and the notes above it.</p>
+          </div>
+        </div>
+
+        <div class="sub">
+          <h3>The red-flag checklist</h3>
+          <p>Each card shows what the flag looks like in code, the fix, the reason, and where to read more. Filter by pass:</p>
+          <div class="seg crv-seg" id="crvF" role="group" aria-label="Show red flags for">
+            <button type="button" data-v="all" aria-pressed="true">All</button>
+            <button type="button" data-v="cor" aria-pressed="false">Correctness</button>
+            <button type="button" data-v="saf" aria-pressed="false">Safety</button>
+            <button type="button" data-v="spd" aria-pressed="false">Speed</button>
+            <button type="button" data-v="mnt" aria-pressed="false">Maintainability</button>
+          </div>
+
+          <div class="crv-grp" data-g="cor">
+            <h4 class="crv-h4">Correctness <span class="pill">11</span></h4>
+            <div class="crv-flags">
+              <div class="crv-flag"><b>NOT IN on a column that allows NULL</b>
+                <code class="crv-look">WHERE l.LoanId NOT IN (SELECT p.LoanId FROM dbo.Payment AS p)</code>
+                <p><b>Fix:</b> <code>NOT EXISTS</code> with a correlated subquery. <a class="rel" href="#nulls">→ NULL traps</a></p>
+                <span class="whyline"><b>Why?</b> Because a single NULL in the list makes every “not equal” test unknown, so the query returns zero rows, with no error.</span></div>
+              <div class="crv-flag"><b>WHERE on the right table of a LEFT JOIN</b>
+                <code class="crv-look">LEFT JOIN dbo.Broker AS br ON br.BrokerId = l.BrokerId
+WHERE br.Active = 1</code>
+                <p><b>Fix:</b> move the test into <code>ON</code>. <a class="rel" href="#joins">→ JOINs</a></p>
+                <span class="whyline"><b>Why?</b> Because rows with no match have NULL there, and the WHERE throws them away. The LEFT JOIN quietly becomes an INNER JOIN.</span></div>
+              <div class="crv-flag"><b>BETWEEN on a date-and-time column</b>
+                <code class="crv-look">WHERE CreatedDate BETWEEN '20260301' AND '20260331'</code>
+                <p><b>Fix:</b> <code>&gt;= '20260301' AND &lt; '20260401'</code>. <a class="rel" href="#more">→ The BETWEEN date trap</a></p>
+                <span class="whyline"><b>Why?</b> Because the end date means midnight at the start of 31 March, so almost the whole last day is missed.</span></div>
+              <div class="crv-flag"><b>A variable filled from many rows</b>
+                <code class="crv-look">SELECT @LoanId = LoanId FROM dbo.Loan WHERE Status = 'Arrears';</code>
+                <p><b>Fix:</b> work on the whole set in one statement, or filter by the key so only one row can match. <a class="rel" href="#triggers">→ Triggers</a></p>
+                <span class="whyline"><b>Why?</b> Because a variable holds one value. SQL Server silently keeps one of the rows, and which one isn’t guaranteed.</span></div>
+              <div class="crv-flag"><b>TOP without ORDER BY</b>
+                <code class="crv-look">SELECT TOP (1) @Due = DueDate      -- "the oldest unpaid"
+FROM dbo.Instalment WHERE LoanId = @LoanId AND Paid = 0;</code>
+                <p><b>Fix:</b> say which one: <code>ORDER BY DueDate</code>. <a class="rel" href="#order">→ How a query runs</a></p>
+                <span class="whyline"><b>Why?</b> Because without ORDER BY you get whichever row SQL Server meets first, and that can change after a new index or plan.</span></div>
+              <div class="crv-flag"><b>Text compared to a number</b>
+                <code class="crv-look">WHERE AccountNo = 1234       -- AccountNo is VARCHAR</code>
+                <p><b>Fix:</b> compare text to text: <code>AccountNo = '1234'</code>. <a class="rel" href="#types">→ Data types that bite</a></p>
+                <span class="whyline"><b>Why?</b> Because INT outranks VARCHAR, so every AccountNo is converted to a number. One value like 'A-17' can make the whole query fail.</span></div>
+              <div class="crv-flag"><b>@@IDENTITY</b>
+                <code class="crv-look">INSERT dbo.Fee (LoanId, Amount) VALUES (@LoanId, 25);
+SET @FeeId = @@IDENTITY;</code>
+                <p><b>Fix:</b> <code>SCOPE_IDENTITY()</code>, or <code>OUTPUT inserted.FeeId INTO @t</code> (plain <code>OUTPUT</code> fails if the table has a trigger). <a class="rel" href="#procs">→ Stored procedures</a></p>
+                <span class="whyline"><b>Why?</b> Because @@IDENTITY is the last id made anywhere in your session. If a trigger inserts into another table, you get that table’s id.</span></div>
+              <div class="crv-flag"><b>MERGE (or check-then-insert) without locks</b>
+                <code class="crv-look">MERGE dbo.Setting AS t USING (SELECT @Key AS SettingKey) AS s
+ON t.SettingKey = s.SettingKey ...</code>
+                <p><b>Fix:</b> <code>HOLDLOCK</code> on the MERGE target, or <code>UPDLOCK, HOLDLOCK</code> on a check-then-insert. <a class="rel" href="#transactions">→ Transactions</a></p>
+                <span class="whyline"><b>Why?</b> Because two sessions can both see “not there yet” and both insert. MERGE also has a long bug history, so many teams ban it.</span></div>
+              <div class="crv-flag"><b>A trigger written for one row</b>
+                <code class="crv-look">SELECT @LoanId = LoanId, @NewRate = Rate FROM inserted;</code>
+                <p><b>Fix:</b> join to <code>inserted</code> and <code>deleted</code> as tables. <a class="rel" href="#triggers">→ Triggers</a></p>
+                <span class="whyline"><b>Why?</b> Because a trigger fires once per statement. An UPDATE of 500 loans fires it once, with 500 rows in <code>inserted</code>.</span></div>
+              <div class="crv-flag"><b>UPDATE with a join that can match twice</b>
+                <code class="crv-look">UPDATE l SET l.Rate = r.NewRate
+FROM dbo.Loan AS l JOIN dbo.RateImport AS r ON r.LoanId = l.LoanId;</code>
+                <p><b>Fix:</b> check the source for duplicate keys first. <a class="rel" href="#datafix">→ Safe data fixes</a></p>
+                <span class="whyline"><b>Why?</b> Because SQL Server doesn’t complain. It uses one of the matching rows, and which one can change with the plan.</span></div>
+              <div class="crv-flag"><b>Money stored as FLOAT</b>
+                <code class="crv-look">Balance FLOAT NOT NULL</code>
+                <p><b>Fix:</b> <code>DECIMAL(19,4)</code> or similar. <a class="rel" href="#types">→ Data types that bite</a></p>
+                <span class="whyline"><b>Why?</b> Because FLOAT stores close guesses, not exact cents. Add up enough payments and the total drifts away from the real one.</span></div>
+            </div>
+          </div>
+
+          <div class="crv-grp" data-g="saf">
+            <h4 class="crv-h4">Safety <span class="pill">8</span></h4>
+            <div class="crv-flags">
+              <div class="crv-flag"><b>Several writes with no safety net</b>
+                <code class="crv-look">BEGIN TRAN;
+INSERT dbo.Fee ...;
+UPDATE dbo.Loan ...;
+COMMIT;</code>
+                <p><b>Fix:</b> <code>SET XACT_ABORT ON</code> plus <code>TRY/CATCH</code>. <a class="rel" href="#errors">→ Error handling</a></p>
+                <span class="whyline"><b>Why?</b> Because many errors stop only one statement. The next one runs, and COMMIT saves half a change.</span></div>
+              <div class="crv-flag"><b>UPDATE or DELETE with no WHERE, or no guard</b>
+                <code class="crv-look">UPDATE dbo.Loan SET BrokerId = 17;</code>
+                <p><b>Fix:</b> a WHERE, plus a row-count check before COMMIT in fix scripts. <a class="rel" href="#datafix">→ Safe data fixes</a></p>
+                <span class="whyline"><b>Why?</b> Because one missing line changes every row in the table, and the guard turns “oops” into an automatic rollback.</span></div>
+              <div class="crv-flag"><b>A deploy script that can’t run twice</b>
+                <code class="crv-look">ALTER TABLE dbo.Loan ADD NewCol INT NULL;</code>
+                <p><b>Fix:</b> <code>IF COL_LENGTH('dbo.Loan', 'NewCol') IS NULL</code> first. <a class="rel" href="#deploy">→ Idempotent deploys</a></p>
+                <span class="whyline"><b>Why?</b> Because pipelines retry and environments are half-patched. A guarded step skips itself instead of crashing.</span></div>
+              <div class="crv-flag"><b>Dynamic SQL glued from input</b>
+                <code class="crv-look">EXEC ('SELECT * FROM dbo.Loan WHERE State = ''' + @State + '''');</code>
+                <p><b>Fix:</b> <code>sp_executesql</code> with parameters; <code>QUOTENAME</code> for names. <a class="rel" href="#dynamic">→ Dynamic SQL</a></p>
+                <span class="whyline"><b>Why?</b> Because glued-in input can close your sentence and start its own command. Parameters keep values as data.</span></div>
+              <div class="crv-flag"><b>More rights than the job needs</b>
+                <code class="crv-look">ALTER ROLE db_owner ADD MEMBER LoanApp;
+CREATE PROCEDURE ... WITH EXECUTE AS OWNER</code>
+                <p><b>Fix:</b> <code>GRANT EXECUTE</code> on the procs; certificate signing for a rare extra right. <a class="rel" href="#security">→ Security</a></p>
+                <span class="whyline"><b>Why?</b> Because if that login leaks, the attacker gets every right you gave it. EXECUTE AS OWNER runs the code with the owner’s rights, and USER_NAME() shows the owner, not the caller.</span></div>
+              <div class="crv-flag"><b>NOLOCK near money</b>
+                <code class="crv-look">SELECT Balance FROM dbo.Loan WITH (NOLOCK) WHERE LoanId = @LoanId;</code>
+                <p><b>Fix:</b> remove it; use RCSI if readers wait on writers. <a class="rel" href="#locking">→ Locking and isolation</a></p>
+                <span class="whyline"><b>Why?</b> Because NOLOCK reads uncommitted changes and can skip or double-count rows during page splits.</span></div>
+              <div class="crv-flag"><b>Waiting inside a transaction</b>
+                <code class="crv-look">BEGIN TRAN;
+UPDATE dbo.Loan ...;
+EXEC dbo.SendEmail ...;   -- or a loop, or WAITFOR
+COMMIT;</code>
+                <p><b>Fix:</b> keep only the writes inside; do the slow work before or after. <a class="rel" href="#deadlocks">→ Deadlocks</a></p>
+                <span class="whyline"><b>Why?</b> Because locks are held until COMMIT. The longer the transaction, the more people queue behind it.</span></div>
+              <div class="crv-flag"><b>One giant DELETE on a big table</b>
+                <code class="crv-look">DELETE FROM dbo.AuditLog WHERE LogDate &lt; '20240101';   -- 40 million rows</code>
+                <p><b>Fix:</b> delete in batches of a few thousand rows. <a class="rel" href="#batching">→ Batching</a></p>
+                <span class="whyline"><b>Why?</b> Because one huge statement fills the log and can escalate to a table lock that blocks everyone until it ends.</span></div>
+            </div>
+          </div>
+
+          <div class="crv-grp" data-g="spd">
+            <h4 class="crv-h4">Speed <span class="pill">10</span></h4>
+            <div class="crv-flags">
+              <div class="crv-flag"><b>A function wrapped around a column</b>
+                <code class="crv-look">WHERE YEAR(CreatedDate) = 2026</code>
+                <p><b>Fix:</b> a range on the bare column. <a class="rel" href="#sargable">→ Sargability</a></p>
+                <span class="whyline"><b>Why?</b> Because the index is sorted by CreatedDate, not by YEAR(CreatedDate), so SQL Server must check every row.</span></div>
+              <div class="crv-flag"><b>Parameter type doesn’t match the column</b>
+                <code class="crv-look">@Email NVARCHAR(200)   -- Borrower.Email is VARCHAR(200)</code>
+                <p><b>Fix:</b> declare the exact column type. <a class="rel" href="#types">→ Data types that bite</a></p>
+                <span class="whyline"><b>Why?</b> Because NVARCHAR outranks VARCHAR, so the column side gets converted, which can turn a seek into a scan.</span></div>
+              <div class="crv-flag"><b>SELECT *</b>
+                <code class="crv-look">SELECT * FROM dbo.Loan WHERE Status = 'Arrears';</code>
+                <p><b>Fix:</b> name the columns you show. <a class="rel" href="#w-sel">→ Speed playbook</a></p>
+                <span class="whyline"><b>Why?</b> Because wide columns get dragged along too, and no slim index can answer the query on its own.</span></div>
+              <div class="crv-flag"><b>A cursor or loop where one statement would do</b>
+                <code class="crv-look">WHILE @@FETCH_STATUS = 0 BEGIN UPDATE ... WHERE LoanId = @Id; ... END</code>
+                <p><b>Fix:</b> one set-based UPDATE for all the rows. <a class="rel" href="#speed">→ Think in sets</a></p>
+                <span class="whyline"><b>Why?</b> Because each pass of a loop pays the full cost of a statement. 50,000 loans means 50,000 statements.</span></div>
+              <div class="crv-flag"><b>A scalar function over a big query</b>
+                <code class="crv-look">SELECT LoanId, dbo.fn_DaysLate(LoanId) FROM dbo.Loan;</code>
+                <p><b>Fix:</b> an inline table-valued function with <code>CROSS APPLY</code>. <a class="rel" href="#w-udf">→ Speed playbook</a></p>
+                <span class="whyline"><b>Why?</b> Because it runs once per row and stops the query going parallel. SQL Server 2019+ (compatibility level 150) can inline only some of them (check <code>is_inlineable</code>).</span></div>
+              <div class="crv-flag"><b>A new query with no index behind it</b>
+                <code class="crv-look">WHERE BrokerId = @BrokerId AND Status = @Status   -- new screen, 2 million rows</code>
+                <p><b>Fix:</b> check the plan; exact-match columns first, then range, then INCLUDE. <a class="rel" href="#ixstrategy">→ Indexing strategy</a></p>
+                <span class="whyline"><b>Why?</b> Because without a matching index every call reads the whole table. But each new index also slows every write, so design it, don’t sprinkle.</span></div>
+              <div class="crv-flag"><b>OR across different columns</b>
+                <code class="crv-look">WHERE BorrowerId = @PersonId OR GuarantorId = @PersonId</code>
+                <p><b>Fix:</b> two queries joined with <code>UNION</code>. <a class="rel" href="#w-or">→ Speed playbook</a></p>
+                <span class="whyline"><b>Why?</b> Because one index can’t answer both halves, so SQL Server often gives up and scans the table.</span></div>
+              <div class="crv-flag"><b>A huge IN list built by the app</b>
+                <code class="crv-look">WHERE LoanId IN (1001, 1002, 1003, ... 5,000 more)</code>
+                <p><b>Fix:</b> pass the ids as a table-valued parameter, or load a #temp table and join. <a class="rel" href="#tempdata">→ #temp vs @table</a></p>
+                <span class="whyline"><b>Why?</b> Because every different list is new query text: a fresh compile and one more plan in the cache, and long lists compile slowly.</span></div>
+              <div class="crv-flag"><b>A table variable holding many rows</b>
+                <code class="crv-look">DECLARE @Ids TABLE (LoanId INT);   -- then 50,000 rows go in</code>
+                <p><b>Fix:</b> a <code>#temp</code> table. <a class="rel" href="#tempdata">→ #temp vs @table</a></p>
+                <span class="whyline"><b>Why?</b> Because table variables have no statistics. Before SQL Server 2019 (or below compatibility level 150) the plan assumes 1 row, and a 1-row plan crawls on 50,000.</span></div>
+              <div class="crv-flag"><b>A catch-all search</b>
+                <code class="crv-look">WHERE (@BrokerId IS NULL OR l.BrokerId = @BrokerId)</code>
+                <p><b>Fix:</b> <code>OPTION (RECOMPILE)</code>, or build only the needed filters with <code>sp_executesql</code>. <a class="rel" href="#procs">→ Stored procedures</a></p>
+                <span class="whyline"><b>Why?</b> Because one cached plan must also work for “all brokers”, so it usually can’t jump straight to one broker.</span></div>
+            </div>
+          </div>
+
+          <div class="crv-grp" data-g="mnt">
+            <h4 class="crv-h4">Maintainability <span class="pill">6</span></h4>
+            <div class="crv-flags">
+              <div class="crv-flag"><b>No schema prefix</b>
+                <code class="crv-look">SELECT LoanId FROM Loan;   EXEC Loan_Create ...;</code>
+                <p><b>Fix:</b> <code>dbo.Loan</code>, <code>EXEC dbo.Loan_Create</code>. <a class="rel" href="#procs">→ Stored procedures</a></p>
+                <span class="whyline"><b>Why?</b> Because SQL Server must work out which schema you mean, and a same-named object in the caller’s default schema can win.</span></div>
+              <div class="crv-flag"><b>Magic numbers</b>
+                <code class="crv-look">WHERE StatusId = 3 AND FeeType = 7</code>
+                <p><b>Fix:</b> readable codes from a lookup table, or a comment naming the value. <a class="rel" href="#mindset">→ Design mindset</a></p>
+                <span class="whyline"><b>Why?</b> Because the next reader can’t tell what 3 means, so they can’t tell whether it’s right.</span></div>
+              <div class="crv-flag"><b>Tricky logic with no comment</b>
+                <code class="crv-look">AND DATEADD(DAY, -3, @AsOf) &gt; DueDate   -- no hint why 3</code>
+                <p><b>Fix:</b> one line that says <em>why</em> (“3-day grace period, policy LP-7”). <a class="rel" href="#mindset">→ Design mindset</a></p>
+                <span class="whyline"><b>Why?</b> Because the code says what it does, never why. Without the why, someone will “fix” it during an outage.</span></div>
+              <div class="crv-flag"><b>Unclear or inconsistent names</b>
+                <code class="crv-look">CREATE PROCEDURE dbo.sp_GetStuff2 @a INT, @x2 INT</code>
+                <p><b>Fix:</b> one pattern such as <code>Loan_Search</code>, and say-what-it-is parameter names. <a class="rel" href="#procs">→ Stored procedures</a></p>
+                <span class="whyline"><b>Why?</b> Because names are the first documentation. And <code>sp_</code> makes SQL Server look in the system databases first.</span></div>
+              <div class="crv-flag"><b>Unused parameters and dead code</b>
+                <code class="crv-look">@IncludeReversed BIT = 0   -- never read anywhere</code>
+                <p><b>Fix:</b> use it or delete it; delete commented-out blocks too. <a class="rel" href="#procs">→ Stored procedures</a></p>
+                <span class="whyline"><b>Why?</b> Because callers trust the parameter list. A parameter that does nothing is a promise the code doesn’t keep.</span></div>
+              <div class="crv-flag"><b>Constraints without names</b>
+                <code class="crv-look">ALTER TABLE dbo.Loan ADD DEFAULT 0 FOR LateFee;</code>
+                <p><b>Fix:</b> <code>ADD CONSTRAINT DF_Loan_LateFee DEFAULT 0 FOR LateFee</code>. <a class="rel" href="#integrity">→ Constraints</a></p>
+                <span class="whyline"><b>Why?</b> Because SQL Server invents a random name that differs on every server, so later scripts can’t find it to change it.</span></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="sub" id="crvShortSub">
+          <h3>The short version: copy it or print it</h3>
+          <p>Keep this next to you when reviewing, or paste it into a pull request template.<span class="whyline"><b>Why?</b> Because a pilot with ten thousand hours still reads the checklist before take-off. Memory skips steps when you are busy; a list doesn’t.</span></p>
+          <div class="bench-bar crv-tools">
+            <button type="button" class="btn" id="crvCopy">Copy as text</button>
+            <button type="button" class="btn ghost" id="crvPrint">Print the checklist</button>
+          </div>
+          <div class="crv-short" id="crvShort">
+            <div class="crv-sg"><h4>Five questions</h4><ul>
+              <li>NULL? Zero rows? Many rows? Runs twice? Two at once?</li>
+              <li>Actual plan checked for anything touching big tables</li></ul></div>
+            <div class="crv-sg"><h4>Correctness</h4><ul>
+              <li>NOT EXISTS, not NOT IN, when the column allows NULL</li>
+              <li>Right-table filters of a LEFT JOIN sit in ON, not WHERE</li>
+              <li>Date ranges are &gt;= start AND &lt; next start</li>
+              <li>No variable filled from many rows; triggers handle many rows</li>
+              <li>Every TOP has an ORDER BY</li>
+              <li>SCOPE_IDENTITY() or OUTPUT, never @@IDENTITY</li></ul></div>
+            <div class="crv-sg"><h4>Safety</h4><ul>
+              <li>SET XACT_ABORT ON + TRY/CATCH around multi-statement writes</li>
+              <li>Every UPDATE/DELETE has a WHERE; fix scripts have a row-count guard</li>
+              <li>Deploy script is safe to run twice</li>
+              <li>Dynamic SQL uses sp_executesql parameters and QUOTENAME</li>
+              <li>Least privilege; no NOLOCK near money; no waiting inside a transaction</li></ul></div>
+            <div class="crv-sg"><h4>Speed</h4><ul>
+              <li>Bare columns in WHERE; parameter types match columns</li>
+              <li>Named columns, no SELECT *</li>
+              <li>Sets, not loops; no scalar functions over big tables</li>
+              <li>An index exists for every new query; big writes batched</li></ul></div>
+            <div class="crv-sg"><h4>Maintainability</h4><ul>
+              <li>dbo. on every object; no magic numbers</li>
+              <li>A comment says why on tricky logic; clear, consistent names</li>
+              <li>No unused parameters or dead code; constraints named</li></ul></div>
+          </div>
+        </div>
+
+        <div class="sub">
+          <h3>Rules of thumb for reviewers</h3>
+          <div class="rules">
+            <div><b>Review small changes, often.</b><span>Ask for a big change to be split up.<span class="whyline"><b>Why?</b> Because 50 lines get read carefully, while 2,000 lines get skimmed and waved through.</span></span></div>
+            <div><b>Talk about the code, not the person.</b><span>“This NOT IN returns nothing if a LoanId is NULL”, not “you forgot NULLs”.<span class="whyline"><b>Why?</b> Because people fix code quickly when they don’t feel attacked. The goal is better code, not winning.</span></span></div>
+            <div><b>Ask, don’t assume.</b><span>“What happens if @To is a plain date?” is a great review comment.<span class="whyline"><b>Why?</b> Because the author may know something you don’t, and a question makes them check instead of defend.</span></span></div>
+            <div><b>Say how much it matters.</b><span>Label comments “must fix” or “nit” (a tiny, optional tidy-up).<span class="whyline"><b>Why?</b> Because otherwise a typo and a data-loss bug look equally urgent, and the author can’t tell what blocks the merge.</span></span></div>
+            <div><b>Run it, don’t just read it.</b><span>On a copy with realistic data: zero, one and many rows. See <a href="#testing">Testing</a>.<span class="whyline"><b>Why?</b> Because reading finds the bugs you can imagine. Running finds the ones you can’t.</span></span></div>
+            <div><b>Let tools catch the boring stuff.</b><span>A formatter and code-analysis rules handle layout and simple patterns.<span class="whyline"><b>Why?</b> Because human attention is limited. Spend it on logic and safety, not on spaces and capital letters.</span></span></div>
+          </div>
         </div>
       </section>
 
