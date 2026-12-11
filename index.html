@@ -49,9 +49,12 @@
         <li><a href="#joins">JOINs</a></li>
         <li><a href="#nulls">NULL traps</a></li>
         <li><a href="#semijoins">EXISTS, IN, JOIN</a></li>
+        <li><a href="#setops">Set operators</a></li>
         <li><a href="#mindset">Design mindset</a></li>
+        <li><a href="#modelling">Data modelling</a></li>
         <li><a href="#integrity">Constraints</a></li>
         <li><a href="#triggers">Triggers</a></li>
+        <li><a href="#history">Change history</a></li>
         <li><a href="#speed">Speed playbook</a></li>
         <li><a href="#patterns">Query patterns</a></li>
         <li><a href="#windows">Window functions</a></li>
@@ -90,11 +93,15 @@
         <li><a href="#ha">High availability</a></li>
         <li><a href="#batching">Batching big writes</a></li>
         <li><a href="#partitioning">Partitioning and archiving</a></li>
+        <li><a href="#retention">Soft delete and retention</a></li>
         <li><a href="#totals">Subtotals</a></li>
         <li><a href="#more">More tricks</a></li>
         <li><a href="#features">Power features</a></li>
         <li><a href="#cheatsheet">Cheat sheet &amp; quizzes</a></li>
         <li><a href="#review">Code review checklist</a></li>
+        <li><a href="#cases">Case studies</a></li>
+        <li><a href="#challenges">Fix this query</a></li>
+        <li><a href="#glossary">Glossary</a></li>
         <li><a href="#habits">Five habits</a></li>
       </ol>
     </nav>
@@ -128,11 +135,14 @@
               <li><a href="#joins">JOINs, visually</a></li>
               <li><a href="#nulls">NULL traps</a></li>
               <li><a href="#semijoins">EXISTS vs IN vs JOIN</a></li>
+              <li><a href="#setops">Set operators</a></li>
               <li><a href="#sargable">Sargability</a></li>
               <li><a href="#indexing">Indexing</a></li>
               <li><a href="#mindset">Design mindset</a></li>
+              <li><a href="#modelling">Data modelling and keys</a></li>
               <li><a href="#integrity">Constraints and integrity</a></li>
               <li><a href="#triggers">Triggers done right</a></li>
+              <li><a href="#history">Change history</a></li>
             </ol></div>
             <div><span class="impact md">Everyday skills</span><ol>
               <li><a href="#speed">Speed playbook</a></li>
@@ -174,9 +184,13 @@
               <li><a href="#ha">High availability</a></li>
               <li><a href="#batching">Batching big writes</a></li>
               <li><a href="#partitioning">Partitioning and archiving</a></li>
+              <li><a href="#retention">Soft delete and retention</a></li>
               <li><a href="#more">More tricks</a></li>
               <li><a href="#cheatsheet">Cheat sheet and quizzes</a></li>
               <li><a href="#review">Code review checklist</a></li>
+              <li><a href="#cases">Case studies</a></li>
+              <li><a href="#challenges">Fix this query</a></li>
+              <li><a href="#glossary">Glossary</a></li>
             </ol></div>
           </div>
         </div>
@@ -406,6 +420,35 @@ FROM dbo.Loan WHERE BrokerId = 'B9';</code></pre></div>
         </div>
 
         <div class="sub">
+          <h3>NULLIF: make a NULL on purpose</h3>
+          <p><code>NULLIF(a, b)</code> gives back NULL when <code>a = b</code>, and <code>a</code> otherwise. It's short for <code>CASE WHEN a = b THEN NULL ELSE a END</code>. Most of this lesson is about NULLs you didn't want; NULLIF is the tool for making one you do want.</p>
+          <div class="bench" id="nulF">
+            <div class="bench-bar">
+              <span class="bench-label">Live demo · repayment per month</span>
+              <div class="seg mono" role="group" aria-label="How the division is written">
+                <button type="button" data-v="div" aria-pressed="true">/ TermMonths</button>
+                <button type="button" data-v="nullif" aria-pressed="false">/ NULLIF(TermMonths, 0)</button>
+                <button type="button" data-v="zero" aria-pressed="false">COALESCE(…, 0)</button>
+              </div>
+            </div>
+            <div class="plain"><b>In plain English</b><p>Loan 203's term hasn't been set yet, so it's stored as 0. Sharing $5,000 over 0 months isn't a number, so SQL Server stops the whole query with an error. <code>NULLIF</code> turns that 0 into NULL first, and anything divided by NULL is NULL, so only loan 203 says "can't work it out" and every other row still comes back.</p></div>
+            <div class="codewrap"><pre class="code"><code id="nulFQ"></code></pre></div>
+            <div class="tbl-wrap"><table class="grid" id="nulFT"></table></div>
+            <div class="statebox kv3" id="nulFS"></div>
+            <div class="verdict" id="nulFV"></div>
+          </div>
+          <div class="rules">
+            <div><b>Guard every division by a column.</b><span>Write <code>Amount / NULLIF(TermMonths, 0)</code>, not <code>Amount / TermMonths</code>.<span class="whyline"><b>Why?</b> Because one zero in one row stops the whole query with error 8134. NULLIF makes just that row NULL, and the rest of the report still works.</span></span></div>
+            <div><b>Turn blanks and fake values into real NULLs.</b><span><code>COALESCE(NULLIF(Phone, ''), NULLIF(Mobile, ''), 'No contact')</code>, or <code>NULLIF(DateOfBirth, '19000101')</code> for a placeholder date.<span class="whyline"><b>Why?</b> Because <code>COALESCE</code> and <code>IS NULL</code> only see real NULLs. An empty string or a fake date slips past them and looks like real data.</span></span></div>
+            <div><b>Make an aggregate skip a value.</b><span><code>AVG(NULLIF(InterestRate, 0))</code> averages only the loans that have a rate.<span class="whyline"><b>Why?</b> Because aggregates ignore NULLs, so the zeros stop dragging the average down. Only do it when 0 really means "not set", not a genuine 0% loan.</span></span></div>
+            <div><b>Spaces-only text is already caught.</b><span><code>NULLIF(MiddleName, '')</code> also returns NULL for <code>'   '</code>, with no <code>LTRIM</code>/<code>RTRIM</code> needed.<span class="whyline"><b>Why?</b> Because SQL Server pads the shorter string with spaces before comparing with <code>=</code>, so <code>'   ' = ''</code> is TRUE.</span></span></div>
+            <div><b>Keep it out of WHERE and JOIN.</b><span>Instead of <code>WHERE NULLIF(Phone, '') IS NULL</code>, write <code>WHERE Phone = '' OR Phone IS NULL</code>. See <a href="#sargable">Sargability</a>.<span class="whyline"><b>Why?</b> Because wrapping the column in a function stops SQL Server from seeking an index on it, so it reads every row instead.</span></span></div>
+            <div><b>Use it on plain columns, not on <code>NEWID()</code> or <code>RAND()</code>.</b><span>Under the hood NULLIF is a CASE, so the first expression can be worked out twice.<span class="whyline"><b>Why?</b> Because a random or time-based value can change between the two runs, giving a result that matches neither. Microsoft's docs warn about exactly this.</span></span></div>
+            <div><b>Small print.</b><span>The result has the type of the first argument, and <code>NULLIF(NULL, 0)</code> with a literal NULL first is an error (a column that holds NULL is fine).<span class="whyline"><b>Why?</b> Because SQL Server must know the result type from the first argument, and a bare NULL has no type.</span></span></div>
+          </div>
+        </div>
+
+        <div class="sub">
           <h3>More places NULL hides</h3>
           <div class="rules">
             <div><b>Sorting: NULLs come first.</b><span>SQL Server treats NULL as smaller than any value, so <code>ORDER BY State</code> lists blanks first, and <code>DESC</code> puts them last. There's no <code>NULLS LAST</code> keyword (unlike PostgreSQL and Oracle), so sort on a CASE first.<span class="whyline"><b>Why?</b> Because a "top 10 lowest incomes" report sorted ascending would show the unknown incomes at the top, looking like the poorest borrowers.</span></span></div>
@@ -582,6 +625,278 @@ WHERE b.BorrowerId IN (SELECT br.BorrowerId FROM dbo.Broker AS br);
         </div>
       </section>
 
+      <!-- SETOPS -->
+      <section class="topic" id="setops">
+        <header>
+          <div class="eyebrow">Querying</div>
+          <h2>Set operators: stacking and comparing results</h2>
+        </header>
+        <p>You and a friend are throwing a party together, and you each wrote a guest list. Staple the two lists together and some names appear twice. Copy them onto one clean list and everyone appears once. Circle the people <b>both</b> of you invited, or the people only <b>you</b> invited. Those four jobs are exactly what SQL’s <b>set operators</b> do with the results of two queries: <code>UNION ALL</code>, <code>UNION</code>, <code>INTERSECT</code> and <code>EXCEPT</code>.</p>
+        <div class="callout">Related lessons: <a href="#joins">JOINs, visually</a> (joins glue tables side by side, set operators stack them), <a href="#semijoins">EXISTS vs IN vs JOIN</a> (EXCEPT next to NOT EXISTS and NOT IN), <a href="#nulls">NULL traps</a> (why <code>NULL = NULL</code> is not true), <a href="#sargable">Sargability</a> (when an OR stops an index seek), <a href="#testing">Testing T-SQL</a>, <a href="#datafix">Safe data fixes</a> and the <a href="#more">Prove a refactor with EXCEPT</a> card.</div>
+
+        <div class="sub">
+          <h3>Stack rows, don’t glue columns</h3>
+          <p>A JOIN puts two tables <b>side by side</b>, so each result row gets columns from both. A set operator puts two results <b>on top of each other</b>: the rows from the second query go under the rows from the first, in the same columns. Each operator then decides what to do with rows that appear in both.</p>
+          <div class="tbl-wrap"><table class="grid sop-ops">
+            <thead><tr><th>Operator</th><th>Returns</th><th>Duplicates</th><th>Does order matter?</th></tr></thead>
+            <tbody>
+              <tr><td>UNION ALL</td><td>Every row from both queries</td><td>Kept</td><td>No</td></tr>
+              <tr><td>UNION</td><td>Every row from both, each one once</td><td>Removed</td><td>No</td></tr>
+              <tr><td>INTERSECT</td><td>Rows that are in <b>both</b> results</td><td>Removed</td><td>No</td></tr>
+              <tr><td>EXCEPT</td><td>Rows in the <b>first</b> result that are not in the second</td><td>Removed</td><td>Yes: A EXCEPT B is not B EXCEPT A</td></tr>
+            </tbody>
+          </table></div>
+          <div class="codewrap"><pre class="code"><code>-- everyone either broker sent us, each person once
+SELECT Name, Email FROM #BrokerA
+UNION
+SELECT Name, Email FROM #BrokerB;
+
+-- people BOTH brokers sent
+SELECT Name, Email FROM #BrokerA
+INTERSECT
+SELECT Name, Email FROM #BrokerB;
+
+-- people only broker A sent
+SELECT Name, Email FROM #BrokerA
+EXCEPT
+SELECT Name, Email FROM #BrokerB;</code></pre></div>
+          <p>A row counts as "the same" only when <b>every</b> column matches. Two rows for Tom Ng with different emails are two different rows.<span class="whyline"><b>Why?</b> Because set operators compare whole rows, not a key. Pick the columns in the SELECT list carefully: they are exactly what gets compared.</span></p>
+          <p class="note">SQL Server has <code>UNION ALL</code>, but no <code>INTERSECT ALL</code> or <code>EXCEPT ALL</code> (some other databases have them). INTERSECT and EXCEPT always return each distinct row once.</p>
+        </div>
+
+        <div class="sub">
+          <h3>Try it: two brokers’ borrower lists</h3>
+          <div class="bench" id="sopV">
+            <div class="bench-bar">
+              <span class="bench-label">Live demo · Broker A and Broker B</span>
+            </div>
+            <div class="bench-bar">
+              <div class="seg mono sop-seg" id="sopVB" role="group" aria-label="Set operator">
+                <button type="button" data-v="uall" aria-pressed="true">UNION ALL</button>
+                <button type="button" data-v="union" aria-pressed="false">UNION</button>
+                <button type="button" data-v="inter" aria-pressed="false">INTERSECT</button>
+                <button type="button" data-v="aexb" aria-pressed="false">A EXCEPT B</button>
+                <button type="button" data-v="bexa" aria-pressed="false">B EXCEPT A</button>
+              </div>
+              <button type="button" class="btn ghost" id="sopVGo">Replay</button>
+            </div>
+            <div class="plain"><b>In plain English</b><p>Two brokers each sent a list of borrowers. Broker A’s list has Ben Lee typed in twice. Priya Shah gave neither broker an email, so her Email is NULL on <b>both</b> lists. Tom Ng is on both lists, but with a different email on each. Pick an operator and watch each row get read and either land in the result or get left behind.</p></div>
+            <div class="codewrap"><pre class="code"><code id="sopVQ"></code></pre></div>
+            <div class="sop-stage">
+              <div class="sop-venn">
+                <svg viewBox="0 0 220 140" role="img" aria-label="Which part of the two lists the operator returns">
+                  <defs><clipPath id="sopVClip"><circle cx="85" cy="74" r="56"/></clipPath></defs>
+                  <circle id="sopVCA" class="sop-vc" cx="85" cy="74" r="56"/>
+                  <circle id="sopVCB" class="sop-vc" cx="135" cy="74" r="56"/>
+                  <circle id="sopVCL" class="sop-vc" cx="135" cy="74" r="56" clip-path="url(#sopVClip)"/>
+                  <circle class="sop-vring" cx="85" cy="74" r="56"/>
+                  <circle class="sop-vring" cx="135" cy="74" r="56"/>
+                  <text class="sop-vl" x="40" y="16">A</text>
+                  <text class="sop-vl" x="172" y="16">B</text>
+                  <text id="sopVTA" class="sop-vt" x="58" y="78" text-anchor="middle">A only</text>
+                  <text id="sopVTL" class="sop-vt" x="110" y="78" text-anchor="middle">both</text>
+                  <text id="sopVTB" class="sop-vt" x="162" y="78" text-anchor="middle">B only</text>
+                </svg>
+              </div>
+              <div class="sop-col">
+                <div class="sop-cap">#BrokerA · 5 rows</div>
+                <div class="sop-list" id="sopVA"></div>
+              </div>
+              <div class="sop-col">
+                <div class="sop-cap">#BrokerB · 4 rows</div>
+                <div class="sop-list" id="sopVBL"></div>
+              </div>
+            </div>
+            <div class="sop-col">
+              <div class="sop-cap" id="sopVRC">Result</div>
+              <div class="sop-list sop-res" id="sopVR" aria-live="polite"></div>
+            </div>
+            <div class="key"><span><i class="sw orange"></i>reading now</span><span><i class="sw green"></i>added to result</span><span><i class="sw blue"></i>its twin in the other list</span><span><i class="sw dim"></i>left out</span></div>
+            <div class="statebox kv4" id="sopVS"></div>
+            <div class="verdict" id="sopVV"></div>
+            <p class="note">A model of the logic, not of the engine. SQL Server really removes duplicates with a sort or a hash, and without an <code>ORDER BY</code> the result rows can come back in any order.</p>
+          </div>
+        </div>
+
+        <div class="sub">
+          <h3>UNION or UNION ALL?</h3>
+          <p><code>UNION ALL</code> just stacks the rows. <code>UNION</code> stacks them and then removes duplicates, including duplicates that were already inside one of the inputs.</p>
+          <div class="rules">
+            <div><b>Default to UNION ALL.</b><span>Use plain <code>UNION</code> only when duplicates are possible <em>and</em> you want them gone.<span class="whyline"><b>Why?</b> Because UNION adds a de-duplicate step, usually a sort or a hash over every row. On big results that costs time and memory, and can even spill to tempdb (see <a href="#spills">Spills</a>).</span></span></div>
+            <div><b>UNION can delete real data.</b><span>Two genuine payments of $250 on the same day for the same loan look like one row to UNION.<span class="whyline"><b>Why?</b> Because UNION can’t tell a copy from two real events with the same values. One payment vanishes and the total comes out $250 short, with no error.</span></span></div>
+            <div><b>Tag where each row came from.</b><span><code>SELECT 'Broker A' AS Source, ...</code> in the first query, <code>'Broker B'</code> in the second.<span class="whyline"><b>Why?</b> Because the result then says which list each row came from. Note it also changes what UNION merges: rows from different sources are no longer equal.</span></span></div>
+            <div><b>Don’t reach for UNION to hide duplicates.</b><span>If one query alone returns duplicates, fix the query (often a JOIN towards the "many" side).<span class="whyline"><b>Why?</b> Because like <code>DISTINCT</code>, UNION only hides the symptom. The extra rows warned you about a join on the wrong column. See <a href="#semijoins">EXISTS vs IN vs JOIN</a>.</span></span></div>
+          </div>
+          <div class="codewrap"><pre class="code"><code>-- total of all payments, from the live table and last year's archive
+SELECT SUM(Amount) AS Total
+FROM (
+    SELECT LoanId, Amount, PaidOn FROM dbo.Payment
+    UNION ALL                      -- UNION here would drop a genuine second payment
+    SELECT LoanId, Amount, PaidOn FROM archive.Payment
+) AS p;</code></pre></div>
+        </div>
+
+        <div class="sub">
+          <h3>The rules every set operator follows</h3>
+          <div class="rules">
+            <div><b>Same number of columns on both sides.</b><span>Otherwise you get an error straight away.<span class="whyline"><b>Why?</b> Because the second query’s rows go into the first query’s columns. A row with a missing or extra column has nowhere to go.</span></span></div>
+            <div><b>Columns are matched by position, not by name.</b><span>The 1st column goes with the 1st, the 2nd with the 2nd, whatever they are called.<span class="whyline"><b>Why?</b> Because SQL Server never reads the names. Write <code>FirstName, LastName</code> on top and <code>LastName, FirstName</code> below, and half the names come out swapped with no error.</span></span></div>
+            <div><b>Types must be compatible.</b><span>The result type follows data type precedence: INT with DECIMAL gives DECIMAL, a shorter and a longer VARCHAR give the longer one.<span class="whyline"><b>Why?</b> Because every value in a column must end up the same type. Mix INT with VARCHAR and SQL Server converts the text to INT, which fails (Msg 245) on the first value that isn’t a number.</span></span></div>
+            <div><b>Column names come from the first query.</b><span>Aliases in the second query are ignored.<span class="whyline"><b>Why?</b> Because the result has one set of column names, and SQL Server takes them from the top query. Put your aliases there.</span></span></div>
+            <div><b>One ORDER BY, at the very end.</b><span>Sort by the first query’s column names, or by position (<code>ORDER BY 2</code>).<span class="whyline"><b>Why?</b> Because the ORDER BY sorts the combined result, not one half. An ORDER BY inside the first query, before the UNION, is a syntax error.</span></span></div>
+            <div><b><code>SELECT ... INTO</code> goes in the first query.</b><span>The new table gets the first query’s column names.<span class="whyline"><b>Why?</b> Because the INTO creates the table for the whole combined result, so it belongs to the top query, where the result’s columns are named.</span></span></div>
+          </div>
+          <div class="codewrap"><pre class="code"><code>SELECT LoanId AS Id, Amount, 'Loan' AS Kind      -- names come from here
+INTO   #Money                                     -- INTO only in the first query
+FROM   dbo.Loan
+UNION ALL
+SELECT PaymentId, Amount, 'Payment'                -- matched by position
+FROM   dbo.Payment
+ORDER BY Kind, Id;                                 -- once, at the end, first-query names
+
+-- a type clash: INT on top, text below
+SELECT LoanId FROM dbo.Loan
+UNION ALL
+SELECT Status FROM dbo.Loan;
+-- Msg 245: Conversion failed when converting the varchar value 'Current' to data type int.</code></pre></div>
+        </div>
+
+        <div class="sub">
+          <h3>NULLs: the one place NULL equals NULL</h3>
+          <p>In a <code>WHERE</code> or a <code>JOIN ... ON</code>, <code>NULL = NULL</code> is UNKNOWN, so two NULLs never match (see <a href="#nulls">NULL traps</a>). Set operators are different: when they compare rows, <b>two NULLs count as equal</b>. <code>DISTINCT</code> and <code>GROUP BY</code> work the same way.</p>
+          <div class="tbl-wrap"><table class="grid sop-nul">
+            <thead><tr><th>Where</th><th>Two NULL emails</th><th>What happens</th></tr></thead>
+            <tbody>
+              <tr><td>JOIN ON a.Email = b.Email</td><td>Not equal (UNKNOWN)</td><td>Priya never matches</td></tr>
+              <tr><td>WHERE NOT EXISTS (... = ...)</td><td>Not equal (UNKNOWN)</td><td>Priya looks "missing" even though she is there</td></tr>
+              <tr><td>INTERSECT / EXCEPT / UNION</td><td>Equal</td><td>Priya matches, or is de-duplicated</td></tr>
+              <tr><td>NOT IN (subquery with a NULL)</td><td>Every test becomes UNKNOWN</td><td>Zero rows, no error</td></tr>
+            </tbody>
+          </table></div>
+          <p>That makes EXCEPT a <b>NULL-safe way to compare whole rows</b>. To find borrowers whose details changed between a staging import and the live table, you don’t need an <code>OR ... IS NULL</code> for every nullable column.<span class="whyline"><b>Why?</b> Because a change from NULL to 'NSW' or from 'NSW' to NULL is still a different row to EXCEPT. A plain <code>&lt;&gt;</code> test would miss both changes.</span></p>
+          <div class="codewrap"><pre class="code"><code>-- rows in staging that are new or different from live (NULLs compared safely)
+SELECT BorrowerId, Name, Email, State FROM stg.Borrower
+EXCEPT
+SELECT BorrowerId, Name, Email, State FROM dbo.Borrower;
+
+-- the same test on one pair of rows, inside an UPDATE
+UPDATE b SET b.Email = s.Email, b.State = s.State
+FROM dbo.Borrower AS b
+JOIN stg.Borrower AS s ON s.BorrowerId = b.BorrowerId
+WHERE EXISTS (SELECT b.Email, b.State EXCEPT SELECT s.Email, s.State);
+-- SQL Server 2022+: WHERE b.Email IS DISTINCT FROM s.Email OR b.State IS DISTINCT FROM s.State</code></pre></div>
+          <div class="callout bad"><b>Don’t swap EXCEPT for NOT IN.</b> <code>WHERE Email NOT IN (SELECT Email FROM #BrokerB)</code> returns <b>nothing at all</b> once #BrokerB holds a single NULL email. See <a href="#semijoins">EXISTS vs IN vs JOIN</a>.<span class="whyline"><b>Why?</b> Because NOT IN means "different from every value", and "different from NULL" is UNKNOWN for every row, so no row passes the test.</span></div>
+        </div>
+
+        <div class="sub">
+          <h3>Mixing operators: INTERSECT goes first</h3>
+          <p>When one statement uses several set operators, SQL Server works them out in this order: anything in <b>parentheses</b>, then <b>INTERSECT</b>, then <b>UNION and EXCEPT</b> from left to right. It is like <code>×</code> before <code>+</code> in maths.</p>
+          <div class="codewrap"><pre class="code"><code>-- reads like "A or B, and also C", but INTERSECT runs first:
+SELECT BorrowerId FROM #BrokerA
+UNION
+SELECT BorrowerId FROM #BrokerB
+INTERSECT
+SELECT BorrowerId FROM #Arrears;          -- = A UNION (B INTERSECT C)
+
+-- say what you mean with parentheses
+(SELECT BorrowerId FROM #BrokerA
+ UNION
+ SELECT BorrowerId FROM #BrokerB)
+INTERSECT
+SELECT BorrowerId FROM #Arrears;          -- borrowers from either broker who are in arrears</code></pre></div>
+          <p>Add parentheses whenever you mix INTERSECT with UNION or EXCEPT, even if the default order happens to be right.<span class="whyline"><b>Why?</b> Because the first query returns every Broker A borrower, in arrears or not. Brackets make the intent obvious to the next reader, and to you next month.</span></p>
+        </div>
+
+        <div class="sub">
+          <h3>EXCEPT or NOT EXISTS?</h3>
+          <p>Both answer "what is in A but not in B?", but they compare different things.</p>
+          <div class="tbl-wrap"><table class="grid sop-vs">
+            <thead><tr><th></th><th>EXCEPT</th><th>NOT EXISTS</th></tr></thead>
+            <tbody>
+              <tr><td>Compares</td><td>Every column in the SELECT list</td><td>Only the columns you test in its WHERE</td></tr>
+              <tr><td>NULLs</td><td>Two NULLs are equal</td><td>Need extra <code>IS NULL</code> tests</td></tr>
+              <tr><td>Duplicates</td><td>Removed</td><td>Kept</td></tr>
+              <tr><td>Extra columns</td><td>No: every column you return is compared</td><td>Yes: return any column of A</td></tr>
+            </tbody>
+          </table></div>
+          <div class="rules">
+            <div><b>Whole-row comparison? EXCEPT.</b><span>"Which rows are different between these two results?"<span class="whyline"><b>Why?</b> Because EXCEPT compares every column and handles NULLs for you. A NOT EXISTS needs a correctly NULL-proofed test per column, which is easy to get wrong.</span></span></div>
+            <div><b>"No match on a key"? NOT EXISTS.</b><span>"Borrowers with no loan" matches on <code>BorrowerId</code> only, and you want the borrower’s other columns.<span class="whyline"><b>Why?</b> Because adding Name or Phone to an EXCEPT would also compare them, and it would remove duplicate rows you may want to keep.</span></span></div>
+          </div>
+        </div>
+
+        <div class="sub">
+          <h3>Spot the difference: old result vs new result</h3>
+          <p>Say you rewrote a slow procedure and want to be sure it still returns the same loans. Save each version’s output in a temp table, then let EXCEPT find the differences.</p>
+          <div class="bench" id="sopD">
+            <div class="bench-bar">
+              <span class="bench-label">Live demo · did the refactor change anything?</span>
+            </div>
+            <div class="bench-bar">
+              <div class="seg mono sop-seg" id="sopDB" role="group" aria-label="Comparison">
+                <button type="button" data-v="on" aria-pressed="true">old EXCEPT new</button>
+                <button type="button" data-v="no" aria-pressed="false">new EXCEPT old</button>
+                <button type="button" data-v="both" aria-pressed="false">Both ways</button>
+                <button type="button" data-v="ne" aria-pressed="false">NOT EXISTS with =</button>
+              </div>
+              <button type="button" class="btn ghost" id="sopDGo">Replay</button>
+            </div>
+            <div class="plain"><b>In plain English</b><p>Like a spot-the-difference puzzle: hold the old picture next to the new one and circle what changed. The new version has a different rate for loan 104 and has lost loan 105. Loan 103 has no Status yet (NULL) in both versions, so it is <b>not</b> a real difference. Try each way and see which one also gives a false alarm.</p></div>
+            <div class="codewrap"><pre class="code"><code id="sopDQ"></code></pre></div>
+            <div class="sop-cmp">
+              <div class="sop-col">
+                <div class="sop-cap">#OldResult · 6 rows</div>
+                <div class="tbl-wrap"><table class="grid sop-dt" id="sopDO"></table></div>
+              </div>
+              <div class="sop-col">
+                <div class="sop-cap">#NewResult · 5 rows</div>
+                <div class="tbl-wrap"><table class="grid sop-dt" id="sopDN"></table></div>
+              </div>
+            </div>
+            <div class="sop-col">
+              <div class="sop-cap" id="sopDRC">Rows returned</div>
+              <div class="tbl-wrap"><table class="grid sop-dt" id="sopDR"></table></div>
+            </div>
+            <div class="key"><span><i class="sw orange"></i>reading now</span><span><i class="sw blue"></i>identical twin found</span><span><i class="sw red"></i>no twin: returned</span></div>
+            <div class="statebox kv4" id="sopDS"></div>
+            <div class="verdict" id="sopDV"></div>
+          </div>
+          <div class="rules">
+            <div><b>Prove a refactor: EXCEPT both ways.</b><span>Old EXCEPT new <em>and</em> new EXCEPT old must both be empty. Also compare <code>COUNT(*)</code>. Same idea as the <a href="#more">Prove a refactor with EXCEPT</a> card.<span class="whyline"><b>Why?</b> Because one direction only finds rows that went missing. Extra rows show up only the other way, and EXCEPT ignores duplicate copies, so only a count catches those.</span></span></div>
+            <div><b>Find changes between staging and live.</b><span><code>stg EXCEPT live</code> lists new and changed rows. <code>live EXCEPT stg</code> lists rows the import no longer has.<span class="whyline"><b>Why?</b> Because you see exactly what an import would change before you run it, which is the dry run from <a href="#datafix">Safe data fixes</a>.</span></span></div>
+            <div><b>Merge lists from two sources.</b><span>One mailing list from the CRM and the loan system: <code>UNION</code> to send one letter per address.<span class="whyline"><b>Why?</b> Because here a duplicate really is the same person, so de-duplicating is what you want, and UNION does it in one step.</span></span></div>
+          </div>
+        </div>
+
+        <div class="sub">
+          <h3>Speed: an OR across two columns</h3>
+          <p>A filter like <code>BorrowerId = @Id OR CoBorrowerId = @Id</code> tests two different columns. Even with an index on each, SQL Server may decide to scan the whole table instead. Splitting it into two queries gives each half a simple test that can seek its own index.</p>
+          <div class="codewrap"><pre class="code"><code>-- one OR across two columns: may scan the whole table
+SELECT LoanId, Amount FROM dbo.Loan
+WHERE  BorrowerId = @Id OR CoBorrowerId = @Id;
+
+-- two seeks, stacked (indexes on BorrowerId and on CoBorrowerId)
+SELECT LoanId, Amount FROM dbo.Loan WHERE BorrowerId = @Id
+UNION ALL
+SELECT LoanId, Amount FROM dbo.Loan WHERE CoBorrowerId = @Id
+                                      AND BorrowerId &lt;&gt; @Id;  -- don't list a loan twice</code></pre></div>
+          <p>Use <code>UNION ALL</code> with a filter that keeps the halves apart (here <code>BorrowerId &lt;&gt; @Id</code>, which assumes <code>BorrowerId</code> is never NULL), or plain <code>UNION</code> if the same row can come from both halves.<span class="whyline"><b>Why?</b> Because a loan where the borrower is also the co-borrower matches both halves. UNION ALL alone would list it twice.</span></p>
+          <p class="note">This is a "try it and compare plans" trick, not a rule. The optimiser can sometimes split an OR into two seeks by itself, and on small tables the scan is fine. Check the execution plan and the reads before and after. See <a href="#sargable">Sargability</a>.</p>
+        </div>
+
+        <div class="sub">
+          <h3>Rules of thumb</h3>
+          <div class="rules">
+            <div><b>UNION ALL unless you want duplicates gone.</b><span>And then ask whether a "duplicate" could be two real rows.<span class="whyline"><b>Why?</b> Because UNION pays for a sort or hash, and it silently merges genuine identical rows such as two equal payments.</span></span></div>
+            <div><b>Line columns up by position.</b><span>Same count, same order, compatible types; names come from the first query.<span class="whyline"><b>Why?</b> Because SQL Server never checks names. Swapped columns of the same type mix up your data without an error.</span></span></div>
+            <div><b>One ORDER BY, at the end.</b><span>Use the first query’s names or positions.<span class="whyline"><b>Why?</b> Because it sorts the whole combined result. Without it, the order of the rows is not guaranteed.</span></span></div>
+            <div><b>Remember NULL = NULL here.</b><span>EXCEPT and INTERSECT match NULLs; <code>=</code>, NOT EXISTS and NOT IN don’t.<span class="whyline"><b>Why?</b> Because that difference decides whether a row with a NULL is reported as changed, missing or matched.</span></span></div>
+            <div><b>Bracket mixed operators.</b><span>INTERSECT runs before UNION and EXCEPT.<span class="whyline"><b>Why?</b> Because without brackets <code>A UNION B INTERSECT C</code> means A UNION (B INTERSECT C), which is rarely what the writer meant.</span></span></div>
+            <div><b>EXCEPT both ways, plus a count.</b><span>The standard proof that two results are identical.<span class="whyline"><b>Why?</b> Because each direction finds a different kind of difference, and neither notices an extra duplicate copy.</span></span></div>
+          </div>
+        </div>
+      </section>
+
       <!-- MINDSET -->
       <section class="topic" id="mindset">
         <header>
@@ -651,6 +966,255 @@ WHERE b.BorrowerId IN (SELECT br.BorrowerId FROM dbo.Broker AS br);
             <div class="track" style="height:8px;background:var(--bg);border-radius:4px;position:relative;overflow:hidden"><div class="fill" id="ckBar" style="position:absolute;inset:0 auto 0 0;background:var(--good);transition:width .3s"></div></div>
             <div class="checklist" id="ckList"></div>
           </div>
+        </div>
+      </section>
+
+      <!-- MODELLING -->
+      <section class="topic" id="modelling">
+        <header>
+          <div class="eyebrow">Design</div>
+          <h2>Data modelling and keys: shape the tables before the queries</h2>
+        </header>
+        <p>Picture a school office. It keeps one card per student, one card per class, and a class list that just says which students are in which class. When a student moves house, the office changes <b>one</b> card. Now picture an office that wrote every student’s address on every class list: one move means hunting down seven lists, and missing one. <b>Data modelling</b> is deciding, before any query is written, which cards exist, what goes on each one and how they point at each other. Get it right and queries are simple. Get it wrong and every query, report and fix script pays for it, for years.</p>
+        <div class="callout">Related lessons: <a href="#mindset">The design mindset</a> (the “Store each fact once” and “Choose keys carefully” cards), <a href="#integrity">Constraints</a> (the rules that guard the model), <a href="#types">Data types that bite</a>, <a href="#splits">Page splits</a> (why random keys hurt), <a href="#nulls">NULL traps</a>, <a href="#history">Change history</a> and <a href="#indexing">Indexing</a>.</div>
+
+        <div class="sub">
+          <h3>Things, facts and links</h3>
+          <p>Every model is built from three ideas. An <b>entity</b> is a kind of thing you keep track of: a Loan, a Borrower, a Broker. An <b>attribute</b> is one fact about that thing: the loan’s amount, the broker’s phone. A <b>relationship</b> is how two things are linked: a broker arranges loans. Each entity becomes a table, each attribute a column, and each relationship a foreign key.</p>
+          <div class="dmd-er" aria-label="Broker, Loan, LoanBorrower and Borrower tables and how they link">
+            <div class="dmd-ent"><b>Broker</b><span class="dmd-pk">BrokerId</span><span>BrokerName, Phone</span></div>
+            <div class="dmd-rel"><span>1</span><i></i><span>many</span><em>arranges</em></div>
+            <div class="dmd-ent"><b>Loan</b><span class="dmd-pk">LoanId</span><span>BrokerId (FK), Amount</span></div>
+            <div class="dmd-rel"><span>1</span><i></i><span>many</span><em>has</em></div>
+            <div class="dmd-ent dmd-jn"><b>LoanBorrower</b><span class="dmd-pk">LoanId + BorrowerId</span><span>Role</span></div>
+            <div class="dmd-rel"><span>many</span><i></i><span>1</span><em>is</em></div>
+            <div class="dmd-ent"><b>Borrower</b><span class="dmd-pk">BorrowerId</span><span>FullName, Email</span></div>
+          </div>
+          <div class="tbl-wrap"><table class="grid dmd-rt">
+            <thead><tr><th>Kind</th><th>Say it as a sentence</th><th>How you build it</th></tr></thead>
+            <tbody>
+              <tr><td>one-to-many</td><td>One broker arranges many loans; each loan has at most one broker.</td><td><code>BrokerId</code> column on <b>Loan</b>, with a foreign key to Broker.</td></tr>
+              <tr><td>many-to-many</td><td>A loan can have several borrowers, and a borrower can be on several loans.</td><td>A <b>junction table</b>, LoanBorrower, with one row per pair and a foreign key to each side.</td></tr>
+              <tr><td>one-to-one</td><td>Each borrower has at most one set of identity-check details.</td><td>A second table whose primary key is <em>also</em> the foreign key: <code>BorrowerIdCheck.BorrowerId</code>.</td></tr>
+            </tbody>
+          </table></div>
+          <div class="rules">
+            <div><b>Say the relationship out loud, both ways.</b><span>“One broker, many loans. One loan, at most one broker.”<span class="whyline"><b>Why?</b> Because saying both directions tells you which side is “many”, whether the link is required, and whether you need a junction table. Most modelling mistakes are a direction you never said.</span></span></div>
+            <div><b>The foreign key lives on the “many” side.</b><span><code>Loan.BrokerId</code>, never a list of loans on Broker.<span class="whyline"><b>Why?</b> Because each loan row has room for exactly one broker id. The broker row would need room for an unknown number of loans, which a single column can’t hold.</span></span></div>
+            <div><b>Many-to-many always needs a junction table.</b><span>LoanBorrower holds one row per loan-and-borrower pair.<span class="whyline"><b>Why?</b> Because neither side can hold a list of the other. The junction table turns one many-to-many into two simple one-to-many links that foreign keys can check.</span></span></div>
+            <div><b>Facts about the pairing go in the junction table.</b><span><code>Role</code> (Primary, Co-borrower, Guarantor) belongs to LoanBorrower.<span class="whyline"><b>Why?</b> Because Ana can be the primary borrower on one loan and a guarantor on another. The role isn’t a fact about Ana or the loan alone, only about the pair.</span></span></div>
+            <div><b>Split a one-to-one on purpose.</b><span>For sensitive, optional or rarely read columns, like identity checks.<span class="whyline"><b>Why?</b> Because a separate table can have its own permissions and stays out of the way of busy queries. Without such a reason, one-to-one facts usually belong in one table.</span></span></div>
+          </div>
+          <div class="codewrap"><pre class="code"><code>CREATE TABLE dbo.LoanBorrower (
+    LoanId     INT         NOT NULL CONSTRAINT FK_LoanBorrower_Loan     REFERENCES dbo.Loan (LoanId),
+    BorrowerId INT         NOT NULL CONSTRAINT FK_LoanBorrower_Borrower REFERENCES dbo.Borrower (BorrowerId),
+    Role       VARCHAR(20) NOT NULL CONSTRAINT CK_LoanBorrower_Role
+               CHECK (Role IN ('Primary','Co-borrower','Guarantor')),
+    CONSTRAINT PK_LoanBorrower PRIMARY KEY (LoanId, BorrowerId)   -- each pair only once
+);
+-- the PK leads with LoanId, so "who is on this loan?" seeks.
+-- "which loans is this borrower on?" needs its own index:
+CREATE INDEX IX_LoanBorrower_BorrowerId ON dbo.LoanBorrower (BorrowerId);
+
+-- only one primary borrower per loan
+CREATE UNIQUE INDEX UX_LoanBorrower_OnePrimary ON dbo.LoanBorrower (LoanId)
+WHERE Role = 'Primary';</code></pre></div>
+        </div>
+
+        <div class="sub">
+          <h3>Normalisation, one step at a time</h3>
+          <p>Normalisation sounds like a maths exam, but it boils down to one rule: <b>one fact, one place</b>. Every fact is stored once, in the table it is really about. The “normal forms” are just three checks, done in order, that find facts sitting in the wrong place:</p>
+          <div class="rules">
+            <div><b>Step 1 (1NF): one value per cell.</b><span>No lists in a cell (“Ana, Ben”) and no repeating columns (Borrower1, Borrower2, Borrower3). Each item gets its own row.<span class="whyline"><b>Why?</b> Because SQL can’t index, join or check what is hidden inside a list. Finding “every loan Ana is on” turns into slow, fragile text searching.</span></span></div>
+            <div><b>Step 2 (2NF): facts about the whole key.</b><span>If a table’s key is two columns, every other column must depend on <em>both</em>. A fact that needs only half the key belongs to the table for that half.<span class="whyline"><b>Why?</b> Because a fact about the loan alone, stored on a loan-and-borrower row, is repeated once per borrower. Update one copy and the copies disagree.</span></span></div>
+            <div><b>Step 3 (3NF): facts about the key, not about each other.</b><span>If column B is really a fact about column A (BrokerPhone is about BrokerName), and A isn’t the key, B moves to A’s own table.<span class="whyline"><b>Why?</b> Because the broker’s phone is not a fact about the loan. Stored on every loan, it is repeated once per loan and changes in many places.</span></span></div>
+          </div>
+          <p class="note">An old saying sums it up: every column must depend on “the key, the whole key, and nothing but the key”. Steps 1–3 check each part.</p>
+
+          <div class="bench" id="dmdN">
+            <div class="bench-bar">
+              <span class="bench-label">Live demo · normalise a loan spreadsheet</span>
+            </div>
+            <div class="bench-bar">
+              <div class="seg dmd-steps" id="dmdNB" role="group" aria-label="Normalisation step">
+                <button type="button" data-s="1" aria-pressed="false">Step 1 · 1NF</button>
+                <button type="button" data-s="2" aria-pressed="false">Step 2 · 2NF</button>
+                <button type="button" data-s="3" aria-pressed="false">Step 3 · 3NF</button>
+              </div>
+              <button type="button" class="btn ghost" id="dmdNR">Reset</button>
+            </div>
+            <div class="plain"><b>In plain English</b><p>Someone has been running loans out of one big spreadsheet. Harbour Home Loans’ phone number is typed on every one of its loans, and borrowers are crammed into one cell as a list. Press the steps in order and watch the sheet split into tables. Keep an eye on how many places Harbour’s phone number is stored: that is how many places you must change, and could forget, when it changes.</p></div>
+            <div class="key"><span><i class="sw orange"></i>Harbour’s phone number</span><span><i class="sw blue"></i>Ana Cruz’s email</span><span><i class="sw lwant"></i>column about to move</span><span><b class="dmd-kx">key</b>key column</span></div>
+            <div class="dmd-stage" id="dmdNT" aria-live="polite"></div>
+            <div class="statebox kv4" id="dmdNS"></div>
+            <p class="stepmsg" id="dmdNM"></p>
+            <p class="note">Names are used as keys here so you can read the tables. A real design would give Broker and Borrower surrogate ids (next section) and keep the names as ordinary columns with a UNIQUE constraint where they must be unique.</p>
+          </div>
+          <p>Notice step 1: fixing the lists <em>raised</em> the number of copies, because each loan row was copied once per borrower. That is normal. Step 1 makes the data queryable; steps 2 and 3 remove the repeats it exposed.<span class="whyline"><b>Why?</b> Because people often stop after splitting the lists and think the job is done. The repeats are still there, just in tidier rows.</span></p>
+          <p>Going further than 3NF (BCNF, 4NF, 5NF) exists, but for everyday business tables, 3NF done honestly removes nearly all the repeats that cause real bugs.<span class="whyline"><b>Why?</b> Because the higher forms deal with rarer shapes of data. Learn to spot steps 1–3 by eye first: that catches the problems you will actually meet.</span></p>
+        </div>
+
+        <div class="sub">
+          <h3>Breaking the rules on purpose</h3>
+          <p>A normalised model is the right starting point, not a religion. Sometimes a copy is worth it. The difference between a good copy and a bug is simple: <b>copy on purpose, never by accident</b>. A good copy has a reason, a name that says what it is, and a clear owner who keeps it right.</p>
+          <div class="rules">
+            <div><b>Snapshots: copy what must not change later.</b><span>At settlement, copy today’s rate from the rate card onto the loan as <code>RateAtSettlement</code>.<span class="whyline"><b>Why?</b> Because the rate card will change next month, but this loan’s contract won’t. This isn’t really a duplicate: “the rate on the day it settled” is a different fact from “today’s rate”.</span></span></div>
+            <div><b>Stored totals: a running balance.</b><span><code>Loan.Balance</code> saves summing years of payments on every screen.<span class="whyline"><b>Why?</b> Because the balance is read constantly and payments arrive rarely. Paying a little at write time to save a lot at read time is a fair trade, if it stays in sync.</span></span></div>
+            <div><b>Keep a stored total in sync in the same transaction.</b><span>One procedure inserts the Payment row <em>and</em> updates the Balance, then commits both.<span class="whyline"><b>Why?</b> Because if they are separate steps, a failure between them leaves a payment with no balance change. Same transaction means both happen or neither does. See <a href="#transactions">Transactions</a>.</span></span></div>
+            <div><b>Check the copy against the truth.</b><span>A scheduled query that lists every loan whose Balance doesn’t match Amount minus its payments.<span class="whyline"><b>Why?</b> Because someday a fix script will update one and not the other. A nightly check finds that drift in a day, not at year-end audit.</span></span></div>
+            <div><b>Reporting tables: copy for readers, rebuild from the source.</b><span>A flattened <code>rpt.LoanSummary</code>, refreshed by a job, so reports don’t hammer the live tables.<span class="whyline"><b>Why?</b> Because reports want wide, pre-joined rows, while the live tables are shaped for safe writing. If the report table is ever wrong, you rebuild it; the source stays the truth.</span></span></div>
+            <div><b>Measure before you copy.</b><span>Denormalise because a plan or a timing showed a real problem, not because joins “feel slow”.<span class="whyline"><b>Why?</b> Because every copy is a promise someone must keep forever. A join on indexed keys is usually cheap; a copy that drifts is expensive.</span></span></div>
+          </div>
+          <div class="codewrap"><pre class="code"><code>-- snapshot: copy the rate on purpose, at the moment it becomes fixed
+UPDATE l
+SET    l.RateAtSettlement = r.RatePct,
+       l.SettledDate      = @SettledDate,
+       l.Status           = 'Settled'
+FROM   dbo.Loan l
+JOIN   dbo.RateCard r ON r.ProductCode = l.ProductCode
+                     AND @SettledDate &gt;= r.ValidFrom
+                     AND (@SettledDate &lt; r.ValidTo OR r.ValidTo IS NULL)
+WHERE  l.LoanId = @LoanId;
+
+-- drift check for the stored balance: should return no rows
+SELECT l.LoanId, l.Balance,
+       l.Amount - COALESCE(p.Paid, 0) AS ExpectedBalance
+FROM   dbo.Loan l
+LEFT JOIN (SELECT LoanId, SUM(Amount) AS Paid
+           FROM dbo.Payment GROUP BY LoanId) p ON p.LoanId = l.LoanId
+WHERE  l.Balance &lt;&gt; l.Amount - COALESCE(p.Paid, 0);</code></pre></div>
+          <p class="note">The drift check assumes the balance is only amount minus payments. If fees and interest are added too, the check must include them. Writing it down is a good test of whether anyone really knows how the copy is calculated.</p>
+        </div>
+
+        <div class="sub">
+          <h3>Keys: natural, surrogate, and where the number comes from</h3>
+          <p>A <b>natural key</b> is a value from the real world that already identifies the row: a loan reference printed on letters, a broker’s licence number, an email address. A <b>surrogate key</b> is a meaningless number the database makes up, like <code>LoanId = 1042</code>. Experienced designers usually use a surrogate as the primary key <em>and</em> keep the natural key, with a UNIQUE constraint.</p>
+          <div class="rules">
+            <div><b>Real-world values change.</b><span>Emails change, brokers rebrand, references get re-issued after a typo.<span class="whyline"><b>Why?</b> Because a primary key is copied into every foreign key and index that points at it. Changing it means updating all of them. A surrogate never needs to change.</span></span></div>
+            <div><b>Keep a UNIQUE constraint on the natural key.</b><span><code>LoanId</code> is the PK, and <code>LoanRef</code> still has <code>UQ_Loan_LoanRef</code>.<span class="whyline"><b>Why?</b> Because a surrogate alone happily lets the same broker be entered twice, as id 7 and id 8. The UNIQUE constraint is what stops real-world duplicates.</span></span></div>
+            <div><b>Narrow keys are cheap keys.</b><span>A 4-byte INT beats a 40-character reference or a 3-column key.<span class="whyline"><b>Why?</b> Because the clustered key is stored in every nonclustered index and every child row. Narrow keys make all of them smaller and faster. See <a href="#mindset">Choose keys carefully</a>.</span></span></div>
+            <div><b>Don’t give the surrogate a meaning.</b><span>Never “LoanId 5xxxx means a car loan”, and don’t count loans by the highest id.<span class="whyline"><b>Why?</b> Because surrogate numbers have gaps and are never reused. The moment code depends on what the number means, you can’t change the rules without renumbering.</span></span></div>
+          </div>
+          <div class="tbl-wrap"><table class="grid dmd-gt">
+            <thead><tr><th>Generator</th><th>Size</th><th>Order</th><th>When you get the value</th><th>Good to know</th></tr></thead>
+            <tbody>
+              <tr><td>IDENTITY</td><td>4 bytes (INT), 8 (BIGINT)</td><td>Ever-increasing</td><td>After the INSERT: <code>OUTPUT inserted.LoanId</code> or <code>SCOPE_IDENTITY()</code></td><td>One per table. The column can’t be updated. Simplest choice.</td></tr>
+              <tr><td>SEQUENCE (2012+)</td><td>4 or 8 bytes</td><td>Ever-increasing</td><td>Any time: <code>NEXT VALUE FOR dbo.LoanIdSeq</code>, before the insert</td><td>A separate object, so several tables can share one series. Values are cached for speed.</td></tr>
+              <tr><td>NEWID()</td><td>16 bytes</td><td>Random</td><td>Any time, even in the app before the database sees it</td><td>Unique across servers. As a clustered key, inserts land mid-table and split pages.</td></tr>
+              <tr><td>NEWSEQUENTIALID()</td><td>16 bytes</td><td>Increasing on one computer</td><td>Only as a column DEFAULT; read it back with OUTPUT</td><td>Fewer page splits than NEWID. Can restart from a lower range after Windows restarts. Guessable.</td></tr>
+            </tbody>
+          </table></div>
+
+          <div class="bench" id="dmdK">
+            <div class="bench-bar">
+              <span class="bench-label">Live demo · pick a key generator</span>
+            </div>
+            <div class="bench-bar">
+              <label class="sel">Scenario <select id="dmdKS">
+                <option value="0">Ordinary table on one server</option>
+                <option value="1">Numbers shown to customers</option>
+                <option value="2">Rows created on many servers, then merged</option>
+                <option value="3">Need the id before inserting into two tables</option>
+                <option value="4">High insert rate, clustered key</option>
+                <option value="5">Id in a web link that must not be guessable</option>
+                <option value="6">One number series shared by several tables</option>
+              </select></label>
+              <button type="button" class="btn" id="dmdKGo">Recommend</button>
+            </div>
+            <div class="plain"><b>In plain English</b><p>Four machines can hand out ids: a ticket roll fixed to one table (IDENTITY), a ticket roll on the wall that any table can pull from (SEQUENCE), a lottery ball machine (NEWID) and a lottery machine that mostly counts upwards (NEWSEQUENTIALID). Pick a situation and press <b>Recommend</b> to see which one fits, which would work, and which to avoid.</p></div>
+            <div class="dmd-kgrid" id="dmdKL" aria-live="polite"></div>
+            <div class="verdict" id="dmdKV"></div>
+            <div class="codewrap"><pre class="code"><code id="dmdKQ"></code></pre></div>
+            <p class="note">Rules of thumb, not laws: a team’s existing standards and tooling also count. Whatever generates the key, the natural key still gets its own UNIQUE constraint.</p>
+          </div>
+
+          <div class="callout"><b>Gaps in IDENTITY and SEQUENCE are normal, not a bug.</b> A rolled-back or failed INSERT still uses up its number, and numbers are handed out from a cache in memory, so an unexpected restart can skip a whole cached block (people often see jumps of about 1,000 on INT IDENTITY columns). SQL Server 2017+ can turn the identity cache off with <code>ALTER DATABASE SCOPED CONFIGURATION SET IDENTITY_CACHE = OFF</code>, and a sequence can use <code>NO CACHE</code>, but both cost speed and still leave rollback gaps.<span class="whyline"><b>Why?</b> Because handing out numbers fast, to many sessions at once, means never waiting to see who commits. Truly gap-free numbers need a counter updated in the same transaction, and inserts then take turns.</span></div>
+          <div class="codewrap"><pre class="code"><code>-- always say the type and the start value
+CREATE SEQUENCE dbo.LoanIdSeq AS INT START WITH 1 INCREMENT BY 1 CACHE 50;
+
+-- get the number first, then use it in both tables
+-- (in this design Loan.LoanId is a plain INT filled from the sequence, not an IDENTITY)
+DECLARE @LoanId INT;
+SET @LoanId = NEXT VALUE FOR dbo.LoanIdSeq;
+
+BEGIN TRAN;
+    INSERT dbo.Loan (LoanId, LoanRef, Amount)
+    VALUES (@LoanId, @LoanRef, @Amount);
+
+    INSERT dbo.LoanBorrower (LoanId, BorrowerId, Role)
+    VALUES (@LoanId, @BorrowerId, 'Primary');
+COMMIT;</code></pre></div>
+          <p>Always write <code>AS INT</code> (or <code>BIGINT</code>) and <code>START WITH</code> on a sequence.<span class="whyline"><b>Why?</b> Because leave them out and you get a BIGINT that starts at its <em>minimum</em> value, about minus 9.2 quintillion. Ugly numbers on day one, and hard to change once rows use them.</span></p>
+        </div>
+
+        <div class="sub">
+          <h3>Lookup tables, NULLs and number types</h3>
+          <div class="tbl-wrap"><table class="grid dmd-lk">
+            <thead><tr><th>Choose</th><th>When</th><th>Loan example</th></tr></thead>
+            <tbody>
+              <tr><td>CHECK constraint</td><td>Short list, rarely changes, only developers change it, no extra facts per value</td><td><code>Role IN ('Primary','Co-borrower','Guarantor')</code></td></tr>
+              <tr><td>Lookup table + FK</td><td>The list grows, the business edits it, the UI shows it in a drop-down, or each value has extra facts (display name, sort order, “counts as open”, retired)</td><td><code>dbo.LoanStatus</code>, with <code>Loan.Status</code> as a foreign key</td></tr>
+            </tbody>
+          </table></div>
+          <div class="codewrap"><pre class="code"><code>CREATE TABLE dbo.LoanStatus (
+    StatusCode  VARCHAR(20)  NOT NULL CONSTRAINT PK_LoanStatus PRIMARY KEY,
+    DisplayName NVARCHAR(50) NOT NULL,
+    SortOrder   TINYINT      NOT NULL,
+    IsOpen      BIT          NOT NULL,   -- one place decides which statuses count as "open"
+    IsActive    BIT          NOT NULL CONSTRAINT DF_LoanStatus_IsActive DEFAULT (1)
+);
+
+ALTER TABLE dbo.Loan ADD CONSTRAINT FK_Loan_Status
+    FOREIGN KEY (Status) REFERENCES dbo.LoanStatus (StatusCode);</code></pre></div>
+          <div class="rules">
+            <div><b>Put the rule about a value next to the value.</b><span><code>IsOpen</code> lives in LoanStatus, not in ten queries that each list the open statuses.<span class="whyline"><b>Why?</b> Because when the business adds a new open status, one row changes. Otherwise someone must find every <code>IN (...)</code> list in every proc and report, and will miss one.</span></span></div>
+            <div><b>Retire values, don’t delete them.</b><span>Set <code>IsActive = 0</code> so new loans can’t pick it, while old loans keep it.<span class="whyline"><b>Why?</b> Because old loans still point at the value. The foreign key blocks the delete, and history should still say what the status was. See <a href="#integrity">Constraints</a> for how CHECK and FK behave.</span></span></div>
+            <div><b>NOT NULL unless missing really happens.</b><span>Start every column as NOT NULL and allow NULL only with a reason.<span class="whyline"><b>Why?</b> Because every nullable column is a three-valued trap in every WHERE that touches it. See <a href="#nulls">NULL traps</a>.</span></span></div>
+            <div><b>NULL means “unknown” or “not yet”.</b><span><code>ApprovedDate</code> is NULL until the loan is approved.<span class="whyline"><b>Why?</b> Because that is the meaning SQL Server’s rules assume: a NULL is a value nobody knows, so comparisons with it are UNKNOWN.</span></span></div>
+            <div><b>“Not applicable” deserves its own column.</b><span>Direct loans have no broker: add <code>Channel</code> (‘Broker’ or ‘Direct’) and a CHECK that BrokerId is NULL exactly when Channel = ‘Direct’.<span class="whyline"><b>Why?</b> Because a bare NULL BrokerId could mean “direct loan” or “someone forgot”. If NULL could mean two things, add a column that says which.</span></span></div>
+            <div><b>No fake values for missing.</b><span>Not 0, not ‘N/A’, not 1900-01-01.<span class="whyline"><b>Why?</b> Because fake values look real to SUM, AVG and date maths. A 1900 birth date makes a borrower 126 years old in every report.</span></span></div>
+            <div><b>Money: DECIMAL with a fixed scale.</b><span>For example <code>DECIMAL(19,4)</code> or <code>DECIMAL(12,2)</code>, the same everywhere. Never FLOAT; many teams also avoid the MONEY type.<span class="whyline"><b>Why?</b> Because FLOAT can’t hold 0.10 exactly (see <a href="#types">Data types that bite</a>), and MONEY can round too early when multiplied or divided.</span></span></div>
+            <div><b>Rates: put the unit in the name.</b><span><code>RatePct DECIMAL(7,4)</code> holds 6.2500; <code>RateFraction DECIMAL(9,6)</code> holds 0.062500.<span class="whyline"><b>Why?</b> Because a rate of 6.25 read as a fraction charges 625% interest. The column name is the only label the next developer sees.</span></span></div>
+          </div>
+        </div>
+
+        <div class="sub">
+          <h3>Anti-patterns a senior spots in seconds</h3>
+          <div class="rules">
+            <div><b>EAV: one table of Entity, Attribute, Value.</b><span>Rows like <code>(1042, 'Amount', '250000')</code> instead of real columns. Fix: real columns; for truly open-ended extras, a JSON column (see <a href="#json">JSON</a>).<span class="whyline"><b>Why?</b> Because every value is text, nothing can be NOT NULL, typed or foreign-keyed, and rebuilding one loan needs one join per attribute.</span></span></div>
+            <div><b>Comma lists in a column.</b><span><code>BorrowerIds = '17,42,96'</code>. Fix: a junction table.<span class="whyline"><b>Why?</b> Because you can’t put a foreign key on a list, can’t index inside it, and “remove borrower 42” becomes string surgery that one stray space breaks.</span></span></div>
+            <div><b>Structured data in a Notes column.</b><span><code>Notes = 'Settle 15/03, rate locked 6.1%, broker fee 1200'</code>. Fix: give each fact its own typed column.<span class="whyline"><b>Why?</b> Because nobody can query, check or report on facts trapped in free text. Notes are for words for humans, not data for code.</span></span></div>
+            <div><b>A Type column that changes what other columns mean.</b><span>When <code>PartyType = 'Company'</code>, <code>FirstName</code> holds the company name and <code>DateOfBirth</code> holds the registration date. Fix: columns that mean one thing, or a subtype table per kind.<span class="whyline"><b>Why?</b> Because every query must remember the secret rule. One that forgets puts companies in the birthday report.</span></span></div>
+            <div><b>Repeating columns: Address1 … Address5.</b><span>Five columns for a borrower’s current, previous and postal addresses. Fix: a BorrowerAddress table with an AddressType.<span class="whyline"><b>Why?</b> Because the sixth address has nowhere to go, “find this postcode” must check five columns, and most cells sit empty. This is step 1 (1NF) in disguise.</span></span></div>
+          </div>
+        </div>
+
+        <div class="sub">
+          <h3>Naming, briefly</h3>
+          <div class="rules">
+            <div><b>Singular or plural: pick one, use it everywhere.</b><span>This guide uses singular: <code>Loan</code>, <code>Borrower</code>.<span class="whyline"><b>Why?</b> Because mixing <code>Loan</code> and <code>Payments</code> means guessing every name you type. Either style works; inconsistency is what hurts.</span></span></div>
+            <div><b>No spaces, no reserved words.</b><span><code>LoanStatus</code>, not <code>[Loan Status]</code> or <code>Status Table</code>; avoid names like <code>User</code> or <code>Order</code>.<span class="whyline"><b>Why?</b> Because such names need square brackets in every single query, forever, and one forgotten pair of brackets is a syntax error.</span></span></div>
+            <div><b>Name the foreign key like the key it points to.</b><span><code>Loan.BrokerId</code> points at <code>Broker.BrokerId</code>.<span class="whyline"><b>Why?</b> Because then joins read themselves, and you can find every table that points at Broker by searching for one column name.</span></span></div>
+            <div><b>Say the unit and the kind.</b><span><code>TermMonths</code>, <code>RatePct</code>, <code>IsActive</code>, <code>SettledDate</code>, <code>CreatedAt</code>.<span class="whyline"><b>Why?</b> Because <code>Term = 30</code> could be years or months. The name is the only documentation that travels with every query.</span></span></div>
+          </div>
+          <p class="note">Constraint names (<code>PK_</code>, <code>FK_</code>, <code>UQ_</code>, <code>CK_</code>, <code>DF_</code>) are covered in <a href="#integrity">Constraints</a>.</p>
+        </div>
+
+        <div class="sub">
+          <h3>Questions to ask before you create a table</h3>
+          <ol class="dmd-ask">
+            <li><b>What does one row mean?</b> Finish the sentence “one row = one …”, for example “one payment received on one loan”.<span class="whyline"><b>Why?</b> Because if you can’t say it in one sentence, the table is probably two tables glued together, and its key will be wrong.</span></li>
+            <li><b>What makes a row unique in the real world?</b> That becomes a UNIQUE constraint, even if the primary key is a surrogate.<span class="whyline"><b>Why?</b> Because without it the database will accept the same payment or broker twice, and nobody notices until totals are wrong.</span></li>
+            <li><b>What is the primary key, and where does its value come from?</b> IDENTITY, SEQUENCE or a GUID, chosen on purpose.<span class="whyline"><b>Why?</b> Because the key is copied into every index and child table. It is the hardest thing to change later.</span></li>
+            <li><b>Does any column hold a list, or a fact about something else?</b> Run steps 1–3 by eye.<span class="whyline"><b>Why?</b> Because a fact in the wrong table is repeated, and repeated facts drift apart. Fixing the shape later means migrating live data.</span></li>
+            <li><b>What does it point to, and what will point to it?</b> Add the foreign keys and index the child columns.<span class="whyline"><b>Why?</b> Because unchecked links leave orphan rows, and unindexed child columns make joins and parent deletes scan. See <a href="#integrity">Constraints</a>.</span></li>
+            <li><b>Which columns may be missing, and what would missing mean?</b><span class="whyline"><b>Why?</b> Because each nullable column needs a single, written-down meaning. Otherwise “unknown” and “not applicable” get mixed up in the same NULL.</span></li>
+            <li><b>Which values come from a fixed list?</b> CHECK constraint or lookup table.<span class="whyline"><b>Why?</b> Because free text gets “Settled”, “settled” and “Setled”, and every report then counts three different statuses.</span></li>
+            <li><b>What exact type and unit does each column have?</b><span class="whyline"><b>Why?</b> Because a wrong type causes no error today: it causes rounding, wrong days and slow joins months later. See <a href="#types">Data types that bite</a>.</span></li>
+            <li><b>Is anything here a copy? Who keeps it right?</b><span class="whyline"><b>Why?</b> Because a copy without an owner is a bug with a delay. Name it, sync it in one transaction, and check it.</span></li>
+            <li><b>How big will it get, and what are its top five queries?</b><span class="whyline"><b>Why?</b> Because the clustered key and first indexes should serve those queries at 100 times today’s rows. See <a href="#mindset">The design mindset</a>.</span></li>
+            <li><b>Does it need history, retention or extra security?</b><span class="whyline"><b>Why?</b> Because “who changed this rate, and when?” and “delete this after seven years” are far easier to design in than to bolt on. See <a href="#history">Change history</a> and <a href="#retention">Soft delete and retention</a>.</span></li>
+          </ol>
         </div>
       </section>
 
@@ -1137,6 +1701,318 @@ END;</code></pre></div>
             <div><b>Leave recursion off.</b><span>Keep <code>RECURSIVE_TRIGGERS</code> OFF and use <code>TRIGGER_NESTLEVEL()</code> if chains are possible.<span class="whyline"><b>Why?</b> Because with recursion on, a trigger that updates its own table can keep firing itself until the 32-level limit, then fail and roll back everything.</span></span></div>
             <div><b>Make triggers easy to find.</b><span>Name them <code>trTable_Purpose</code>, keep them in source control, and check <code>sys.triggers</code> when a write is oddly slow.<span class="whyline"><b>Why?</b> Because nothing in the calling code mentions the trigger. The first step of debugging a 20-second UPDATE is knowing the trigger exists.</span></span></div>
             <div><b>One trigger per table and action.</b><span>Put the related work in one well-named trigger rather than three small ones.<span class="whyline"><b>Why?</b> Because you can only set the first and last of several AFTER triggers. With one trigger the order is simply the order of the code.</span></span></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- HISTORY -->
+      <section class="topic" id="history">
+        <header>
+          <div class="eyebrow">Design</div>
+          <h2>Change history: who changed what, and when</h2>
+        </header>
+        <p>Think about a school’s student files. A sticky note on the folder says “last edited by Ms Lee, Tuesday”. A diary in the office lists every change ever made. A photo album keeps a picture of the file each time it changed. A courier copies new pages to head office every night. A little “changed” flag tells the library app which folders to fetch again. A camera at the door films who walked in. And a notary’s wax seal proves nobody swapped a page later. SQL Server has a tool for each of these. The trick is knowing <b>which question each one answers</b>.</p>
+        <div class="callout">Related lessons: <a href="#triggers">Triggers done right</a> (set-based triggers, the hidden transaction cost), <a href="#security">Security</a> (SQL Server Audit and <code>SESSION_CONTEXT</code>), <a href="#features">Power features</a> (the short temporal table card), <a href="#dates">Dates and times</a> (UTC and <code>AT TIME ZONE</code>), <a href="#retention">Soft delete and retention</a> (keeping deleted rows and purging old ones) and <a href="#patterns">Query patterns</a> (<code>OUTPUT</code> into a log table).</div>
+
+        <div class="sub">
+          <h3>Seven tools, seven different questions</h3>
+          <div class="tbl-wrap"><table class="grid chg-map">
+            <thead><tr><th>Tool</th><th>Answers</th><th>Keeps old values?</th><th>Knows who?</th></tr></thead>
+            <tbody>
+              <tr><td>Audit columns</td><td>When did this row last change, and who did it?</td><td>No, only the latest</td><td>Yes, the last person</td></tr>
+              <tr><td>Trigger + audit table</td><td>Every change, old and new, and who</td><td>Yes, the columns you choose</td><td>Yes</td></tr>
+              <tr><td>Temporal table <span class="ver">2016+</span></td><td>What did the row look like at any moment?</td><td>Yes, whole rows</td><td>No, unless you add a column</td></tr>
+              <tr><td>Change Data Capture</td><td>Which rows changed since the last load, before and after?</td><td>Yes, for a few days</td><td>No</td></tr>
+              <tr><td>Change Tracking</td><td>Which keys changed since version N?</td><td>No</td><td>No</td></tr>
+              <tr><td>SQL Server Audit</td><td>Who ran which statement, including reads?</td><td>No</td><td>Yes, the login</td></tr>
+              <tr><td>Ledger table <span class="ver">2022+</span></td><td>Can I prove nobody tampered with the data?</td><td>Yes (updatable ledger)</td><td>The database user per transaction</td></tr>
+            </tbody>
+          </table></div>
+          <p class="note">You will often use two together: a temporal table plus an <code>UpdatedBy</code> column, or Change Tracking for the app plus SQL Server Audit for the auditors. Each tool costs storage or write time, so add one for a question somebody really asks.</p>
+        </div>
+
+        <div class="sub">
+          <h3>Audit columns: cheap, but they only remember the last change</h3>
+          <p>Four columns on the table itself. <code>CreatedAt</code> and <code>CreatedBy</code> are filled by a <code>DEFAULT</code> on insert. <code>UpdatedAt</code> and <code>UpdatedBy</code> must be set by <b>every</b> UPDATE, because a DEFAULT never runs on an update.</p>
+          <div class="codewrap"><pre class="code"><code>ALTER TABLE dbo.Loan ADD
+    CreatedAt DATETIME2(3)  NOT NULL CONSTRAINT DF_Loan_CreatedAt DEFAULT SYSUTCDATETIME(),
+    CreatedBy NVARCHAR(128) NOT NULL CONSTRAINT DF_Loan_CreatedBy DEFAULT ORIGINAL_LOGIN(),
+    UpdatedAt DATETIME2(3)  NULL,
+    UpdatedBy NVARCHAR(128) NULL;
+-- careful: existing rows get today's date as CreatedAt, which isn't true
+
+-- every UPDATE has to fill them in itself
+UPDATE dbo.Loan
+SET    InterestRate = 6.19,
+       UpdatedAt    = SYSUTCDATETIME(),
+       UpdatedBy    = CAST(SESSION_CONTEXT(N'AppUser') AS NVARCHAR(128))
+WHERE  LoanId = 1042;</code></pre></div>
+          <ul class="chg-list">
+            <li><b>Good for:</b> “when was this loan last touched, and by whom?” on a screen or in a quick query.<span class="whyline"><b>Why?</b> Because the answer sits on the row itself. No extra table, no join, almost no cost on writes.</span></li>
+            <li><b>Not good for:</b> “what was the rate before?”. The next update overwrites both the value and the name.<span class="whyline"><b>Why?</b> Because there is only one slot for each. Ten changes later, the first nine are gone without a trace.</span></li>
+            <li><b>Store UTC.</b> Use <code>SYSUTCDATETIME()</code>, not <code>GETDATE()</code>. See <a href="#dates">Dates and times</a>.<span class="whyline"><b>Why?</b> Because local time jumps an hour twice a year with daylight saving, so “which change came first?” can get the wrong answer.</span></li>
+          </ul>
+          <div class="callout"><b>Who is “who”?</b> A web app usually connects with <b>one</b> login, so <code>ORIGINAL_LOGIN()</code> says <code>LoanWebApp</code> for every change. Let the app say who the person is: right after opening the connection it runs <code>EXEC sp_set_session_context @key = N'AppUser', @value = N'tom.nguyen';</code>, and your code reads <code>SESSION_CONTEXT(N'AppUser')</code> (SQL Server 2016+). Keep both: the login shows <em>which program</em>, the app user shows <em>which person</em>.<span class="whyline"><b>Why?</b> Because “LoanWebApp changed the rate” helps nobody. An auditor needs the person, and a DBA fixing a bug needs to know which system did it.</span></div>
+        </div>
+
+        <div class="sub">
+          <h3>Trigger + audit table: full control, paid for on every write</h3>
+          <p>An AFTER trigger copies the old values (from <code>deleted</code>) and the new ones (from <code>inserted</code>) into an audit table, with who and when. You decide exactly which columns and which changes count. The <a href="#triggers">Triggers</a> lesson covers the many-row bug and the hidden costs; this one shows a trigger that logs inserts, updates and deletes in one go.</p>
+          <div class="codewrap"><pre class="code"><code>CREATE OR ALTER TRIGGER dbo.trLoan_History
+ON dbo.Loan
+AFTER INSERT, UPDATE, DELETE
+AS
+BEGIN
+    SET NOCOUNT ON;
+    IF NOT EXISTS (SELECT 1 FROM inserted) AND NOT EXISTS (SELECT 1 FROM deleted) RETURN;
+
+    INSERT dbo.LoanAudit (LoanId, Action, OldRate, NewRate, OldBalance, NewBalance,
+                          LoginName, AppUser, ChangedAt)
+    SELECT COALESCE(i.LoanId, d.LoanId),
+           CASE WHEN d.LoanId IS NULL THEN 'I' WHEN i.LoanId IS NULL THEN 'D' ELSE 'U' END,
+           d.InterestRate, i.InterestRate, d.Balance, i.Balance,
+           ORIGINAL_LOGIN(),                                    -- which program
+           CAST(SESSION_CONTEXT(N'AppUser') AS NVARCHAR(128)),  -- which person
+           SYSUTCDATETIME()
+    FROM   inserted AS i
+    FULL OUTER JOIN deleted AS d ON d.LoanId = i.LoanId        -- I: no d row, D: no i row
+    WHERE  NOT EXISTS (SELECT i.InterestRate, i.Balance        -- skip "updates" that changed nothing
+                       INTERSECT
+                       SELECT d.InterestRate, d.Balance);
+END;</code></pre></div>
+          <ul class="chg-list">
+            <li><b>FULL OUTER JOIN</b> pairs before and after rows, so one statement handles inserts, updates and deletes, for any number of rows.<span class="whyline"><b>Why?</b> Because a trigger fires once per statement. A join treats <code>inserted</code> and <code>deleted</code> as the tables they are, so 500 changed loans give 500 audit rows.</span></li>
+            <li><b>NOT EXISTS (… INTERSECT …)</b> keeps only rows where something really changed, and treats two NULLs as equal.<span class="whyline"><b>Why?</b> Because apps often re-save a whole form. A plain <code>&lt;&gt;</code> test would also miss a change from NULL to a value, since that comparison is UNKNOWN.</span></li>
+            <li><b>It runs inside the caller’s transaction.</b> If the audit insert fails, the loan update rolls back too.<span class="whyline"><b>Why?</b> Because the trigger is part of the same statement. That is a feature (no change without its audit row) and a cost (every write waits for it).</span></li>
+            <li><b>Choose the columns.</b> Audit the money and status columns, not a <code>LastViewedAt</code> that changes every minute.<span class="whyline"><b>Why?</b> Because every audited change is another row written inside the user’s transaction. A noisy column fills the audit table with changes nobody will ever read.</span></li>
+          </ul>
+          <p class="note">A trigger audit can record the <b>person</b> together with old and new values, in the same transaction, without every UPDATE having to supply the name. Its weak spots: anyone with rights can disable the trigger or edit the audit table, and <code>TRUNCATE TABLE</code> skips it.</p>
+        </div>
+
+        <div class="sub">
+          <h3>Temporal tables: the row’s whole life, kept for you <span class="ver">2016+</span></h3>
+          <p>A <b>system-versioned temporal table</b> has two <b>period columns</b>, <code>datetime2</code> values that SQL Server fills itself, in UTC. <code>ValidFrom</code> is when this version started, <code>ValidTo</code> when it stopped. Every UPDATE or DELETE moves the old version into a <b>history table</b>, stamped with the time it ended. The current version always has <code>ValidTo = 9999-12-31 23:59:59.9999999</code>. No trigger, no code in your procs.</p>
+          <div class="codewrap"><pre class="code"><code>CREATE TABLE dbo.Loan
+(
+    LoanId        INT            NOT NULL CONSTRAINT PK_Loan PRIMARY KEY,   -- required
+    InterestRate  DECIMAL(5,2)   NOT NULL,
+    Balance       DECIMAL(12,2)  NOT NULL,
+    UpdatedBy     NVARCHAR(128)  NOT NULL
+        CONSTRAINT DF_Loan_UpdatedBy DEFAULT ORIGINAL_LOGIN(),        -- temporal won't record who
+    ValidFrom     DATETIME2(7) GENERATED ALWAYS AS ROW START HIDDEN NOT NULL,
+    ValidTo       DATETIME2(7) GENERATED ALWAYS AS ROW END   HIDDEN NOT NULL,
+    PERIOD FOR SYSTEM_TIME (ValidFrom, ValidTo)
+)
+WITH (SYSTEM_VERSIONING = ON (HISTORY_TABLE = dbo.LoanHistory,
+                              HISTORY_RETENTION_PERIOD = 7 YEARS));  -- retention: 2017+ / Azure SQL
+
+-- an existing table: add the period columns (with defaults for the rows already there), then switch on
+ALTER TABLE dbo.Loan ADD
+    ValidFrom DATETIME2(7) GENERATED ALWAYS AS ROW START HIDDEN NOT NULL
+        CONSTRAINT DF_Loan_ValidFrom DEFAULT SYSUTCDATETIME(),
+    ValidTo   DATETIME2(7) GENERATED ALWAYS AS ROW END HIDDEN NOT NULL
+        CONSTRAINT DF_Loan_ValidTo DEFAULT CONVERT(DATETIME2(7), '9999-12-31 23:59:59.9999999'),
+    PERIOD FOR SYSTEM_TIME (ValidFrom, ValidTo);
+ALTER TABLE dbo.Loan SET (SYSTEM_VERSIONING = ON (HISTORY_TABLE = dbo.LoanHistory));</code></pre></div>
+          <p>Then add <code>FOR SYSTEM_TIME</code> after the table name. SQL Server reads the current table and the history table together and keeps the versions that match:</p>
+          <div class="tbl-wrap"><table class="grid chg-st">
+            <thead><tr><th>You write</th><th>A version comes back when</th><th>Use it for</th></tr></thead>
+            <tbody>
+              <tr><td>AS OF t</td><td>ValidFrom &lt;= t AND ValidTo &gt; t</td><td>The row exactly as it was at one moment</td></tr>
+              <tr><td>FROM a TO b</td><td>ValidFrom &lt; b AND ValidTo &gt; a</td><td>Every version alive at some point in the window, not counting one that starts exactly at b</td></tr>
+              <tr><td>BETWEEN a AND b</td><td>ValidFrom &lt;= b AND ValidTo &gt; a</td><td>The same, but a version starting exactly at b is included</td></tr>
+              <tr><td>CONTAINED IN (a, b)</td><td>ValidFrom &gt;= a AND ValidTo &lt;= b</td><td>Versions that started and ended inside the window</td></tr>
+              <tr><td>ALL</td><td>always</td><td>The whole life of the row, current and history</td></tr>
+            </tbody>
+          </table></div>
+          <div class="codewrap"><pre class="code"><code>-- loan 1042 as it was at 1 March 2026, 09:00 UTC (HIDDEN columns must be named to be seen)
+SELECT LoanId, InterestRate, Balance, UpdatedBy, ValidFrom, ValidTo
+FROM   dbo.Loan FOR SYSTEM_TIME AS OF '2026-03-01T09:00:00'
+WHERE  LoanId = 1042;
+
+-- every version, oldest first
+SELECT LoanId, InterestRate, Balance, UpdatedBy, ValidFrom, ValidTo
+FROM   dbo.Loan FOR SYSTEM_TIME ALL
+WHERE  LoanId = 1042
+ORDER BY ValidFrom;
+
+-- a user types Sydney time: convert it to UTC first
+DECLARE @t DATETIME2(7) = CONVERT(DATETIME2(7),
+        @LocalTime AT TIME ZONE 'AUS Eastern Standard Time' AT TIME ZONE 'UTC');</code></pre></div>
+
+          <div class="bench" id="chgT">
+            <div class="bench-bar">
+              <span class="bench-label">Live demo · temporal time machine, loan 1042</span>
+            </div>
+            <div class="plain"><b>In plain English</b><p>Press <b>Run next UPDATE</b> to change loan 1042 four times: two payments and two rate changes. Watch each old version drop into <code>dbo.LoanHistory</code> with its <code>ValidTo</code> stamped. Then drag the time slider (or press a preset) and see which version <code>FOR SYSTEM_TIME</code> hands back. All times are UTC.</p></div>
+            <div class="bench-bar">
+              <button type="button" class="btn" id="chgTGo">Run next UPDATE</button>
+              <button type="button" class="btn ghost" id="chgTReset">Reset</button>
+              <span class="pill mute" id="chgTStep">1 of 5 versions</span>
+            </div>
+            <div class="codewrap"><pre class="code"><code id="chgTU"></code></pre></div>
+            <div class="chg-tables">
+              <div class="chg-tbox">
+                <div class="chg-cap">dbo.Loan (current)</div>
+                <div class="tbl-wrap"><table class="grid chg-vt" id="chgTCur"></table></div>
+              </div>
+              <div class="chg-tbox">
+                <div class="chg-cap">dbo.LoanHistory</div>
+                <div class="tbl-wrap"><table class="grid chg-vt" id="chgTHis"></table></div>
+              </div>
+            </div>
+            <div class="bench-bar">
+              <div class="seg mono chg-seg" id="chgTM" role="group" aria-label="FOR SYSTEM_TIME sub-clause">
+                <button type="button" data-v="asof" aria-pressed="true">AS OF</button>
+                <button type="button" data-v="fromto" aria-pressed="false">FROM … TO</button>
+                <button type="button" data-v="between" aria-pressed="false">BETWEEN</button>
+                <button type="button" data-v="contained" aria-pressed="false">CONTAINED IN</button>
+                <button type="button" data-v="all" aria-pressed="false">ALL</button>
+              </div>
+            </div>
+            <div class="bench-bar">
+              <div class="seg chg-seg" id="chgTP" role="group" aria-label="Jump to a time">
+                <button type="button" data-v="pre" aria-pressed="false">2 Jan (before the loan)</button>
+                <button type="button" data-v="b1" aria-pressed="false">1 Mar 13:59</button>
+                <button type="button" data-v="b0" aria-pressed="false">1 Mar 14:00 exactly</button>
+                <button type="button" data-v="late" aria-pressed="false">20 Apr</button>
+              </div>
+            </div>
+            <div class="chg-sl">
+              <label for="chgTA" id="chgTAL">t</label>
+              <input type="range" id="chgTA" min="0" max="172800" step="60" value="86400" aria-label="Point in time">
+            </div>
+            <div class="chg-sl" id="chgTBW" hidden>
+              <label for="chgTB" id="chgTBL">b</label>
+              <input type="range" id="chgTB" min="0" max="172800" step="60" value="120000" aria-label="End of the window">
+            </div>
+            <div class="chg-tl" id="chgTL" aria-hidden="true"></div>
+            <div class="codewrap"><pre class="code"><code id="chgTQ"></code></pre></div>
+            <div class="tbl-wrap"><table class="grid chg-vt" id="chgTR"></table></div>
+            <div class="statebox kv4" id="chgTS"></div>
+            <div class="verdict" id="chgTV" aria-live="polite"></div>
+            <p class="note">A model, not a real server. Times are shown to the second; real <code>datetime2(7)</code> values carry seven decimals. The slider runs from 1 January to 1 May 2026 in one-hour steps.</p>
+          </div>
+
+          <ul class="chg-list">
+            <li><b>The boundary rule:</b> at the exact moment of a change, <code>AS OF</code> returns the <b>new</b> version, never both.<span class="whyline"><b>Why?</b> Because the old version’s <code>ValidTo</code> equals that moment, and <code>ValidTo &gt; t</code> is false. The new one’s <code>ValidFrom &lt;= t</code> is true. Each moment belongs to exactly one version.</span></li>
+            <li><b>It does not record WHO.</b> Add an <code>UpdatedBy</code> column and set it on every update; the history table then keeps each version’s <code>UpdatedBy</code> too.<span class="whyline"><b>Why?</b> Because the period columns only hold times. Without your own column, you know the rate changed at 14:00 but not by whom.</span></li>
+            <li><b>A DELETE leaves no “who”.</b> The last version moves to history still showing the last <em>updater</em>. If you need the deleter, use a trigger audit or a soft delete (<a href="#retention">Soft delete and retention</a>).<span class="whyline"><b>Why?</b> Because a DELETE writes no new values, so there is nowhere for SQL Server to put the name of the person who ran it.</span></li>
+            <li><b>Times are UTC and are the transaction’s start time.</b> Convert local times to UTC before <code>AS OF</code>.<span class="whyline"><b>Why?</b> Because comparing a Sydney time with a UTC column is off by 10 or 11 hours, so you get the wrong version without any error.</span></li>
+            <li><b>Use HIDDEN on the period columns.</b><span class="whyline"><b>Why?</b> Because <code>SELECT *</code> and <code>INSERT</code> without a column list then behave as before, so turning history on doesn’t break old code.</span></li>
+            <li><b>Plan for growth.</b> Every update adds a history row, even one that changes nothing. Set <code>HISTORY_RETENTION_PERIOD</code> (SQL Server 2017+ / Azure SQL) and index the history table for how you search it.<span class="whyline"><b>Why?</b> Because a nightly job that touches every loan doubles the history each night. Retention lets SQL Server delete old versions for you in the background.</span></li>
+            <li><b>Schema changes need care.</b> Adding or dropping a column flows to the history table by itself, but some changes (an IDENTITY or computed column, for example) mean turning <code>SYSTEM_VERSIONING</code> OFF, changing both tables, and turning it ON again in one transaction. While it is on, you can’t <code>TRUNCATE</code> or drop the table, or edit the history table.<span class="whyline"><b>Why?</b> Because the two tables must keep matching columns. Doing it in one transaction means no change slips through unrecorded while versioning is off.</span></li>
+          </ul>
+        </div>
+
+        <div class="sub">
+          <h3>Change Data Capture: a courier that reads the log</h3>
+          <p><b>CDC</b> reads the transaction log <b>after</b> the change has committed (asynchronously), and writes each change into a <b>change table</b> such as <code>cdc.dbo_Loan_CT</code>, with the before and after values of updates. Your write never waits for it. On SQL Server it needs <b>SQL Server Agent</b>: a capture job reads the log, and a cleanup job deletes changes older than the retention (3 days by default). Azure SQL Database runs its own scheduler instead. CDC has been in Enterprise since SQL Server 2008 and in <b>Standard since SQL Server 2016 SP1</b>.</p>
+          <div class="codewrap"><pre class="code"><code>EXEC sys.sp_cdc_enable_db;                  -- once per database (needs sysadmin)
+EXEC sys.sp_cdc_enable_table
+     @source_schema        = N'dbo',
+     @source_name          = N'Loan',
+     @role_name            = NULL,          -- or a role that may read the changes
+     @supports_net_changes = 1;             -- needs a primary key or unique index
+
+-- the nightly warehouse load: everything from the saved LSN up to now
+DECLARE @from BINARY(10) = sys.fn_cdc_increment_lsn(@LastLoadedLsn),
+        @to   BINARY(10) = sys.fn_cdc_get_max_lsn();
+SELECT __$operation,                        -- 1 delete, 2 insert, 3 before update, 4 after update
+       LoanId, InterestRate, Balance
+FROM   cdc.fn_cdc_get_all_changes_dbo_Loan(@from, @to, N'all update old');
+-- then save @to as the new @LastLoadedLsn</code></pre></div>
+          <ul class="chg-list">
+            <li><b>Good for:</b> feeding a data warehouse or ETL with only the rows that changed, including deletes.<span class="whyline"><b>Why?</b> Because reloading 2 million loans every night to find 300 changes wastes hours. CDC hands over just the 300, in order.</span></li>
+            <li><b>Watch the Agent jobs.</b> If the capture job stops, nothing new is captured and the log can’t be truncated (<code>log_reuse_wait_desc</code> shows <code>REPLICATION</code>).<span class="whyline"><b>Why?</b> Because log records stay until CDC has read them. A stopped job quietly turns into a full log disk.</span></li>
+            <li><b>Not an audit.</b> It records no login or app user, and the cleanup job throws changes away after a few days.<span class="whyline"><b>Why?</b> Because CDC is built to move changes to another system, not to keep them forever or explain who made them.</span></li>
+          </ul>
+        </div>
+
+        <div class="sub">
+          <h3>Change Tracking: just a “this row changed” flag</h3>
+          <p><b>Change Tracking</b> records only that a row changed: its primary key, the kind of change (I, U or D) and a version number. No old values. It is light, it works in every edition, and it is made for <b>syncing</b>: a mobile app or a cache says “I last synced at version 41”, and you send back the keys that changed since.</p>
+          <div class="codewrap"><pre class="code"><code>ALTER DATABASE LoanDB SET CHANGE_TRACKING = ON (CHANGE_RETENTION = 7 DAYS, AUTO_CLEANUP = ON);
+ALTER TABLE dbo.Loan ENABLE CHANGE_TRACKING;          -- the table needs a primary key
+
+-- the app sends @last, the version from its previous sync
+SET TRANSACTION ISOLATION LEVEL SNAPSHOT;             -- needs ALLOW_SNAPSHOT_ISOLATION ON
+BEGIN TRAN;
+    SELECT CHANGE_TRACKING_CURRENT_VERSION() AS NextSyncVersion,   -- the app saves this
+           CASE WHEN @last &lt; CHANGE_TRACKING_MIN_VALID_VERSION(OBJECT_ID(N'dbo.Loan'))
+                THEN 1 ELSE 0 END AS MustReloadEverything;         -- cleanup removed what it needs
+
+    SELECT ct.LoanId, ct.SYS_CHANGE_OPERATION,        -- I, U or D
+           l.InterestRate, l.Balance                  -- today's values (NULL when deleted)
+    FROM   CHANGETABLE(CHANGES dbo.Loan, @last) AS ct
+    LEFT JOIN dbo.Loan AS l ON l.LoanId = ct.LoanId;
+COMMIT;</code></pre></div>
+          <ul class="chg-list">
+            <li><b>Ten updates, one answer.</b> If a loan changed ten times since the last sync, Change Tracking returns it once.<span class="whyline"><b>Why?</b> Because the app only needs to re-download the row’s current values, not replay its life story.</span></li>
+            <li><b>Check the minimum valid version.</b> If the app’s version is older than <code>CHANGE_TRACKING_MIN_VALID_VERSION</code>, it must download everything again.<span class="whyline"><b>Why?</b> Because cleanup has deleted the older change records, so “what changed since 41?” can no longer be answered honestly.</span></li>
+            <li><b>Better than <code>WHERE UpdatedAt &gt; @lastSync</code>.</b><span class="whyline"><b>Why?</b> Because an <code>UpdatedAt</code> filter never sees deleted rows, and misses rows a slow transaction committed with an earlier timestamp.</span></li>
+          </ul>
+        </div>
+
+        <div class="sub">
+          <h3>SQL Server Audit and ledger tables</h3>
+          <p><b>SQL Server Audit</b> answers a different question: <em>who ran what</em>. It records the login, the action (including <code>SELECT</code>), the object and the statement text, into a file the people being audited can’t quietly edit. It does <b>not</b> store the rows’ old and new values. Setup is in <a href="#security">Security</a>.<span class="whyline"><b>Why?</b> Because it is the only tool here that sees reads. Temporal tables, CDC and triggers only notice writes, so “who looked at this borrower?” needs Audit.</span></p>
+          <p><b>Ledger tables</b> (SQL Server 2022+ and Azure SQL Database) make tampering <b>detectable</b>. Every change is chained with cryptographic hashes; you save the database <em>digest</em> somewhere outside the server, and <code>sys.sp_verify_database_ledger</code> later proves nothing was altered. An updatable ledger table keeps old versions in a history table; an append-only one allows inserts only. A table can’t be turned back into a normal table once it is a ledger table.<span class="whyline"><b>Why?</b> Because a sysadmin can edit an audit table or switch off a trigger. A ledger can’t stop that, but the hashes stop matching, so you can prove it happened.</span></p>
+          <div class="codewrap"><pre class="code"><code>CREATE TABLE dbo.PaymentReceipt
+(
+    ReceiptId INT           NOT NULL,
+    LoanId    INT           NOT NULL,
+    Amount    DECIMAL(12,2) NOT NULL,
+    PaidAt    DATETIME2(3)  NOT NULL
+)
+WITH (LEDGER = ON (APPEND_ONLY = ON));    -- 2022+: inserts only, every row hashed</code></pre></div>
+        </div>
+
+        <div class="sub">
+          <h3>Which tool answers which question?</h3>
+          <div class="tbl-wrap"><table class="grid chg-dec">
+            <thead><tr><th>The question you need answered</th><th>Reach for</th></tr></thead>
+            <tbody>
+              <tr><td>When did this loan last change, and who did it?</td><td>Audit columns</td></tr>
+              <tr><td>What was the rate on 1 March? Undo yesterday’s bad UPDATE.</td><td>Temporal table</td></tr>
+              <tr><td>Who changed the rate, from what, to what?</td><td>Trigger + audit table (or temporal + <code>UpdatedBy</code>)</td></tr>
+              <tr><td>Send only changed rows to the warehouse every night</td><td>Change Data Capture</td></tr>
+              <tr><td>The mobile app needs to know which rows to download again</td><td>Change Tracking</td></tr>
+              <tr><td>Who ran SELECT on the Borrower table?</td><td>SQL Server Audit</td></tr>
+              <tr><td>Prove nobody edited old payment records</td><td>Ledger table (2022+)</td></tr>
+            </tbody>
+          </table></div>
+
+          <div class="bench" id="chgP">
+            <div class="bench-bar">
+              <span class="bench-label">Live demo · which tool?</span>
+            </div>
+            <div class="plain"><b>In plain English</b><p>Pick the question somebody asks you. Every tool is checked against it and gets a mark: <b>Best fit</b>, <b>Can, but…</b>, or <b>Can’t</b>, with the reason.</p></div>
+            <div class="seg chg-seg chg-qseg" id="chgPQ" role="group" aria-label="The question">
+              <button type="button" data-v="rate" aria-pressed="true">What was the rate on 1 March?</button>
+              <button type="button" data-v="who" aria-pressed="false">Who changed the rate?</button>
+              <button type="button" data-v="last" aria-pressed="false">When was it last changed, by whom?</button>
+              <button type="button" data-v="undo" aria-pressed="false">Undo yesterday’s bad UPDATE</button>
+              <button type="button" data-v="dw" aria-pressed="false">Send only changed rows to the warehouse nightly</button>
+              <button type="button" data-v="sync" aria-pressed="false">Mobile app: which rows to re-download?</button>
+              <button type="button" data-v="proof" aria-pressed="false">Prove nobody edited old records</button>
+              <button type="button" data-v="read" aria-pressed="false">Who ran SELECT on the Borrower table?</button>
+            </div>
+            <div class="key"><span><i class="sw green"></i>Best fit</span><span><i class="sw orange"></i>Can, but…</span><span><i class="sw dim"></i>Can’t</span></div>
+            <div class="chg-cards" id="chgPC" aria-live="polite"></div>
+            <div class="verdict" id="chgPV"></div>
+          </div>
+        </div>
+
+        <div class="sub">
+          <h3>Rules of thumb for change history</h3>
+          <div class="rules">
+            <div><b>Start from the question.</b><span>“As it was on a date”, “who”, “what changed since”, “who read it” and “prove it” are five different tools.<span class="whyline"><b>Why?</b> Because each tool is cheap for its own question and poor at the others. Picking by habit leaves the real question unanswerable.</span></span></div>
+            <div><b>Temporal for “as it was”.</b><span>Add <code>UpdatedBy</code>, use HIDDEN period columns, set a retention period.<span class="whyline"><b>Why?</b> Because SQL Server keeps every version with no code, but it never records who, and history grows with every update.</span></span></div>
+            <div><b>Record the person, not just the login.</b><span><code>sp_set_session_context</code> in the app, <code>SESSION_CONTEXT</code> in the database.<span class="whyline"><b>Why?</b> Because a web app uses one login for everyone, so <code>ORIGINAL_LOGIN()</code> alone can’t tell Tom from Ana.</span></span></div>
+            <div><b>Triggers for full control, written for many rows.</b><span>Join <code>inserted</code> to <code>deleted</code>; skip rows that didn’t change.<span class="whyline"><b>Why?</b> Because the trigger runs inside every write. A slow or one-row trigger makes every save slower or loses audit rows.</span></span></div>
+            <div><b>CDC to move changes, Change Tracking to sync.</b><span>CDC gives before and after values via Agent jobs; CT gives keys and a version.<span class="whyline"><b>Why?</b> Because a warehouse needs values and deletes, while an app only needs to know which rows to fetch again.</span></span></div>
+            <div><b>Store UTC everywhere.</b><span><code>SYSUTCDATETIME()</code> in audit columns; convert local times before <code>AS OF</code>.<span class="whyline"><b>Why?</b> Because temporal times are always UTC. Mixing in local times gives the wrong version, silently.</span></span></div>
           </div>
         </div>
       </section>
@@ -7419,6 +8295,295 @@ ALTER INDEX PK_Orders ON dbo.Orders REBUILD PARTITION = 2 WITH (DATA_COMPRESSION
         </div>
       </section>
 
+      <!-- RETENTION -->
+      <section class="topic" id="retention">
+        <header>
+          <div class="eyebrow">Design</div>
+          <h2>Soft delete and data retention: what happens when data should go away</h2>
+        </header>
+        <p>Think about a sheet of paper you don’t need any more. You can drop it in the <b>recycle bin</b> under your desk: it’s out of the way, but you can fish it out tomorrow. You can box it up and carry it to the <b>storage room</b>: your desk is clear, and you could fetch it back if you really had to. Or you can feed it through the <b>shredder</b>: it’s gone, and being sorry won’t bring it back. A database has the same three choices, plus a fourth for privacy: blacking out the names with a marker but keeping the page. Pick the wrong one and you either lose data you needed or keep data you should have got rid of.</p>
+        <div class="callout">Related lessons: <a href="#partitioning">Partitioning and archiving</a> (SWITCH and other ways to move old data out), <a href="#batching">Batching</a> (big deletes without filling the log), <a href="#datafix">Safe data fixes</a> (look, change, count, decide), <a href="#security">Security</a> (row-level security), <a href="#triggers">Triggers</a> (an INSTEAD OF DELETE soft delete), <a href="#integrity">Constraints</a> (unique filtered indexes), <a href="#history">Change history</a>, <a href="#agentjobs">SQL Agent jobs</a> and <a href="#backup">Backup and recovery</a>.</div>
+
+        <div class="sdl-four">
+          <div><b>Recycle bin</b><i>Soft delete</i><span>The row stays. A column such as <code>DeletedAt</code> says it is deleted, and every query skips it.</span></div>
+          <div><b>Storage room</b><i>Archive</i><span>The row moves to an archive table or database. The live table stays small.</span></div>
+          <div><b>Shredder</b><i>Purge (hard delete)</i><span>A real <code>DELETE</code>. The row is gone; only a backup still has it.</span></div>
+          <div><b>Black marker</b><i>Anonymise</i><span>The row stays, but the personal columns (name, email, phone) are wiped or replaced.</span></div>
+        </div>
+
+        <div class="sub">
+          <h3>Three ways to make a row go away</h3>
+          <div class="tbl-wrap"><table class="grid sdl-cmp">
+            <thead><tr><th>Option</th><th>What happens to the row</th><th>Undo</th><th>Watch out for</th></tr></thead>
+            <tbody>
+              <tr><td>Soft delete</td><td>Stays in the table, marked with <code>DeletedAt</code> / <code>DeletedBy</code></td><td>One <code>UPDATE</code></td><td>Every query must skip it; the table keeps growing; the personal data is still there</td></tr>
+              <tr><td>Archive</td><td>Copied to an archive table (or database) and deleted from the live one, in the same statement</td><td>Copy it back</td><td>Foreign keys; archive tables need their own retention rule</td></tr>
+              <tr><td>Purge</td><td>Deleted for real</td><td>Restore a backup</td><td>No easy way back; foreign keys; huge deletes need batches</td></tr>
+            </tbody>
+          </table></div>
+          <p><b>Soft delete</b> adds two columns. Use a date, not just a bit: <code>DeletedAt</code> being NULL means "live", and a value means "deleted, and here is when".<span class="whyline"><b>Why?</b> Because an <code>IsDeleted</code> bit only says yes or no. A date also answers "when?", which retention jobs and angry customers both ask, and it can still be tested with <code>IS NULL</code>.</span></p>
+          <div class="codewrap"><pre class="code"><code>ALTER TABLE dbo.Borrower ADD
+    DeletedAt datetime2(0) NULL,     -- NULL = live; a date = deleted, and when
+    DeletedBy int          NULL;     -- which app user did it
+GO
+CREATE OR ALTER PROCEDURE dbo.Borrower_SoftDelete
+    @BorrowerId int,
+    @UserId     int
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET XACT_ABORT ON;
+
+    IF EXISTS (SELECT 1 FROM dbo.Loan
+               WHERE BorrowerId = @BorrowerId AND DeletedAt IS NULL)
+        THROW 50120, 'Borrower still has live loans.', 1;
+
+    UPDATE dbo.Borrower
+    SET    DeletedAt = SYSUTCDATETIME(), DeletedBy = @UserId
+    WHERE  BorrowerId = @BorrowerId
+      AND  DeletedAt IS NULL;            -- deleting twice keeps the first date
+
+    IF @@ROWCOUNT = 0
+        THROW 50121, 'Borrower not found or already deleted.', 1;
+END;</code></pre></div>
+          <p>Store the time in UTC with <code>SYSUTCDATETIME()</code>, and fill <code>DeletedBy</code> from the app user, not the database login.<span class="whyline"><b>Why?</b> Because the app usually connects with one shared login, so the login name says "the website" every time. Only the app knows which person clicked Delete.</span></p>
+          <p><b>Archive</b> moves rows with <code>DELETE ... OUTPUT deleted.* INTO</code>: the copy and the delete are one statement, so a row can never end up in both tables or in neither. A common pattern is a lifecycle: soft delete now, archive after a grace period, purge when the retention period ends. Move big sets in batches (<a href="#batching">Batching</a>); <a href="#partitioning">Partitioning and archiving</a> shows SWITCH for whole months.<span class="whyline"><b>Why?</b> Because a separate INSERT then DELETE can fail half-way or catch a row that arrived in between. One statement either moves a row completely or not at all.</span></p>
+          <div class="codewrap"><pre class="code"><code>-- nightly: notes soft-deleted more than @GraceDays ago move to the archive, 4,000 at a time
+DECLARE @Cutoff datetime2(0) = DATEADD(DAY, -@GraceDays, SYSUTCDATETIME());
+WHILE 1 = 1
+BEGIN
+    DELETE TOP (4000) FROM dbo.LoanNote
+    OUTPUT deleted.NoteId, deleted.LoanId, deleted.NoteText, deleted.CreatedAt,
+           deleted.DeletedAt, deleted.DeletedBy, SYSUTCDATETIME()
+    INTO   dbo.LoanNote_Archive (NoteId, LoanId, NoteText, CreatedAt,
+                                 DeletedAt, DeletedBy, ArchivedAt)
+    WHERE  DeletedAt &lt; @Cutoff;
+    IF @@ROWCOUNT = 0 BREAK;
+END;</code></pre></div>
+          <p class="note">The table after <code>OUTPUT ... INTO</code> can’t have enabled triggers, CHECK constraints, or take part in a foreign key on either side. Build the archive table as a plain copy: same columns, no <code>IDENTITY</code> (you insert the old ids), no foreign keys, no unique rule on business columns like Email (the same email can be archived twice).</p>
+
+          <div class="bench" id="sdlB">
+            <div class="bench-bar">
+              <span class="bench-label">Live demo · delete borrower 3, then live with it</span>
+            </div>
+            <div class="bench-bar">
+              <div class="seg sdl-seg" id="sdlBM" role="group" aria-label="How borrower 3 is deleted">
+                <button type="button" data-v="soft" aria-pressed="true">Soft delete</button>
+                <button type="button" data-v="arch" aria-pressed="false">Archive</button>
+                <button type="button" data-v="purge" aria-pressed="false">Purge</button>
+              </div>
+              <div class="seg sdl-seg" id="sdlBU" role="group" aria-label="Unique rule on Email">
+                <button type="button" data-v="uq" aria-pressed="true">UNIQUE constraint</button>
+                <button type="button" data-v="ix" aria-pressed="false">Filtered unique index</button>
+              </div>
+            </div>
+            <div class="bench-bar">
+              <button type="button" class="btn" id="sdlBGo">Delete borrower 3</button>
+              <button type="button" class="btn ghost" id="sdlBReset">Reset</button>
+            </div>
+            <div class="plain"><b>In plain English</b><p>Mia (borrower 3) closed her account, and she has no loans. Pick how the app deletes her, then press the button. Three things run in order: the delete, the monthly report <code>SELECT COUNT(*)</code>, and Mia signing up again a week later with the same email. Watch the live table, the archive table, the report and the sign-up. With soft delete, also try both unique rules.</p></div>
+            <div class="key"><span><i class="sw orange"></i>being deleted</span><span><i class="sw dim"></i>marked deleted (still there)</span><span><i class="sw red"></i>destroyed</span><span><i class="sw green"></i>new row</span></div>
+            <div class="stmts" id="sdlBL"></div>
+            <div class="sdl-board">
+              <div class="sdl-pane">
+                <div class="sdl-cap">dbo.Borrower (live)</div>
+                <div class="tbl-wrap"><table class="grid sdl-bt" id="sdlBT"></table></div>
+              </div>
+              <div class="sdl-pane">
+                <div class="sdl-cap">dbo.Borrower_Archive</div>
+                <div id="sdlBA"></div>
+              </div>
+            </div>
+            <div class="statebox kv4" id="sdlBS"></div>
+            <div class="verdict" id="sdlBV" aria-live="polite"></div>
+            <p class="note">A model, not a real server. The time is fixed so every run shows the same values.</p>
+          </div>
+        </div>
+
+        <div class="sub">
+          <h3>Soft delete traps, and the fix for each</h3>
+          <p>Soft delete looks like one extra column. In fact it changes the meaning of the whole table: "a row in dbo.Borrower" no longer means "a borrower". Every one of these traps comes from forgetting that.</p>
+          <div class="rules">
+            <div><b>Every query must remember the filter.</b><span>Fix: read through a view with <code>WHERE DeletedAt IS NULL</code>, or let a row-level security filter predicate add it (2016+).<span class="whyline"><b>Why?</b> Because hundreds of queries each need the same <code>WHERE</code>, and the one someone forgets gives a wrong answer with no error. A view or policy writes the rule once.</span></span></div>
+            <div><b>Unique constraints still see deleted rows.</b><span>Fix: a unique <em>filtered</em> index, <code>WHERE DeletedAt IS NULL</code> (2008+). A UNIQUE constraint can’t have a filter.<span class="whyline"><b>Why?</b> Because the deleted row still holds the email, so a plain UNIQUE rule refuses the person signing up again. The filtered index only checks live rows.</span></span></div>
+            <div><b>Foreign keys still point at "deleted" parents.</b><span>Fix: decide the rule and code it: refuse to delete a borrower with live loans, or soft-delete the children in the same transaction.<span class="whyline"><b>Why?</b> Because a foreign key only checks that the parent row exists, not whether it is marked deleted. Loans can quietly belong to a borrower who "doesn’t exist".</span></span></div>
+            <div><b>Tables and indexes keep growing.</b><span>Fix: filtered indexes on live rows only, and archive or purge old deleted rows on a schedule.<span class="whyline"><b>Why?</b> Because nothing is ever removed. Years of deleted rows make every scan, index rebuild and backup bigger, even though no screen shows them.</span></span></div>
+            <div><b>Counts, joins and "does it exist?" checks go wrong.</b><span><code>COUNT(*)</code> counts the dead, a join brings back a deleted borrower’s name, and an "email already taken" check says yes.<span class="whyline"><b>Why?</b> Because SQL Server doesn’t know what <code>DeletedAt</code> means. To it, a deleted row is a row like any other.</span></span></div>
+            <div><b>Soft delete is not a privacy delete.</b><span>The name, email and phone are all still in the row. For a privacy request, anonymise (below).<span class="whyline"><b>Why?</b> Because "hidden from the app" is not "gone". Anyone with a query window, a backup or a report export can still read every column.</span></span></div>
+          </div>
+          <div class="codewrap"><pre class="code"><code>-- 1. one place for the filter: apps and reports read the view
+CREATE OR ALTER VIEW dbo.LoanActive
+AS
+SELECT LoanId, BorrowerId, Amount, Status, CreatedAt
+FROM   dbo.Loan
+WHERE  DeletedAt IS NULL;
+GO
+-- 2. unique among LIVE rows only: a deleted borrower's email can be used again
+CREATE UNIQUE INDEX UX_Borrower_Email ON dbo.Borrower (Email)
+WHERE DeletedAt IS NULL;
+
+-- 3. keep busy indexes small: only live rows go in
+CREATE INDEX IX_Loan_Live_Borrower ON dbo.Loan (BorrowerId)
+INCLUDE (Amount, Status, DeletedAt)      -- include the filter column: avoids surprise lookups
+WHERE DeletedAt IS NULL;</code></pre></div>
+          <p>A query (or view) whose <code>WHERE</code> says <code>DeletedAt IS NULL</code> as plain text can use these filtered indexes. A parameter can’t stand in for it: see <a href="#ixstrategy">the parameter catch</a>.<span class="whyline"><b>Why?</b> Because a cached plan must work for any parameter value, so SQL Server only picks a filtered index when the query text itself promises the same filter.</span></p>
+          <p><b>Row-level security</b> (SQL Server 2016+, see <a href="#security">Security</a>) can hide deleted rows from every query, even old ones that read the table directly. Give the undo and purge jobs a role that can still see them.</p>
+          <div class="codewrap"><pre class="code"><code>CREATE FUNCTION sec.fn_NotDeleted (@DeletedAt datetime2(0))
+RETURNS TABLE WITH SCHEMABINDING
+AS RETURN
+    SELECT 1 AS ok
+    WHERE @DeletedAt IS NULL
+       OR IS_MEMBER('retention_admins') = 1;   -- undo and purge jobs still see deleted rows
+GO
+CREATE SECURITY POLICY sec.LoanSoftDelete
+    ADD FILTER PREDICATE sec.fn_NotDeleted(DeletedAt) ON dbo.Loan
+WITH (STATE = ON);</code></pre></div>
+          <div class="callout">A filter predicate also applies to <code>UPDATE</code> and <code>DELETE</code>: rows it hides can’t be changed either. That is why the exempt role matters.<span class="whyline"><b>Why?</b> Because without it, nobody could un-delete a row or purge it later. The policy would hide the deleted rows from the very jobs that are meant to manage them.</span></div>
+        </div>
+
+        <div class="sub">
+          <h3>The forgotten filter: two reports, two answers</h3>
+          <p>Two people write the same monthly "loan book" report. One remembers <code>WHERE DeletedAt IS NULL</code>, one doesn’t. Both reports run without errors.</p>
+          <div class="bench" id="sdlF">
+            <div class="bench-bar">
+              <span class="bench-label">Live demo · SUM(Amount) over dbo.Loan</span>
+            </div>
+            <div class="bench-bar">
+              <div class="seg mono sdl-seg" id="sdlFM" role="group" aria-label="Where the reports read from">
+                <button type="button" data-v="table" aria-pressed="true">FROM dbo.Loan</button>
+                <button type="button" data-v="view" aria-pressed="false">FROM dbo.LoanActive (view)</button>
+                <button type="button" data-v="rls" aria-pressed="false">Row-level security on</button>
+              </div>
+              <button type="button" class="btn" id="sdlFGo">Run both reports</button>
+            </div>
+            <div class="plain"><b>In plain English</b><p>Eight loans are in the table. Two were soft-deleted: loan 103 was keyed in twice, and loan 106 was set up for the wrong borrower. Press <b>Run both reports</b> and watch each report walk the rows. Then fix it with the view, or with row-level security, and run again.</p></div>
+            <div class="tbl-wrap"><table class="grid sdl-ft" id="sdlFT"></table></div>
+            <div class="sdl-reps">
+              <div class="sdl-rep" id="sdlFA"></div>
+              <div class="sdl-rep" id="sdlFB"></div>
+            </div>
+            <div class="statebox kv3" id="sdlFS"></div>
+            <div class="verdict" id="sdlFV" aria-live="polite"></div>
+          </div>
+        </div>
+
+        <div class="sub">
+          <h3>Retention policy: decide how long, and why, before you delete</h3>
+          <p>"How long do we keep this?" is a <b>business and legal</b> question, not a database one. For each kind of data, someone decides the keep period and the reason: a law (financial and privacy rules), a business need (handling complaints, collections), or cost. Your job is to ask for that decision, store it, and make the database follow it.</p>
+          <div class="tbl-wrap"><table class="grid sdl-pol">
+            <thead><tr><th>Kind of data</th><th>Who sets the number</th><th>Clock starts</th><th>At the end</th></tr></thead>
+            <tbody>
+              <tr><td>Closed loan and its payments</td><td>Legal / compliance</td><td>Loan closed date</td><td>Purge, or anonymise the borrower</td></tr>
+              <tr><td>Declined application</td><td>Legal / privacy</td><td>Decision date</td><td>Purge or anonymise</td></tr>
+              <tr><td>Web session and API logs</td><td>Security and the business</td><td>Created date</td><td>Purge</td></tr>
+              <tr><td>Import staging rows</td><td>The team that owns the import</td><td>Import finished</td><td>Purge</td></tr>
+              <tr><td>Archive tables, history tables, backups</td><td>Same owner as the source data</td><td>Same as the source</td><td>Expire with the source</td></tr>
+            </tbody>
+          </table></div>
+          <p class="note">This guide gives no legal periods on purpose: they differ by country, product and year. Get the number in writing from the people responsible for it.</p>
+          <div class="rules">
+            <div><b>Store the policy as data.</b><span>A <code>RetentionPolicy</code> table with the keep period, who approved it and when.<span class="whyline"><b>Why?</b> Because numbers hidden inside job code can’t be reviewed or audited, and changing one means a deploy. A table can be read by anyone and changed in one place.</span></span></div>
+            <div><b>Start the clock at the right event.</b><span>A loan’s clock usually starts when it closes, not when it was created.<span class="whyline"><b>Why?</b> Because a 25-year loan created long ago may still be open today. Counting from the created date would purge a live customer.</span></span></div>
+            <div><b>Respect legal holds.</b><span>A <code>LegalHold</code> flag on rows (or customers) under dispute, which every purge skips.<span class="whyline"><b>Why?</b> Because data needed for a complaint, court case or investigation must be kept, even if its normal retention has ended.</span></span></div>
+            <div><b>Purge in batches, on a schedule.</b><span>A nightly <a href="#agentjobs">Agent job</a> running a batched delete (<a href="#batching">Batching</a>).<span class="whyline"><b>Why?</b> Because a little every night keeps locks and log growth small. One giant yearly purge blocks users and can fill the log.</span></span></div>
+            <div><b>Children before parents.</b><span>Purge payments before loans, loans before borrowers. Avoid <code>ON DELETE CASCADE</code> on money tables.<span class="whyline"><b>Why?</b> Because foreign keys refuse to delete a parent that still has children (error 547), and a cascade can silently remove far more rows than you meant.</span></span></div>
+            <div><b>Log counts, not contents.</b><span>Write what was purged, how many rows and the cutoff to a <code>PurgeLog</code>.<span class="whyline"><b>Why?</b> Because you must be able to prove the policy ran. Copying the purged personal data into a log would just keep it somewhere else.</span></span></div>
+          </div>
+          <div class="codewrap"><pre class="code"><code>DECLARE @Months int = (SELECT KeepMonths FROM dbo.RetentionPolicy
+                       WHERE DataKind = 'WebSessionLog');
+IF @Months IS NULL
+    THROW 50130, 'No retention policy for WebSessionLog.', 1;   -- never guess
+
+DECLARE @Cutoff datetime2(0) = DATEADD(MONTH, -@Months, SYSUTCDATETIME());
+DECLARE @Rows int, @Total int = 0;
+WHILE 1 = 1
+BEGIN
+    DELETE TOP (4000) FROM dbo.WebSessionLog
+    WHERE  CreatedAt &lt; @Cutoff
+      AND  LegalHold = 0;
+    SET @Rows = @@ROWCOUNT;
+    SET @Total += @Rows;
+    IF @Rows = 0 BREAK;
+END;
+
+INSERT dbo.PurgeLog (DataKind, Cutoff, RowsPurged, RanAt)
+VALUES ('WebSessionLog', @Cutoff, @Total, SYSUTCDATETIME());</code></pre></div>
+        </div>
+
+        <div class="sub">
+          <h3>Privacy requests: erase the person, keep the record</h3>
+          <p>A borrower asks you to delete their personal data. But a lender often has to keep the loan and payment records for years. Deleting the Borrower row would break the loans (and the foreign keys). The usual answer is to <b>anonymise</b>: keep the money rows, wipe or replace the columns that identify the person. What must be kept and what must go is a decision for the legal or privacy team.</p>
+          <div class="codewrap"><pre class="code"><code>-- erase the person, keep the money: Loan and Payment rows stay, personal columns go
+UPDATE dbo.Borrower
+SET    FullName    = N'Erased borrower',
+       Email       = CONCAT('erased-', BorrowerId, '@example.invalid'),   -- still unique
+       Phone       = NULL,
+       DateOfBirth = NULL,
+       AddressLine = NULL,
+       ErasedAt    = SYSUTCDATETIME()
+WHERE  BorrowerId = @BorrowerId;</code></pre></div>
+          <p><b>Anonymise</b> means nobody can link the row back to the person. <b>Pseudonymise</b> means swapping the name for a code, with the code-to-name list kept somewhere else, locked down.<span class="whyline"><b>Why?</b> Because pseudonymised data can still be linked back by whoever has the list, so privacy laws usually still treat it as personal data. Only true anonymising takes it out of scope.</span></p>
+          <p>Wiping the live row is only step one. The same data hides in other places:</p>
+          <div class="rules">
+            <div><b>History tables</b><span>Temporal tables and audit triggers keep the old versions (<a href="#history">Change history</a>).<span class="whyline"><b>Why?</b> Because your anonymising UPDATE itself writes the old name into the history table. Scrub history after the update, not before.</span></span></div>
+            <div><b>Archive tables and databases</b><span>Rows moved out earlier still hold the name.<span class="whyline"><b>Why?</b> Because an archive is a copy. If the erase job only knows about dbo.Borrower, the archive keeps the person forever.</span></span></div>
+            <div><b>Logs and audit tables</b><span>Error logs, API request logs and PurgeLogs that stored emails or names.<span class="whyline"><b>Why?</b> Because logs often capture whole requests, personal details included, and they are easy to forget.</span></span></div>
+            <div><b>Backups</b><span>You can’t edit a backup. They expire on their own cycle (<a href="#backup">Backup</a>). Keep a list of erased ids so the erase can be re-run after any restore.<span class="whyline"><b>Why?</b> Because restoring last month’s backup would bring the person back. The list lets you erase them again straight away.</span></span></div>
+            <div><b>Copies</b><span>Dev and test databases refreshed from production, report extracts, spreadsheets, a data warehouse.<span class="whyline"><b>Why?</b> Because every copy is another place the request applies to. Better still, mask personal data before it reaches dev and test at all.</span></span></div>
+          </div>
+          <div class="codewrap"><pre class="code"><code>-- temporal tables: history can only be changed with versioning switched off
+BEGIN TRAN;
+    ALTER TABLE dbo.Borrower SET (SYSTEM_VERSIONING = OFF);
+
+    UPDATE dbo.BorrowerHistory
+    SET    FullName = N'Erased borrower',
+           Email    = CONCAT('erased-', BorrowerId, '@example.invalid'),
+           Phone    = NULL, DateOfBirth = NULL, AddressLine = NULL
+    WHERE  BorrowerId = @BorrowerId;
+
+    ALTER TABLE dbo.Borrower SET (SYSTEM_VERSIONING = ON
+        (HISTORY_TABLE = dbo.BorrowerHistory));
+COMMIT;</code></pre></div>
+          <div class="callout bad">Do this in one short transaction, and only with approval.<span class="whyline"><b>Why?</b> Because while versioning is off, changes to dbo.Borrower are not recorded in history at all. Rewriting history also removes evidence, so it must be an approved, logged action.</span></div>
+        </div>
+
+        <div class="sub">
+          <h3>Undo: how do you get it back?</h3>
+          <div class="tbl-wrap"><table class="grid sdl-cmp">
+            <thead><tr><th>Option</th><th>How to undo</th><th>How long it takes</th></tr></thead>
+            <tbody>
+              <tr><td>Soft delete</td><td><code>UPDATE ... SET DeletedAt = NULL, DeletedBy = NULL</code></td><td>Seconds</td></tr>
+              <tr><td>Archive</td><td>Copy the row back from the archive (with <code>SET IDENTITY_INSERT ... ON</code> to keep its old id), then delete it from the archive</td><td>Minutes</td></tr>
+              <tr><td>Purge</td><td>Restore a backup to a <em>new</em> database, stop just before the delete, copy the rows back (<a href="#backup">Point-in-time restore</a>)</td><td>Hours, if the backups are good</td></tr>
+              <tr><td>Anonymise</td><td>None: that is the point</td><td>Never</td></tr>
+            </tbody>
+          </table></div>
+          <div class="codewrap"><pre class="code"><code>-- un-delete borrower 3
+UPDATE dbo.Borrower
+SET    DeletedAt = NULL, DeletedBy = NULL
+WHERE  BorrowerId = 3 AND DeletedAt IS NOT NULL;
+-- Msg 2601 here means someone live already has that email (the filtered unique index)</code></pre></div>
+          <p>Soft delete is the cheapest undo button there is, which is why apps use it for things users delete by accident. Hard delete needs a working restore.<span class="whyline"><b>Why?</b> Because a purged row only exists in backups. If the backups are missing or have never been test-restored, the row is simply gone.</span></p>
+        </div>
+
+        <div class="sub">
+          <h3>Which one? A decision table</h3>
+          <div class="tbl-wrap"><table class="grid sdl-dec">
+            <thead><tr><th>Situation</th><th>Choose</th><th>Why</th></tr></thead>
+            <tbody>
+              <tr><td>Users delete things by mistake and want them back</td><td>Soft delete</td><td>Undo is one UPDATE</td></tr>
+              <tr><td>Old closed loans must be kept for years but slow the live table</td><td>Archive</td><td>Kept, but out of the busy table (and out of its backups too, if the archive is a separate database)</td></tr>
+              <tr><td>Logs, sessions or staging rows past their retention period</td><td>Purge (batched job)</td><td>Nobody needs them, and keeping them costs space and risk</td></tr>
+              <tr><td>A record keyed in twice, never used by anything</td><td>Purge</td><td>It was never real data</td></tr>
+              <tr><td>Borrower asks to be forgotten, but the loan record must be kept</td><td>Anonymise</td><td>Removes the person, keeps the money trail</td></tr>
+              <tr><td>Soft-deleted rows older than the grace period</td><td>Archive, then purge at end of retention</td><td>The undo window has passed; the table stops growing</td></tr>
+              <tr><td>Retention ended for a closed loan</td><td>Purge (or anonymise), including archive and history copies</td><td>Keeping data past its policy is a risk with no benefit</td></tr>
+            </tbody>
+          </table></div>
+          <p class="note">Most real systems use all four: soft delete for undo, archive for old data, purge when the policy says so, and anonymise for privacy requests.<span class="whyline"><b>Why?</b> Because each option solves a different problem. Forcing one of them to do everything gives you either a table that never shrinks or data you can’t get back.</span></p>
+        </div>
+      </section>
+
       <!-- TOTALS -->
       <section class="topic" id="totals">
         <header>
@@ -8032,6 +9197,788 @@ COMMIT;</code>
             <div><b>Run it, don’t just read it.</b><span>On a copy with realistic data: zero, one and many rows. See <a href="#testing">Testing</a>.<span class="whyline"><b>Why?</b> Because reading finds the bugs you can imagine. Running finds the ones you can’t.</span></span></div>
             <div><b>Let tools catch the boring stuff.</b><span>A formatter and code-analysis rules handle layout and simple patterns.<span class="whyline"><b>Why?</b> Because human attention is limited. Spend it on logic and safety, not on spaces and capital letters.</span></span></div>
           </div>
+        </div>
+      </section>
+
+      <!-- CASES -->
+      <section class="topic" id="cases">
+        <header>
+          <div class="eyebrow">Putting it together</div>
+          <h2>Case studies: design a feature from start to finish</h2>
+        </header>
+        <p>Before a builder pours a concrete slab, an architect asks boring questions. How many people will live here? Will there be a second floor one day? Where does the rain go? Changing a drawing costs an eraser. Changing a slab costs a jackhammer. Database work is the same: the request that arrives is vague, and the senior’s real job is to turn it into decisions, tables and tests <b>before</b> the first line of SQL. This lesson walks through three loan features from the first vague sentence to tested T-SQL.</p>
+        <div class="callout">Related lessons: <a href="#mindset">Design mindset</a>, <a href="#modelling">Data modelling and keys</a>, <a href="#integrity">Constraints</a>, <a href="#types">Data types that bite</a>, <a href="#dates">Dates and times</a>, <a href="#nulls">NULL traps</a> (the NULLIF divide guard), <a href="#ctes">CTEs</a>, <a href="#windows">Window functions</a>, <a href="#procs">Stored procedure craft</a>, <a href="#errors">Error handling</a>, <a href="#batching">Batching</a>, <a href="#agentjobs">SQL Agent jobs</a>, <a href="#triggers">Triggers</a>, <a href="#history">Change history</a>, <a href="#testing">Testing T-SQL</a> and <a href="#deploy">Idempotent deploys</a>.</div>
+
+        <div class="sub">
+          <h3>Seven stages, every time</h3>
+          <p>Each case study below uses the same seven stages. Click through them like a checklist. The SQL is stage four of seven on purpose.</p>
+          <ol class="cas-stages">
+            <li><b>Requirements.</b> Rewrite the vague ask as inputs, outputs and rules with real numbers in them.<span class="whyline"><b>Why?</b> Because “show a schedule” can be built ten ways. A rule with numbers can be checked, argued about and tested.</span></li>
+            <li><b>Questions to ask.</b> Find every decision hidden in the ask, and who owns it.<span class="whyline"><b>Why?</b> Because rounding, day counts and deadlines are business decisions. If a developer guesses, the guess becomes policy without anyone agreeing to it.</span></li>
+            <li><b>Tables.</b> Keys and constraints first, so wrong data can’t get in (<a href="#modelling">Data modelling</a>, <a href="#integrity">Constraints</a>).<span class="whyline"><b>Why?</b> Because a key that makes a double charge impossible beats any amount of careful code that tries not to double charge.</span></li>
+            <li><b>The query or proc.</b> Set-based, safe to run twice, fails loudly (<a href="#procs">Stored procedure craft</a>).<span class="whyline"><b>Why?</b> Because jobs get re-run, users double-click and networks retry. Code that is only right on the first run is wrong.</span></li>
+            <li><b>Edge cases.</b> Zero, empty, the boundary day, the leap day, the re-run, the failure halfway.<span class="whyline"><b>Why?</b> Because the normal case is the one everyone already tried. Production finds the edges in the first month.</span></li>
+            <li><b>Tests.</b> Name them before you write the code (<a href="#testing">Testing T-SQL</a>).<span class="whyline"><b>Why?</b> Because a list of test names is the requirement in a form the build server can check every day.</span></li>
+            <li><b>Takeaway.</b> One paragraph you would tell the next developer.<span class="whyline"><b>Why?</b> Because the reasons behind a design are what gets lost first, and they are what stops someone “simplifying” it back into the bug.</span></li>
+          </ol>
+        </div>
+
+        <div class="sub">
+          <h3>Case 1: a repayment schedule</h3>
+          <div class="cas-case" id="casC1">
+            <div class="cas-steps" role="group" aria-label="Case 1 stages">
+              <button type="button" data-v="req" aria-pressed="true"><i>1</i><span>Requirements</span></button>
+              <button type="button" data-v="ask" aria-pressed="false"><i>2</i><span>Questions to ask</span></button>
+              <button type="button" data-v="tbl" aria-pressed="false"><i>3</i><span>Tables</span></button>
+              <button type="button" data-v="sql" aria-pressed="false"><i>4</i><span>The query / proc</span></button>
+              <button type="button" data-v="edge" aria-pressed="false"><i>5</i><span>Edge cases</span></button>
+              <button type="button" data-v="test" aria-pressed="false"><i>6</i><span>Tests</span></button>
+              <button type="button" data-v="take" aria-pressed="false"><i>7</i><span>Takeaway</span></button>
+            </div>
+
+            <div class="cas-panel" data-p="req">
+              <p class="cas-quote"><b>The ask, as it arrived</b>“Can the borrower portal show a repayment schedule?”</p>
+              <p>Written down properly, before any code:</p>
+              <ul class="cas-list">
+                <li><b>Inputs:</b> principal, annual interest rate, term in months. <b>Output:</b> one row per month with month number, due date, opening balance, interest, principal, payment and closing balance.</li>
+                <li><b>Payment:</b> the standard equal monthly (amortised) payment <code>P × r / (1 − (1 + r)^−n)</code>, where <code>r</code> = annual rate ÷ 12 and <code>n</code> = months.</li>
+                <li><b>Rounding:</b> each month’s interest is the opening balance × <code>r</code>, rounded to cents. The payment is rounded to cents. The <b>last</b> payment is the remaining balance plus its interest, so the closing balance ends at exactly 0.00.</li>
+                <li><b>Range:</b> rates from 0% (interest-free promos) to 30%, terms from 1 to 360 months.</li>
+              </ul>
+              <p class="note">Example to check against: 10,000 at 6% over 12 months pays 860.66 a month, the last payment is 860.70, and the total interest is 327.96.<span class="whyline"><b>Why?</b> Because one worked example agreed with the business turns into your first test, and settles “is the code wrong or is the spreadsheet wrong?” arguments early.</span></p>
+            </div>
+
+            <div class="cas-panel" data-p="ask" hidden>
+              <ul class="cas-list">
+                <li><b>Round each month’s interest, or keep fractions and round only the payment?</b><span class="whyline"><b>Why?</b> Because both are “correct” and they differ by a few cents. Borrowers and auditors compare schedules to the cent, so the rule has to be written down.</span></li>
+                <li><b>Who absorbs the leftover cents: the first payment or the last?</b><span class="whyline"><b>Why?</b> Because rounding means the payments can’t all be equal and still end at 0.00. The contract should say which payment is different.</span></li>
+                <li><b>Is the rate fixed for the whole term?</b><span class="whyline"><b>Why?</b> Because a variable-rate schedule is only true until the next rate change. That decides whether you store it or work it out each time.</span></li>
+                <li><b>Is the schedule part of the signed contract?</b><span class="whyline"><b>Why?</b> Because then it must be kept exactly as issued. Recomputing it next year with newer code could show numbers that differ from the borrower’s copy.</span></li>
+                <li><b>When is the first due date, and what if it is the 31st?</b><span class="whyline"><b>Why?</b> Because February has no 31st. <code>DATEADD</code> moves it to the month end, and you must decide what happens in March. See <a href="#dates">Dates and times</a>.</span></li>
+                <li><b>Which SQL Server version runs in production?</b><span class="whyline"><b>Why?</b> Because <code>GENERATE_SERIES</code> needs SQL Server 2022+ (compatibility level 160). Older servers need a numbers table or a recursive CTE.</span></li>
+              </ul>
+            </div>
+
+            <div class="cas-panel" data-p="tbl" hidden>
+              <div class="codewrap"><pre class="code"><code>CREATE TABLE dbo.Loan (
+    LoanId         INT           NOT NULL CONSTRAINT PK_Loan PRIMARY KEY,
+    Principal      DECIMAL(19,2) NOT NULL CONSTRAINT CK_Loan_Principal CHECK (Principal &gt; 0),
+    AnnualRatePct  DECIMAL(9,4)  NOT NULL CONSTRAINT CK_Loan_Rate CHECK (AnnualRatePct BETWEEN 0 AND 30),  -- 6.5 = 6.5% a year
+    TermMonths     SMALLINT      NOT NULL CONSTRAINT CK_Loan_Term CHECK (TermMonths BETWEEN 1 AND 360),
+    FirstDueDate   DATE          NOT NULL
+    -- borrower, broker, status and the rest left out
+);
+
+-- the schedule as issued: one row per month, one version per rate or term change
+CREATE TABLE dbo.RepaymentSchedule (
+    LoanId       INT           NOT NULL CONSTRAINT FK_RepaymentSchedule_Loan REFERENCES dbo.Loan (LoanId),
+    ScheduleVer  SMALLINT      NOT NULL,   -- 1 at settlement, +1 on every change
+    MonthNo      SMALLINT      NOT NULL,
+    DueDate      DATE          NOT NULL,
+    Opening      DECIMAL(19,2) NOT NULL,
+    Interest     DECIMAL(19,2) NOT NULL,
+    Principal    DECIMAL(19,2) NOT NULL,
+    Payment      AS (Interest + Principal) PERSISTED,
+    Closing      AS (Opening - Principal) PERSISTED,
+    CONSTRAINT PK_RepaymentSchedule PRIMARY KEY (LoanId, ScheduleVer, MonthNo),
+    CONSTRAINT CK_RepaymentSchedule_Amounts
+        CHECK (Interest &gt;= 0 AND Principal &gt;= 0 AND Principal &lt;= Opening)
+);</code></pre></div>
+              <div class="rules">
+                <div><b>Money is DECIMAL, never FLOAT.</b><span><code>DECIMAL(19,2)</code> for amounts that are charged in cents. See <a href="#types">Data types that bite</a>.<span class="whyline"><b>Why?</b> Because FLOAT can’t hold 0.10 exactly, so cents slowly go missing and totals stop matching.</span></span></div>
+                <div><b>Store the rate as a percent with a range CHECK.</b><span><code>6.5</code> means 6.5%, and the CHECK refuses 65.<span class="whyline"><b>Why?</b> Because 6.5 vs 0.065 mix-ups are common. A CHECK catches the typo on the way in, not on the borrower’s statement.</span></span></div>
+                <div><b>Payment and Closing are computed columns.</b><span>They are worked out from Interest and Principal.<span class="whyline"><b>Why?</b> Because a total that is stored separately can disagree with its parts. A computed column can’t.</span></span></div>
+                <div><b>Store or compute? Both, for different jobs.</b><span>Compute on the fly for quotes and “what if I pay extra?”. Store the copy issued at settlement as version 1, and add a new version on every change (<a href="#history">Change history</a>).<span class="whyline"><b>Why?</b> Because a quote should use today’s maths, but a schedule the borrower signed is a document and must never quietly change.</span></span></div>
+              </div>
+            </div>
+
+            <div class="cas-panel" data-p="sql" hidden>
+              <div class="codewrap"><pre class="code"><code>CREATE OR ALTER PROCEDURE dbo.Loan_RepaymentSchedule
+    @Principal      DECIMAL(19,2),
+    @AnnualRatePct  DECIMAL(9,4),     -- 6.5 = 6.5% a year
+    @TermMonths     INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    IF @Principal IS NULL OR @Principal &lt;= 0
+       OR @AnnualRatePct IS NULL OR @AnnualRatePct NOT BETWEEN 0 AND 30
+       OR @TermMonths IS NULL OR @TermMonths NOT BETWEEN 1 AND 360
+        THROW 50100, 'Principal, rate or term is out of range.', 1;
+
+    DECLARE @r FLOAT = @AnnualRatePct / 1200.0;      -- monthly rate; FLOAT only for POWER
+    DECLARE @Payment DECIMAL(19,2) = ROUND(CAST(
+        COALESCE(@Principal * @r / NULLIF(1 - POWER(1 + @r, -@TermMonths), 0),  -- 0%: 0 / 0, so NULLIF
+                 @Principal / @TermMonths)                                       -- 0%: share it out evenly
+        AS DECIMAL(19,6)), 2);
+
+    WITH s AS (
+        SELECT 1 AS MonthNo,
+               CAST(@Principal AS DECIMAL(19,2)) AS Opening,
+               CAST(ROUND(@Principal * @AnnualRatePct / 1200, 2) AS DECIMAL(19,2)) AS Interest
+        UNION ALL
+        SELECT s.MonthNo + 1,
+               CAST(s.Opening - (@Payment - s.Interest) AS DECIMAL(19,2)),
+               CAST(ROUND((s.Opening - (@Payment - s.Interest)) * @AnnualRatePct / 1200, 2) AS DECIMAL(19,2))
+        FROM   s
+        WHERE  s.MonthNo &lt; @TermMonths
+          AND  s.Opening - (@Payment - s.Interest) &gt; 0     -- already paid off: stop
+    )
+    SELECT s.MonthNo, s.Opening, s.Interest,
+           Payment   = CASE WHEN x.IsLast = 1 THEN s.Opening + s.Interest ELSE @Payment END,
+           Principal = CASE WHEN x.IsLast = 1 THEN s.Opening ELSE @Payment - s.Interest END,
+           Closing   = CASE WHEN x.IsLast = 1 THEN 0.00 ELSE s.Opening - (@Payment - s.Interest) END
+    FROM   s
+    CROSS APPLY (SELECT CASE WHEN s.MonthNo = @TermMonths
+                              OR s.Opening - (@Payment - s.Interest) &lt;= 0   -- rounding paid it off early
+                             THEN 1 ELSE 0 END AS IsLast) AS x
+    ORDER BY s.MonthNo
+    OPTION (MAXRECURSION 360);    -- the default limit is 100: a 30-year loan needs 359 levels
+END;</code></pre></div>
+              <p><b>Why a recursive CTE for the money?</b> Each month’s interest is worked out on last month’s <em>rounded</em> balance, so row 5 needs row 4 first. A recursive CTE (<a href="#ctes">CTEs</a>) carries the balance from one row to the next.<span class="whyline"><b>Why?</b> Because rows from <code>GENERATE_SERIES</code> or a numbers table can’t see each other. A closed-form formula per row works, but its rounding drifts a few cents from this answer.</span></p>
+              <p><b>Why FLOAT for <code>@r</code>?</b> <code>POWER</code> returns the type of its first argument, and for a DECIMAL that means the result keeps the argument’s few decimal places. So the growth factor is worked out in FLOAT, then the payment is turned back into DECIMAL and rounded once.<span class="whyline"><b>Why?</b> Because <code>POWER(1.005, -12)</code> with a 3-decimal input gives only 3 decimals back, which is enough to put the payment out by dollars on a big loan.</span></p>
+              <p>Due dates don’t depend on the row before, so any row generator is fine for them:</p>
+              <div class="codewrap"><pre class="code"><code>-- SQL Server 2022+ (compatibility level 160)
+SELECT s.value AS MonthNo,
+       DATEADD(MONTH, s.value - 1, @FirstDueDate) AS DueDate
+FROM   GENERATE_SERIES(1, @TermMonths) AS s;
+
+-- older versions: a numbers (tally) table you build once
+SELECT n.Number AS MonthNo,
+       DATEADD(MONTH, n.Number - 1, @FirstDueDate) AS DueDate
+FROM   dbo.Numbers AS n
+WHERE  n.Number BETWEEN 1 AND @TermMonths;</code></pre></div>
+              <p>Always add months to the <b>first</b> due date, never to the previous due date.<span class="whyline"><b>Why?</b> Because 31 Jan + 1 month is 28 Feb, and 28 Feb + 1 month is 28 Mar. Stepping from the previous row loses the 31st for the rest of the loan.</span></p>
+            </div>
+
+            <div class="cas-panel" data-p="edge" hidden>
+              <div class="rules">
+                <div><b>0% interest</b><span>The formula becomes 0 ÷ 0. <code>NULLIF</code> turns the zero into NULL and <code>COALESCE</code> falls back to principal ÷ months (<a href="#nulls">NULL traps</a>).<span class="whyline"><b>Why?</b> Because without the guard, every interest-free loan stops the proc with error 8134, divide by zero.</span></span></div>
+                <div><b>360 months</b><span>A recursive CTE stops at 100 levels by default with error 530. <code>OPTION (MAXRECURSION 360)</code> lifts it.<span class="whyline"><b>Why?</b> Because a 12-month test passes and the first 30-year home loan fails in production. Test the longest term you allow.</span></span></div>
+                <div><b>Rounding leftover</b><span>The last payment is “what is left plus its interest”: 860.70 instead of 860.66 in the example.<span class="whyline"><b>Why?</b> Because 12 payments of exactly 860.66 would leave 4 cents owing forever, and a loan that never reaches 0.00 never closes.</span></span></div>
+                <div><b>Small loan, long term</b><span>1,000 at 0% over 360 months: 359 payments of 2.78 and a last one of 1.98.<span class="whyline"><b>Why?</b> Because rounding errors add up over hundreds of rows. The extremes are where a last payment could go negative, so test them.</span></span></div>
+                <div><b>High rate, long term</b><span>Rounding the payment moves it by under half a cent, but at 30% over 360 months that compounds: 100,000 ends with a last payment of 3,921.42, not 2,500.34. Rounded the other way, a loan can be paid off a month early, which the <code>IsLast</code> check handles.<span class="whyline"><b>Why?</b> Because interest grows the tiny error every month. Without the check, the balance goes below zero before the last row.</span></span></div>
+                <div><b>Due date on the 29th to 31st</b><span>Add <code>MonthNo - 1</code> months to the first due date each time.<span class="whyline"><b>Why?</b> Because <code>DATEADD</code> clamps to the month end, and only adding to the original date gets back to the 31st afterwards.</span></span></div>
+                <div><b>Bad input</b><span>NULL, negative, 0 months or a 65% rate: <code>THROW 50100</code> before any maths (<a href="#errors">Error handling</a>).<span class="whyline"><b>Why?</b> Because a schedule built from nonsense looks just as official as a real one. Refusing early is cheaper than explaining it later.</span></span></div>
+                <div><b>Rate changes mid-term</b><span>Build a new schedule from the current balance and remaining months as a new <code>ScheduleVer</code>.<span class="whyline"><b>Why?</b> Because the old version is what the borrower was told, and you will need it when they ask why their payment went up.</span></span></div>
+              </div>
+            </div>
+
+            <div class="cas-panel" data-p="test" hidden>
+              <div class="codewrap"><pre class="code"><code>EXEC tSQLt.NewTestClass 'ScheduleTests';
+GO
+CREATE PROCEDURE ScheduleTests.[test 10000 at 6 pct over 12 months pays 860.66]
+AS
+BEGIN
+    CREATE TABLE #s (MonthNo INT, Opening DECIMAL(19,2), Interest DECIMAL(19,2),
+                     Payment DECIMAL(19,2), Principal DECIMAL(19,2), Closing DECIMAL(19,2));
+    INSERT #s EXEC dbo.Loan_RepaymentSchedule @Principal = 10000, @AnnualRatePct = 6, @TermMonths = 12;
+
+    DECLARE @First DECIMAL(19,2) = (SELECT Payment FROM #s WHERE MonthNo = 1);
+    EXEC tSQLt.AssertEquals @Expected = 860.66, @Actual = @First;
+END;
+GO
+-- the rest of the class, one behaviour each:
+--   [test last closing balance is exactly 0.00]
+--   [test interest plus principal equals payment on every row]
+--   [test 0 pct over 3 months pays 333.33 then 333.33 then 333.34]
+--   [test 360 month term returns 360 rows]
+--   [test no closing balance is ever below zero at 30 pct over 240 months]
+--   [test term of 0 months is rejected with 50100]</code></pre></div>
+              <p>Every number in those names came from the requirements stage. See <a href="#testing">Testing T-SQL</a> for how tSQLt runs them.<span class="whyline"><b>Why?</b> Because a test whose expected value was copied from the code’s own output only proves the code agrees with itself.</span></p>
+            </div>
+
+            <div class="cas-panel" data-p="take" hidden>
+              <div class="callout good">The maths was one line. The senior work was the decisions around it: where rounding happens, which payment absorbs the cents, which row generator fits a running balance, what 0% and 360 months do, and that a signed schedule is stored while a quote is computed.<span class="whyline"><b>Why?</b> Because two developers who copy the same formula still ship different schedules if nobody wrote these decisions down.</span></div>
+            </div>
+
+            <div class="cas-foot">
+              <button type="button" class="btn ghost cas-prev">← Back</button>
+              <span class="cas-pos note" aria-live="polite"></span>
+              <button type="button" class="btn ghost cas-all">Show all stages</button>
+              <button type="button" class="btn cas-next">Next →</button>
+            </div>
+          </div>
+
+          <div class="bench" id="casK">
+            <div class="bench-bar">
+              <span class="bench-label">Live demo · repayment schedule calculator</span>
+            </div>
+            <div class="cas-inputs">
+              <label class="cas-in"><span>Principal ($)</span><input type="number" id="casKP" min="1000" max="5000000" step="0.01" value="10000" inputmode="decimal"></label>
+              <label class="cas-in"><span>Annual rate (%)</span><input type="number" id="casKR" min="0" max="30" step="0.01" value="6" inputmode="decimal"></label>
+              <label class="cas-in"><span>Term (months)</span><input type="number" id="casKN" min="1" max="360" step="1" value="12" inputmode="numeric"></label>
+            </div>
+            <div class="bench-bar">
+              <div class="seg mono cas-seg" id="casKX" role="group" aria-label="Example loans">
+                <button type="button" data-v="std" aria-pressed="true">10,000 · 6% · 12</button>
+                <button type="button" data-v="zero" aria-pressed="false">1,000 · 0% · 3</button>
+                <button type="button" data-v="car" aria-pressed="false">25,000 · 9.5% · 60</button>
+                <button type="button" data-v="home" aria-pressed="false">450,000 · 6.19% · 360</button>
+                <button type="button" data-v="hi" aria-pressed="false">100,000 · 30% · 360</button>
+                <button type="button" data-v="early" aria-pressed="false">1,000 · 30% · 240</button>
+              </div>
+            </div>
+            <div class="plain"><b>In plain English</b><p>Type a loan, or pick an example. The table is built exactly like <code>dbo.Loan_RepaymentSchedule</code>: each month’s interest is rounded to cents, every payment except the last is the same rounded amount, and the last payment is whatever is left plus its interest, so the balance lands on 0.00. Try 0% to see the divide-by-zero guard at work, and the 30% examples to see a fraction of a cent compound.</p></div>
+            <div class="statebox kv4" id="casKS"></div>
+            <div class="verdict" id="casKV"></div>
+            <div class="tbl-wrap cas-sched"><table class="grid" id="casKT"></table></div>
+            <p class="note">A model of the proc above, worked out in your browser. Limits: principal 1,000 to 5,000,000, rate 0 to 30%, 1 to 360 months.</p>
+          </div>
+        </div>
+
+        <div class="sub">
+          <h3>Case 2: nightly interest accrual</h3>
+          <div class="cas-case" id="casC2">
+            <div class="cas-steps" role="group" aria-label="Case 2 stages">
+              <button type="button" data-v="req" aria-pressed="true"><i>1</i><span>Requirements</span></button>
+              <button type="button" data-v="ask" aria-pressed="false"><i>2</i><span>Questions to ask</span></button>
+              <button type="button" data-v="tbl" aria-pressed="false"><i>3</i><span>Tables</span></button>
+              <button type="button" data-v="sql" aria-pressed="false"><i>4</i><span>The query / proc</span></button>
+              <button type="button" data-v="edge" aria-pressed="false"><i>5</i><span>Edge cases</span></button>
+              <button type="button" data-v="test" aria-pressed="false"><i>6</i><span>Tests</span></button>
+              <button type="button" data-v="take" aria-pressed="false"><i>7</i><span>Takeaway</span></button>
+            </div>
+
+            <div class="cas-panel" data-p="req">
+              <p class="cas-quote"><b>The ask, as it arrived</b>“Interest should go on every loan each night.”</p>
+              <ul class="cas-list">
+                <li>A SQL Agent job runs after midnight and accrues <b>one day</b> of interest for every active loan, for the business date that just ended.</li>
+                <li>Daily interest = end-of-day balance × annual rate ÷ <b>365</b> (actual/365, a business decision: see the questions).</li>
+                <li>Running it twice for the same date must <b>never</b> charge twice. If the job misses nights, the next run catches up every missed date, in order.</li>
+                <li>Daily amounts are kept unrounded (6 decimal places) and rounded to cents once, when the month’s interest is charged to the loan.</li>
+                <li>A failure is logged, and a person is told the same night (<a href="#agentjobs">SQL Agent jobs</a>).</li>
+              </ul>
+              <p class="note">Example: a 250,000 balance at 6% accrues 250,000 × 0.06 ÷ 365 = 41.095890 for one day.<span class="whyline"><b>Why?</b> Because writing the unit (“one day”, “6 decimals”) into the rule is what makes “twice” and “missed” checkable.</span></p>
+            </div>
+
+            <div class="cas-panel" data-p="ask" hidden>
+              <ul class="cas-list">
+                <li><b>Which day count: actual/365, actual/360 or actual/actual?</b><span class="whyline"><b>Why?</b> Because it is a contract and pricing decision, not a coding one. On the same rate, actual/360 charges about 1.4% more interest than actual/365.</span></li>
+                <li><b>What happens on 29 February?</b><span class="whyline"><b>Why?</b> Because with actual/365 a leap year has 366 daily accruals, so the borrower pays 366/365 of the rate. Actual/actual divides by 366 that year instead.</span></li>
+                <li><b>Round every day, or keep fractions and round once a month?</b><span class="whyline"><b>Why?</b> Because daily rounding can be up to half a cent out each day, around 15 cents a month per loan. Across 100,000 loans somebody will ask.</span></li>
+                <li><b>Which balance: start of day or end of day? Does a payment today count?</b><span class="whyline"><b>Why?</b> Because a borrower who pays at 4pm will check whether they were charged interest on money they had already paid.</span></li>
+                <li><b>If the job misses a night, catch up automatically or wait for a person?</b><span class="whyline"><b>Why?</b> Because automatic catch-up is only safe when each date is idempotent. Otherwise a person must check first.</span></li>
+                <li><b>Who is told when it fails, and how fast?</b><span class="whyline"><b>Why?</b> Because a job that fails silently under-charges every borrower until someone spots it at month end.</span></li>
+              </ul>
+            </div>
+
+            <div class="cas-panel" data-p="tbl" hidden>
+              <div class="codewrap"><pre class="code"><code>CREATE TABLE dbo.InterestAccrual (
+    LoanId          INT           NOT NULL CONSTRAINT FK_InterestAccrual_Loan REFERENCES dbo.Loan (LoanId),
+    AccrualDate     DATE          NOT NULL,
+    BalanceUsed     DECIMAL(19,2) NOT NULL,   -- copied: the end-of-day balance this was worked out on
+    AnnualRatePct   DECIMAL(9,4)  NOT NULL,   -- copied: the loan's rate can change later
+    Amount          DECIMAL(19,6) NOT NULL CONSTRAINT CK_InterestAccrual_Amount CHECK (Amount &gt;= 0),
+    RunId           INT           NOT NULL,
+    CONSTRAINT PK_InterestAccrual PRIMARY KEY (LoanId, AccrualDate)   -- one per loan per day: a re-run can't double-charge
+);
+
+-- one row only: the last business date fully accrued
+CREATE TABLE dbo.AccrualControl (
+    Id               TINYINT NOT NULL CONSTRAINT PK_AccrualControl PRIMARY KEY CONSTRAINT CK_AccrualControl_One CHECK (Id = 1),
+    LastAccruedDate  DATE    NOT NULL
+);
+
+-- the job's logbook: one row per business date attempted
+CREATE TABLE dbo.AccrualRun (
+    RunId         INT IDENTITY  NOT NULL CONSTRAINT PK_AccrualRun PRIMARY KEY,
+    BusinessDate  DATE          NOT NULL,
+    StartedAt     DATETIME2(0)  NOT NULL CONSTRAINT DF_AccrualRun_Start DEFAULT (SYSUTCDATETIME()),
+    FinishedAt    DATETIME2(0)  NULL,
+    RowsInserted  INT           NULL,
+    Status        VARCHAR(10)   NOT NULL CONSTRAINT DF_AccrualRun_Status DEFAULT ('Running')
+                  CONSTRAINT CK_AccrualRun_Status CHECK (Status IN ('Running', 'Done', 'Failed')),
+    ErrorMessage  NVARCHAR(4000) NULL
+);</code></pre></div>
+              <div class="rules">
+                <div><b>The primary key is the idempotency guard.</b><span><code>(LoanId, AccrualDate)</code> can exist once.<span class="whyline"><b>Why?</b> Because careful code can still be run twice by a tired person at 2am. A key makes the second charge impossible, not just unlikely.</span></span></div>
+                <div><b>Copy the inputs into the row.</b><span>Balance and rate are stored next to the amount.<span class="whyline"><b>Why?</b> Because when a borrower disputes 3 March, the loan row shows today’s rate. The accrual row shows what was actually used.</span></span></div>
+                <div><b>Unrounded amounts, rounded once.</b><span><code>DECIMAL(19,6)</code> per day, rounded to cents when posted at month end.<span class="whyline"><b>Why?</b> Because one rounding per month can’t drift. Thirty small roundings can.</span></span></div>
+                <div><b>A one-row control table.</b><span><code>CHECK (Id = 1)</code> keeps it to a single row.<span class="whyline"><b>Why?</b> Because “where did we get up to?” must have one answer. Two rows means two answers and a skipped or doubled night.</span></span></div>
+              </div>
+              <p class="note">Here <code>dbo.Loan</code> is a system-versioned temporal table (SQL Server 2016+), so the job can read a loan as it was at the end of any night. See <a href="#history">Change history</a>.</p>
+            </div>
+
+            <div class="cas-panel" data-p="sql" hidden>
+              <div class="codewrap"><pre class="code"><code>CREATE OR ALTER PROCEDURE dbo.Interest_AccrueDay
+    @AccrualDate DATE,
+    @RunId       INT,
+    @BatchSize   INT = 5000
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET XACT_ABORT ON;
+
+    -- midnight at the end of the business day, Sydney time, turned into UTC for FOR SYSTEM_TIME
+    DECLARE @EodUtc DATETIME2 = CAST(CAST(DATEADD(DAY, 1, @AccrualDate) AS DATETIME2)
+                                AT TIME ZONE 'AUS Eastern Standard Time' AT TIME ZONE 'UTC' AS DATETIME2);
+    DECLARE @From INT = 0, @Total INT = 0,
+            @MaxId INT = (SELECT MAX(LoanId) FROM dbo.Loan);
+
+    WHILE @From &lt; @MaxId                      -- one short transaction per batch of loan ids
+    BEGIN
+        INSERT dbo.InterestAccrual (LoanId, AccrualDate, BalanceUsed, AnnualRatePct, Amount, RunId)
+        SELECT l.LoanId, @AccrualDate, l.Balance, l.AnnualRatePct,
+               l.Balance * l.AnnualRatePct / 100 / 365,          -- actual/365: a business decision
+               @RunId
+        FROM   dbo.Loan FOR SYSTEM_TIME AS OF @EodUtc AS l       -- the loan as it was that night
+        WHERE  l.LoanId &gt; @From AND l.LoanId &lt;= @From + @BatchSize
+          AND  l.Status = 'Active'
+          AND  l.Balance &gt; 0
+          AND  NOT EXISTS (SELECT 1 FROM dbo.InterestAccrual AS a   -- a re-run inserts 0 rows
+                           WHERE a.LoanId = l.LoanId AND a.AccrualDate = @AccrualDate);
+        SET @Total += @@ROWCOUNT;
+        SET @From += @BatchSize;
+    END;
+
+    UPDATE dbo.AccrualRun SET RowsInserted = @Total WHERE RunId = @RunId;
+END;
+GO
+CREATE OR ALTER PROCEDURE dbo.Interest_AccrueCatchUp
+    @UpTo DATE = NULL                         -- default: yesterday
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET XACT_ABORT ON;
+    SET @UpTo = COALESCE(@UpTo, DATEADD(DAY, -1, CAST(SYSDATETIME() AS DATE)));
+
+    DECLARE @d DATE = (SELECT DATEADD(DAY, 1, LastAccruedDate) FROM dbo.AccrualControl WHERE Id = 1);
+    DECLARE @RunId INT;
+
+    IF DATEDIFF(DAY, @d, @UpTo) &gt;= 31
+        THROW 50201, 'More than 31 days to catch up: a person must check first.', 1;
+
+    WHILE @d &lt;= @UpTo                          -- oldest missed date first
+    BEGIN
+        INSERT dbo.AccrualRun (BusinessDate) VALUES (@d);
+        SET @RunId = SCOPE_IDENTITY();
+        BEGIN TRY
+            EXEC dbo.Interest_AccrueDay @AccrualDate = @d, @RunId = @RunId;
+            UPDATE dbo.AccrualControl SET LastAccruedDate = @d WHERE Id = 1;
+            UPDATE dbo.AccrualRun SET Status = 'Done', FinishedAt = SYSUTCDATETIME() WHERE RunId = @RunId;
+        END TRY
+        BEGIN CATCH
+            IF @@TRANCOUNT &gt; 0 ROLLBACK;
+            UPDATE dbo.AccrualRun
+            SET    Status = 'Failed', FinishedAt = SYSUTCDATETIME(), ErrorMessage = ERROR_MESSAGE()
+            WHERE  RunId = @RunId;
+            THROW;                            -- fail the job step, so Agent alerts the operator
+        END CATCH;
+        SET @d = DATEADD(DAY, 1, @d);
+    END;
+END;
+GO
+-- the Agent job step is one line: a normal night is just a catch-up of one day
+EXEC dbo.Interest_AccrueCatchUp;</code></pre></div>
+              <p>The job step always calls the catch-up, never the single day.<span class="whyline"><b>Why?</b> Because then a normal night, a missed night and a re-run after a fix are all the same code path, and the one that runs every night is the one that is tested.</span></p>
+              <p><code>NOT EXISTS</code> makes a re-run quietly insert 0 rows. The primary key is the real guarantee.<span class="whyline"><b>Why?</b> Because two sessions can both pass a NOT EXISTS check at the same moment. Only the key makes the second insert fail.</span></p>
+              <p>Agent won’t start a job that is already running, but someone can still <code>EXEC</code> the proc by hand at the same time. Guard it with <code>sp_getapplock</code> if that matters (<a href="#agentjobs">SQL Agent jobs</a>).<span class="whyline"><b>Why?</b> Because two catch-ups running side by side both read the same control date and fight over the same rows.</span></p>
+              <p class="note"><code>AT TIME ZONE</code> is SQL Server 2016+. The time zone name comes from the Windows list in <code>sys.time_zone_info</code>.</p>
+            </div>
+
+            <div class="cas-panel" data-p="edge" hidden>
+              <div class="rules">
+                <div><b>The job misses nights</b><span>The catch-up loop accrues every missed date, oldest first.<span class="whyline"><b>Why?</b> Because each day must use that day’s balance and rate. Lumping three days into one row would hide which balance was used.</span></span></div>
+                <div><b>Somebody re-runs a date</b><span>The key plus <code>NOT EXISTS</code>: 0 new rows, no error.<span class="whyline"><b>Why?</b> Because “run it again” is the first thing anyone does after a failure. It has to be safe.</span></span></div>
+                <div><b>It fails halfway through the batches</b><span>Finished batches stay; the control date only moves once the whole day is done.<span class="whyline"><b>Why?</b> Because the next run starts that day again and fills only the missing loans, without redoing a single one (<a href="#batching">Batching</a>).</span></span></div>
+                <div><b>Catching up with today’s balance</b><span>Read the loan <code>FOR SYSTEM_TIME AS OF</code> the end of that day.<span class="whyline"><b>Why?</b> Because a payment made this morning would otherwise lower interest for nights before it arrived.</span></span></div>
+                <div><b>29 February</b><span>Accrues one normal day at ÷ 365.<span class="whyline"><b>Why?</b> Because that is what actual/365 means. If the business wanted ÷ 366 in leap years, it is a different rule and a different test.</span></span></div>
+                <div><b>Daylight saving and UTC servers</b><span>Turn the business date into UTC explicitly with <code>AT TIME ZONE</code>.<span class="whyline"><b>Why?</b> Because “midnight” moves by an hour twice a year, and a server clock in UTC is 10 or 11 hours away from a Sydney business day (<a href="#dates">Dates and times</a>).</span></span></div>
+                <div><b>A month of missed nights</b><span>More than 31 days: refuse and let a person look.<span class="whyline"><b>Why?</b> Because a wrong control date or a typo in <code>@UpTo</code> could accrue a year of interest in one go.</span></span></div>
+                <div><b>Silent failure</b><span><code>THROW</code> after logging, so the job step fails and the operator is emailed.<span class="whyline"><b>Why?</b> Because a CATCH that logs and carries on gives Agent a green tick while no interest was charged (<a href="#errors">Error handling</a>).</span></span></div>
+              </div>
+            </div>
+
+            <div class="cas-panel" data-p="test" hidden>
+              <div class="codewrap"><pre class="code"><code>EXEC tSQLt.NewTestClass 'AccrualTests';
+--   [test same date twice inserts no second accrual]
+--   [test three missed nights are caught up in date order]
+--   [test 29 Feb 2028 accrues one day at 1 over 365]
+--   [test closed loan accrues nothing]
+--   [test failure is logged as Failed and rethrown]
+--   [test more than 31 days of catch-up is refused with 50201]</code></pre></div>
+              <p>Give every test a fixed date like <code>'20280229'</code>, never “today”.<span class="whyline"><b>Why?</b> Because a test that depends on the calendar passes on Tuesday and fails on the 29th, and nobody trusts it after that.</span></p>
+            </div>
+
+            <div class="cas-panel" data-p="take" hidden>
+              <div class="callout good">A nightly job is designed around the night it goes wrong. The interest formula is one line. Everything else makes that line safe to run again: a key per loan per day, a catch-up loop, a logbook, a loud failure and a written day-count rule.<span class="whyline"><b>Why?</b> Because every job eventually misses a night or runs twice, and the design decides whether that is a non-event or a refund project.</span></div>
+            </div>
+
+            <div class="cas-foot">
+              <button type="button" class="btn ghost cas-prev">← Back</button>
+              <span class="cas-pos note" aria-live="polite"></span>
+              <button type="button" class="btn ghost cas-all">Show all stages</button>
+              <button type="button" class="btn cas-next">Next →</button>
+            </div>
+          </div>
+
+          <div class="bench" id="casA">
+            <div class="bench-bar">
+              <span class="bench-label">Live demo · the night shift, run twice</span>
+              <div class="seg mono" id="casAG" role="group" aria-label="Idempotency guard">
+                <button type="button" data-v="key" aria-pressed="true">PK + NOT EXISTS</button>
+                <button type="button" data-v="none" aria-pressed="false">No guard</button>
+              </div>
+            </div>
+            <div class="plain"><b>In plain English</b><p>Three loans, starting on Sunday 27 February 2028. Each “night passes” moves the clock on a day. If the job runs, it catches up every date not yet accrued. Knock the server over for a night or two, then let it run, and watch the catch-up. Then re-run last night by hand: with the guard it inserts 0 rows, without it every loan is charged twice.</p></div>
+            <div class="bench-bar">
+              <button type="button" class="btn" id="casAJob">Night passes: job runs</button>
+              <button type="button" class="btn ghost" id="casAMiss">Night passes: server down</button>
+              <button type="button" class="btn ghost" id="casARe">Re-run last night by hand</button>
+              <button type="button" class="btn ghost" id="casAReset">Reset</button>
+            </div>
+            <div class="statebox kv4" id="casAS"></div>
+            <div class="cas-accr">
+              <div class="cas-log" id="casAL" aria-live="polite"></div>
+              <div class="tbl-wrap cas-sched"><table class="grid" id="casAT"></table></div>
+            </div>
+            <div class="verdict" id="casAV"></div>
+            <p class="note">A model: loans 101 (250,000 at 6%), 102 (80,000 at 7.5%) and 103 (12,000 at 9.99%), balances held still, actual/365, amounts kept to 6 decimals.</p>
+          </div>
+        </div>
+
+        <div class="sub">
+          <h3>Case 3: broker commission</h3>
+          <div class="cas-case" id="casC3">
+            <div class="cas-steps" role="group" aria-label="Case 3 stages">
+              <button type="button" data-v="req" aria-pressed="true"><i>1</i><span>Requirements</span></button>
+              <button type="button" data-v="ask" aria-pressed="false"><i>2</i><span>Questions to ask</span></button>
+              <button type="button" data-v="tbl" aria-pressed="false"><i>3</i><span>Tables</span></button>
+              <button type="button" data-v="sql" aria-pressed="false"><i>4</i><span>The query / proc</span></button>
+              <button type="button" data-v="edge" aria-pressed="false"><i>5</i><span>Edge cases</span></button>
+              <button type="button" data-v="test" aria-pressed="false"><i>6</i><span>Tests</span></button>
+              <button type="button" data-v="take" aria-pressed="false"><i>7</i><span>Takeaway</span></button>
+            </div>
+
+            <div class="cas-panel" data-p="req">
+              <p class="cas-quote"><b>The ask, as it arrived</b>“Brokers get paid commission on the loans they bring in.”</p>
+              <ul class="cas-list">
+                <li><b>Upfront:</b> paid once, the month the loan settles: loan amount × upfront rate.</li>
+                <li><b>Trail:</b> paid monthly while the loan is open: month-end balance × trail rate ÷ 12.</li>
+                <li><b>Rates change over time.</b> A loan uses the rates in force on its <b>settlement date</b> (a business rule: some lenders use each month’s rate for trail).</li>
+                <li><b>Clawback:</b> if the loan is discharged within <b>24 months</b> of settlement, the upfront commission is taken back in full. 24 months and “in full” are example rules: the real ones come from the broker agreement.</li>
+                <li><b>Split:</b> a loan can have two brokers with percentages that add up to 100.</li>
+                <li><b>Statement:</b> each broker gets a monthly statement. Once sent, it never changes.</li>
+              </ul>
+            </div>
+
+            <div class="cas-panel" data-p="ask" hidden>
+              <ul class="cas-list">
+                <li><b>Does a new rate apply to loans settling on its start date?</b><span class="whyline"><b>Why?</b> Because every loan must match exactly one rate. Zero matches is an unpaid broker, two is a double payment.</span></li>
+                <li><b>“Within 24 months”: is the anniversary day itself inside or outside?</b><span class="whyline"><b>Why?</b> Because disputes happen exactly on the boundary. Write “discharged before the anniversary date” and test that very day.</span></li>
+                <li><b>Full clawback, or a sliding scale?</b><span class="whyline"><b>Why?</b> Because many agreements claw back less as the loan ages, and that changes the table design, not just one number.</span></li>
+                <li><b>In a split, who gets the odd cent?</b><span class="whyline"><b>Why?</b> Because 50% of 2,969.13 is 1,484.565. Rounding both halves up pays out one cent more than the total.</span></li>
+                <li><b>How is a mistake on a sent statement fixed?</b><span class="whyline"><b>Why?</b> Because if old lines can be edited, last month’s statement no longer matches what the broker was sent and paid.</span></li>
+                <li><b>What if a clawback makes a statement negative?</b><span class="whyline"><b>Why?</b> Because then the broker owes money, and finance must decide whether to carry it forward or invoice it.</span></li>
+              </ul>
+            </div>
+
+            <div class="cas-panel" data-p="tbl" hidden>
+              <div class="codewrap"><pre class="code"><code>-- only a start date: the end of a rate is the start of the next one, so overlaps can't exist
+CREATE TABLE dbo.CommissionRate (
+    Kind           VARCHAR(10)  NOT NULL CONSTRAINT CK_CommissionRate_Kind CHECK (Kind IN ('Upfront', 'Trail')),
+    EffectiveFrom  DATE         NOT NULL,
+    RatePct        DECIMAL(9,4) NOT NULL CONSTRAINT CK_CommissionRate_Rate CHECK (RatePct BETWEEN 0 AND 5),
+    CONSTRAINT PK_CommissionRate PRIMARY KEY (Kind, EffectiveFrom)   -- two rates can't start the same day
+);
+
+CREATE TABLE dbo.LoanBroker (
+    LoanId    INT          NOT NULL CONSTRAINT FK_LoanBroker_Loan REFERENCES dbo.Loan (LoanId),
+    BrokerId  INT          NOT NULL CONSTRAINT FK_LoanBroker_Broker REFERENCES dbo.Broker (BrokerId),
+    SplitPct  DECIMAL(5,2) NOT NULL CONSTRAINT CK_LoanBroker_Split CHECK (SplitPct &gt; 0 AND SplitPct &lt;= 100),
+    IsLead    BIT          NOT NULL CONSTRAINT DF_LoanBroker_Lead DEFAULT (0),   -- the lead takes the odd cent
+    CONSTRAINT PK_LoanBroker PRIMARY KEY (LoanId, BrokerId)
+);
+CREATE UNIQUE INDEX UX_LoanBroker_OneLead ON dbo.LoanBroker (LoanId) WHERE IsLead = 1;   -- at most one lead
+
+CREATE TABLE dbo.BrokerStatement (
+    StatementId  INT IDENTITY  NOT NULL CONSTRAINT PK_BrokerStatement PRIMARY KEY,
+    BrokerId     INT           NOT NULL CONSTRAINT FK_BrokerStatement_Broker REFERENCES dbo.Broker (BrokerId),
+    PeriodMonth  DATE          NOT NULL,
+    TotalAmount  DECIMAL(19,2) NOT NULL,
+    SentAt       DATETIME2(0)  NULL,
+    CONSTRAINT UQ_BrokerStatement UNIQUE (BrokerId, PeriodMonth)
+);
+
+CREATE TABLE dbo.CommissionLine (
+    CommissionLineId  INT IDENTITY  NOT NULL CONSTRAINT PK_CommissionLine PRIMARY KEY,
+    LoanId       INT           NOT NULL CONSTRAINT FK_CommissionLine_Loan REFERENCES dbo.Loan (LoanId),
+    BrokerId     INT           NOT NULL CONSTRAINT FK_CommissionLine_Broker REFERENCES dbo.Broker (BrokerId),
+    Kind         VARCHAR(10)   NOT NULL CONSTRAINT CK_CommissionLine_Kind CHECK (Kind IN ('Upfront', 'Trail', 'Clawback', 'Adjustment')),
+    PeriodMonth  DATE          NOT NULL,   -- first day of the month it belongs to
+    BaseAmount   DECIMAL(19,2) NOT NULL,   -- copied: the loan amount or balance used
+    RatePct      DECIMAL(9,4)  NOT NULL,   -- copied: the rate table can change later
+    Amount       DECIMAL(19,2) NOT NULL,   -- negative for a clawback
+    StatementId  INT           NULL CONSTRAINT FK_CommissionLine_Statement REFERENCES dbo.BrokerStatement (StatementId),
+    CONSTRAINT UQ_CommissionLine UNIQUE (LoanId, BrokerId, Kind, PeriodMonth)
+);</code></pre></div>
+              <div class="rules">
+                <div><b>Make overlaps impossible, not just checked.</b><span>Store only <code>EffectiveFrom</code>. The rate in force on a date is the latest one that started on or before it.<span class="whyline"><b>Why?</b> Because with From and To columns, a CHECK can’t see other rows, so overlaps need a trigger. With start dates only, the key alone does the job.</span></span></div>
+                <div><b>Exactly one lead per loan.</b><span>A filtered unique index allows at most one <code>IsLead = 1</code> row per loan.<span class="whyline"><b>Why?</b> Because “who gets the odd cent” must have one answer, and the index enforces it for every app and script.</span></span></div>
+                <div><b>Snapshot what was paid.</b><span>Each line copies its base amount and rate (<a href="#modelling">Data modelling</a>).<span class="whyline"><b>Why?</b> Because a statement rebuilt from today’s rate table would show different numbers from the one the broker was sent.</span></span></div>
+                <div><b>Splits must add up to 100.</b><span>A CHECK sees one row at a time, so the proc checks the total per loan before paying.<span class="whyline"><b>Why?</b> Because 60 + 60 passes every row-level rule and pays out 120% of the commission.</span></span></div>
+              </div>
+              <p>If the business really needs an end date (a rate that stops with nothing after it), keep <code>EffectiveTo</code> and reject overlaps in a trigger (<a href="#triggers">Triggers</a>):</p>
+              <div class="codewrap"><pre class="code"><code>-- only for a From + To design: dbo.CommissionRateFT (RateId, Kind, EffectiveFrom, EffectiveTo, RatePct)
+-- [From, To) periods of the same Kind must not overlap; a NULL To means "still in force"
+CREATE OR ALTER TRIGGER dbo.trg_CommissionRateFT_NoOverlap ON dbo.CommissionRateFT
+AFTER INSERT, UPDATE
+AS
+BEGIN
+    SET NOCOUNT ON;
+    IF EXISTS (SELECT 1
+               FROM   inserted AS i
+               JOIN   dbo.CommissionRateFT AS r
+                 ON   r.Kind = i.Kind AND r.RateId &lt;&gt; i.RateId
+                AND   r.EffectiveFrom &lt; COALESCE(i.EffectiveTo, '99991231')
+                AND   i.EffectiveFrom &lt; COALESCE(r.EffectiveTo, '99991231'))
+        THROW 50300, 'Commission rate periods overlap.', 1;
+END;</code></pre></div>
+            </div>
+
+            <div class="cas-panel" data-p="sql" hidden>
+              <div class="codewrap"><pre class="code"><code>CREATE OR ALTER PROCEDURE dbo.Commission_BuildUpfront
+    @MonthStart DATE                          -- first day of the month being paid
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET XACT_ABORT ON;
+
+    IF @MonthStart IS NULL OR DAY(@MonthStart) &lt;&gt; 1
+        THROW 50301, '@MonthStart must be the first day of a month.', 1;
+
+    -- loans settled this month and not paid yet, with the upfront rate in force on the settlement date
+    SELECT l.LoanId, l.Principal, rate.RatePct,
+           ROUND(l.Principal * rate.RatePct / 100, 2) AS Total
+    INTO   #Due
+    FROM   dbo.Loan AS l
+    OUTER APPLY (SELECT TOP (1) cr.RatePct
+                 FROM   dbo.CommissionRate AS cr
+                 WHERE  cr.Kind = 'Upfront' AND cr.EffectiveFrom &lt;= l.SettledOn
+                 ORDER BY cr.EffectiveFrom DESC) AS rate
+    WHERE  l.SettledOn &gt;= @MonthStart
+      AND  l.SettledOn &lt;  DATEADD(MONTH, 1, @MonthStart)
+      AND  NOT EXISTS (SELECT 1 FROM dbo.CommissionLine AS c      -- already paid: a re-run adds nothing
+                       WHERE c.LoanId = l.LoanId AND c.Kind = 'Upfront');
+
+    IF EXISTS (SELECT 1 FROM #Due WHERE RatePct IS NULL)
+        THROW 50302, 'A settled loan has no upfront rate in force.', 1;
+
+    IF EXISTS (SELECT 1 FROM #Due AS d JOIN dbo.LoanBroker AS lb ON lb.LoanId = d.LoanId
+               GROUP BY d.LoanId
+               HAVING SUM(lb.SplitPct) &lt;&gt; 100 OR SUM(CAST(lb.IsLead AS INT)) &lt;&gt; 1)
+        THROW 50303, 'Broker splits must add up to 100 with exactly one lead.', 1;
+
+    INSERT dbo.CommissionLine (LoanId, BrokerId, Kind, PeriodMonth, BaseAmount, RatePct, Amount)
+    SELECT d.LoanId, lb.BrokerId, 'Upfront', @MonthStart, d.Principal, d.RatePct,
+           CASE WHEN lb.IsLead = 1            -- lead gets total minus the others, so the parts add up
+                THEN d.Total - SUM(CASE WHEN lb.IsLead = 0 THEN ROUND(d.Total * lb.SplitPct / 100, 2) ELSE 0 END)
+                               OVER (PARTITION BY d.LoanId)
+                ELSE ROUND(d.Total * lb.SplitPct / 100, 2)
+           END
+    FROM   #Due AS d
+    JOIN   dbo.LoanBroker AS lb ON lb.LoanId = d.LoanId;
+END;
+GO
+-- clawback, in the month of discharge (fragment: run inside a proc that declares @MonthStart and @ClawbackMonths): reverse each broker's original upfront line
+-- (@ClawbackMonths = 24 is an example: read it from a settings table in real life)
+INSERT dbo.CommissionLine (LoanId, BrokerId, Kind, PeriodMonth, BaseAmount, RatePct, Amount)
+SELECT c.LoanId, c.BrokerId, 'Clawback', @MonthStart, c.BaseAmount, c.RatePct, -c.Amount
+FROM   dbo.CommissionLine AS c
+JOIN   dbo.Loan AS l ON l.LoanId = c.LoanId
+WHERE  c.Kind = 'Upfront'
+  AND  l.DischargedOn &gt;= @MonthStart
+  AND  l.DischargedOn &lt;  DATEADD(MONTH, 1, @MonthStart)
+  AND  l.DischargedOn &lt;  DATEADD(MONTH, @ClawbackMonths, l.SettledOn)   -- before the anniversary
+  AND  NOT EXISTS (SELECT 1 FROM dbo.CommissionLine AS x
+                   WHERE x.LoanId = c.LoanId AND x.BrokerId = c.BrokerId AND x.Kind = 'Clawback');</code></pre></div>
+              <p>The paid-already filter sits in <code>#Due</code>, before the split, not in the final INSERT.<span class="whyline"><b>Why?</b> Because window functions run after WHERE. Filtering out one broker there would change the <code>SUM() OVER</code>, and the lead’s share with it (<a href="#windows">Window functions</a>).</span></p>
+              <p><code>OUTER APPLY</code> plus a THROW, not <code>CROSS APPLY</code>.<span class="whyline"><b>Why?</b> Because CROSS APPLY silently drops a loan that has no rate in force, so a broker just doesn’t get paid and nobody hears about it.</span></p>
+              <p>Trail works the same way each month: <code>Kind = 'Trail'</code>, the month-end balance as <code>BaseAmount</code>, and ÷ 12. Then the statement freezes the lines:</p>
+              <div class="codewrap"><pre class="code"><code>CREATE OR ALTER PROCEDURE dbo.BrokerStatement_Send
+    @BrokerId   INT,
+    @MonthStart DATE
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET XACT_ABORT ON;
+    DECLARE @Id INT;
+
+    BEGIN TRAN;
+        INSERT dbo.BrokerStatement (BrokerId, PeriodMonth, TotalAmount)
+        VALUES (@BrokerId, @MonthStart, 0);           -- UNIQUE (BrokerId, PeriodMonth): one per month
+        SET @Id = SCOPE_IDENTITY();
+
+        UPDATE dbo.CommissionLine                     -- every unsent line up to this month joins the statement
+        SET    StatementId = @Id
+        WHERE  BrokerId = @BrokerId AND StatementId IS NULL AND PeriodMonth &lt;= @MonthStart;
+
+        UPDATE dbo.BrokerStatement
+        SET    TotalAmount = (SELECT COALESCE(SUM(Amount), 0) FROM dbo.CommissionLine WHERE StatementId = @Id),
+               SentAt      = SYSUTCDATETIME()
+        WHERE  StatementId = @Id;
+    COMMIT;
+END;
+GO
+-- once a line is on a sent statement it can't be changed or deleted: fix mistakes with an Adjustment line
+CREATE OR ALTER TRIGGER dbo.trg_CommissionLine_Locked ON dbo.CommissionLine
+AFTER UPDATE, DELETE
+AS
+BEGIN
+    SET NOCOUNT ON;
+    IF EXISTS (SELECT 1 FROM deleted AS d
+               JOIN dbo.BrokerStatement AS s ON s.StatementId = d.StatementId
+               WHERE s.SentAt IS NOT NULL)
+        THROW 50310, 'This line is on a sent statement. Add an Adjustment line instead.', 1;
+END;</code></pre></div>
+              <p>A wrong line is fixed with a new <code>Adjustment</code> line that lands on next month’s statement (<a href="#history">Change history</a>).<span class="whyline"><b>Why?</b> Because the broker, their accountant and the tax office all hold last month’s statement. The fix must be visible, not a silent rewrite.</span></p>
+            </div>
+
+            <div class="cas-panel" data-p="edge" hidden>
+              <div class="rules">
+                <div><b>Settles on the day a new rate starts</b><span><code>EffectiveFrom &lt;= SettledOn</code> picks the new rate.<span class="whyline"><b>Why?</b> Because “from 1 April” means 1 April is included. A <code>&lt;</code> would pay the old rate for a whole day of settlements.</span></span></div>
+                <div><b>No rate in force</b><span>A loan settled before the first rate row: THROW 50302.<span class="whyline"><b>Why?</b> Because skipping it quietly means a broker isn’t paid and finds out months later.</span></span></div>
+                <div><b>The odd cent in a split</b><span>2,969.13 at 50/50: the other broker gets 1,484.57, the lead gets 1,484.56.<span class="whyline"><b>Why?</b> Because the lines must add up to exactly the total, or the ledger and the statements disagree by a cent forever.</span></span></div>
+                <div><b>Discharged on the anniversary</b><span><code>DischargedOn &lt; DATEADD(MONTH, 24, SettledOn)</code>: the anniversary day itself keeps the commission.<span class="whyline"><b>Why?</b> Because that is the boundary the agreement defines. Test the day before and the day itself.</span></span></div>
+                <div><b>Settled on 29 February</b><span><code>DATEADD(MONTH, 24, '20280229')</code> is 28 Feb 2030.<span class="whyline"><b>Why?</b> Because DATEADD clamps to the month end, so the clawback window ends a day earlier than a naive “same date” would suggest (<a href="#dates">Dates and times</a>).</span></span></div>
+                <div><b>Broker removed from the loan later</b><span>The clawback reverses the original lines, not today’s <code>LoanBroker</code> rows.<span class="whyline"><b>Why?</b> Because the money was paid to the brokers on those lines. Today’s split may name someone who was never paid.</span></span></div>
+                <div><b>Monthly build run twice</b><span><code>NOT EXISTS</code> and the unique key: 0 new lines.<span class="whyline"><b>Why?</b> Because paying a broker twice is easy to do and awkward to ask back.</span></span></div>
+                <div><b>Mistake on a sent statement</b><span>The trigger refuses the edit; an Adjustment line goes on the next statement.<span class="whyline"><b>Why?</b> Because a sent statement is history. Changing it makes your copy disagree with everyone else’s.</span></span></div>
+              </div>
+            </div>
+
+            <div class="cas-panel" data-p="test" hidden>
+              <div class="codewrap"><pre class="code"><code>EXEC tSQLt.NewTestClass 'CommissionTests';
+--   [test loan settled on the day a new rate starts gets the new rate]
+--   [test two upfront rates starting the same day are rejected]
+--   [test 50 50 split of 2969.13 pays 1484.57 and 1484.56]
+--   [test discharge one day before 24 months claws back upfront]
+--   [test discharge on the 24 month anniversary keeps upfront]
+--   [test line on a sent statement cannot be updated]</code></pre></div>
+              <p>The last test uses <code>tSQLt.ExpectException @ExpectedErrorNumber = 50310</code>, and needs the trigger put back on the faked table with <code>tSQLt.ApplyTrigger</code> (<a href="#testing">Testing T-SQL</a>).<span class="whyline"><b>Why?</b> Because FakeTable copies the table without its triggers, so without ApplyTrigger the lock is never tested.</span></p>
+            </div>
+
+            <div class="cas-panel" data-p="take" hidden>
+              <div class="callout good">Money that someone has been told about is history. Copy the rate and base into each line, freeze lines when the statement goes, fix mistakes with new lines, and design the rate table so overlaps can’t exist instead of hoping nobody creates one.<span class="whyline"><b>Why?</b> Because commission disputes are won by whoever can show exactly what was paid, on what, at which rate, and when.</span></div>
+            </div>
+
+            <div class="cas-foot">
+              <button type="button" class="btn ghost cas-prev">← Back</button>
+              <span class="cas-pos note" aria-live="polite"></span>
+              <button type="button" class="btn ghost cas-all">Show all stages</button>
+              <button type="button" class="btn cas-next">Next →</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="sub">
+          <h3>Rules of thumb for designing a feature</h3>
+          <div class="rules">
+            <div><b>Rewrite the ask before you write SQL.</b><span>Inputs, outputs, rules and one worked example with real numbers.<span class="whyline"><b>Why?</b> Because the example becomes the first test, and a wrong understanding is found in a meeting instead of in production.</span></span></div>
+            <div><b>Every business number has an owner.</b><span>365, 24 months, “the lead gets the cent”: write down who decided, and keep it in one named place.<span class="whyline"><b>Why?</b> Because a number buried in code becomes policy nobody agreed to, and nobody can find it when it changes.</span></span></div>
+            <div><b>Decide where rounding happens.</b><span>Round at one stated step, and decide who absorbs the leftover.<span class="whyline"><b>Why?</b> Because “correct to the cent” only means something once everyone agrees which cent.</span></span></div>
+            <div><b>Make every repeatable step idempotent with a key.</b><span>Per loan per day, per loan per kind per month.<span class="whyline"><b>Why?</b> Because jobs re-run and people double-click. A key turns a double charge into a harmless 0 rows.</span></span></div>
+            <div><b>Copy the inputs into the result row.</b><span>Rate, balance and base amount next to the amount.<span class="whyline"><b>Why?</b> Because the live tables change. The row has to explain itself years later.</span></span></div>
+            <div><b>Never edit money someone has been told about.</b><span>Add an adjustment instead (<a href="#history">Change history</a>).<span class="whyline"><b>Why?</b> Because statements, schedules and receipts already sent are other people’s records too.</span></span></div>
+            <div><b>Make impossible states impossible.</b><span>Start-date-only rates, a filtered unique index for one lead, CHECKs on ranges.<span class="whyline"><b>Why?</b> Because data that can’t get in never needs cleaning up with a <a href="#datafix">data fix</a>.</span></span></div>
+            <div><b>Name the tests before the code.</b><span>Include the edges: 0%, 360 months, leap day, anniversary, odd cent, re-run.<span class="whyline"><b>Why?</b> Because the edges are what the requirements forgot, and naming them first makes you ask about them.</span></span></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- CHALLENGES -->
+      <section class="topic" id="challenges">
+        <header>
+          <div class="eyebrow">Practice</div>
+          <h2>Fix this query: find the bug</h2>
+        </header>
+        <p>Trainee mechanics don’t only read the manual. Their teacher breaks a car on purpose, tells them "it makes a funny noise when it turns left", and lets them find the fault. This section does the same with SQL. Each challenge gives you a <b>symptom</b> a real user might report and a <b>broken query</b>. Your job is to work out what is wrong and pick the one fix that really works. Every bug here comes from a lesson earlier on the page.</p>
+        <div class="callout">Related lessons: <a href="#nulls">NULL traps</a>, <a href="#semijoins">EXISTS vs IN vs JOIN</a>, <a href="#joins">JOINs, visually</a>, <a href="#order">How a query actually runs</a>, <a href="#sargable">Sargability</a>, <a href="#dates">Dates and times done right</a>, <a href="#types">Data types that bite</a>, <a href="#windows">Window functions</a>, <a href="#triggers">Triggers</a> and the <a href="#review">Code review checklist</a>, which lists many of these bugs as red flags.</div>
+
+        <div class="sub">
+          <h3>How to play</h3>
+          <ol class="fxq-how">
+            <li><b>Read the symptom before the code.</b> "0 rows", "too big", "crashes" and "slow" each point to a different kind of bug.<span class="whyline"><b>Why?</b> Because real bug reports come as symptoms, never as line numbers. Learning to go from "what the user saw" to "which line" is the actual skill.</span></li>
+            <li><b>Use the hint ladder if you are stuck.</b> Each hint gives a bit more away, and the third one nearly tells you.<span class="whyline"><b>Why?</b> Because a small nudge that lets you finish the thinking yourself sticks far better than reading the answer straight away.</span></li>
+            <li><b>Pick one of the candidate fixes.</b> Only one is right. The others are fixes people really try, and each wrong one explains why it fails.<span class="whyline"><b>Why?</b> Because a fix that looks right but is still wrong is the most dangerous kind. It gets shipped with confidence.</span></li>
+            <li><b>Stars:</b> solve with no hints and no wrong picks for ★★★. Each hint or wrong pick costs one star, down to ★ at least. Your progress is saved in this browser.<span class="whyline"><b>Why?</b> Because the score is for you: it shows which bugs you already spot on sight and which ones to revisit in their lesson.</span></li>
+          </ol>
+        </div>
+
+        <div class="sub">
+          <h3>The challenges</h3>
+          <div class="bench" id="fxq">
+            <div class="bench-bar">
+              <span class="bench-label">Practice · 12 broken queries</span>
+              <span class="pill" id="fxqProg">0 / 12 solved</span>
+              <span class="pill hot" id="fxqStarTot">★ 0 / 36</span>
+              <button type="button" class="btn ghost" id="fxqReset">Reset progress</button>
+            </div>
+            <div class="fxq-chips" id="fxqChips" role="group" aria-label="Pick a challenge"></div>
+            <div class="fxq-card">
+              <div class="fxq-head">
+                <div class="fxq-ttl"><span class="fxq-num" id="fxqNum"></span><h4 id="fxqTitle"></h4></div>
+                <span class="pill" id="fxqState"></span>
+              </div>
+              <div class="fxq-sym"><b>The symptom</b><p id="fxqSym"></p></div>
+              <div class="fxq-lbl">The broken query</div>
+              <div class="codewrap"><pre class="code"><code id="fxqBug"></code></pre></div>
+              <div class="fxq-hintbox">
+                <ol class="fxq-hints" id="fxqHints"></ol>
+                <button type="button" class="btn ghost" id="fxqHintBtn">Show hint 1 of 3</button>
+              </div>
+              <div class="fxq-lbl">Which fix is right?</div>
+              <div class="fxq-opts" id="fxqOpts"></div>
+              <div class="verdict" id="fxqFb" aria-live="polite"></div>
+              <p class="fxq-learn" id="fxqLearn"></p>
+            </div>
+            <div class="bench-bar fxq-nav">
+              <button type="button" class="btn ghost" id="fxqPrev">← Previous</button>
+              <button type="button" class="btn ghost" id="fxqNext">Next →</button>
+              <button type="button" class="btn" id="fxqOpen">Next unsolved</button>
+            </div>
+          </div>
+          <p class="note">The table and column names are the loan examples used across this guide. Symptoms and numbers are made up to describe each bug; none of these queries were run.</p>
+        </div>
+
+        <div class="sub">
+          <h3>The habits behind the 12 bugs</h3>
+          <p>Every challenge above is beaten by a habit you can apply while you type, long before anyone reports a symptom.</p>
+          <div class="rules">
+            <div><b>NOT EXISTS for "has no match".</b><span>Not <code>NOT IN</code> when the subquery column allows NULL.<span class="whyline"><b>Why?</b> Because one NULL in a NOT IN list makes every comparison UNKNOWN, and the query quietly returns nothing.</span></span></div>
+            <div><b>Filters on the right table of a LEFT JOIN go in ON.</b><span>WHERE runs after the join.<span class="whyline"><b>Why?</b> Because a WHERE test on the right table throws away the NULL rows the LEFT JOIN kept, so it acts like an INNER JOIN.</span></span></div>
+            <div><b>Leave the column bare in WHERE.</b><span>Ranges like <code>&gt;= start AND &lt; next start</code>, never <code>YEAR(col) = 2025</code>.<span class="whyline"><b>Why?</b> Because an index is sorted by the column itself. A function round it hides that order, so SQL Server must read every row.</span></span></div>
+            <div><b>Half-open date ranges.</b><span><code>&gt;= '20260101' AND &lt; '20260201'</code>, not BETWEEN.<span class="whyline"><b>Why?</b> Because a date with no time means midnight at the start of the day, so BETWEEN misses almost all of the last day.</span></span></div>
+            <div><b>Make maths decimal before you divide.</b><span><code>100.0 * a / b</code>, and <code>NULLIF(b, 0)</code> on any column you divide by.<span class="whyline"><b>Why?</b> Because INT / INT throws the fraction away, and one zero in one row stops the whole query with error 8134.</span></span></div>
+            <div><b>Aggregate first, then join.</b><span>Sum the "many" side per key before joining it.<span class="whyline"><b>Why?</b> Because a JOIN repeats each row once per match, so a SUM on the "one" side gets multiplied.</span></span></div>
+            <div><b>Every TOP gets an ORDER BY.</b><span>And row filters go in WHERE, group filters in HAVING.<span class="whyline"><b>Why?</b> Because tables have no built-in order, and each clause can only see the data that exists at its step.</span></span></div>
+            <div><b>Match types on both sides.</b><span>Text to text, number to number; <code>SCOPE_IDENTITY()</code>, never <code>@@IDENTITY</code>.<span class="whyline"><b>Why?</b> Because SQL Server converts the lower-ranked side, often the column. And @@IDENTITY can return an id a trigger made.</span></span></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- GLOSSARY -->
+      <section class="topic" id="glossary">
+        <header>
+          <div class="eyebrow">Reference</div>
+          <h2>Glossary: every word in one place</h2>
+        </header>
+        <p>Every trade has its own slang, and databases have a lot of it. Think of this page as the dictionary at the back of a school textbook: type a word, or tap a letter, and you get a plain-English meaning plus the lessons that teach it properly.</p>
+        <div class="callout">Related lessons: <a href="#start">Start here: the words you need</a> (the first words), <a href="#modelling">Data modelling and keys</a>, <a href="#cheatsheet">Cheat sheet</a> and the <a href="#habits">Five habits</a> that close the guide.</div>
+
+        <div class="sub">
+          <h3>Search the glossary</h3>
+          <div class="gls-tools">
+            <div class="gls-row">
+              <input id="glsSearch" class="gls-input" type="search" placeholder="Search a word or a meaning, e.g. lock, index, history" aria-label="Search the glossary" autocomplete="off">
+              <button id="glsClear" class="gls-clear" type="button">Clear</button>
+              <span id="glsCount" class="gls-count" aria-live="polite"></span>
+            </div>
+            <div id="glsBar" class="gls-bar" role="group" aria-label="Jump to letter"></div>
+          </div>
+          <div id="glsList" class="gls-list"></div>
+          <span class="whyline"><b>Why?</b> Because you learn words faster when you can look one up in seconds and jump straight to the lesson that uses it, instead of scrolling the whole guide.</span>
         </div>
       </section>
 

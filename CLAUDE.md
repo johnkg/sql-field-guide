@@ -13,12 +13,12 @@ The access rules still apply: no git, no DB connections — sample T-SQL is teac
 ## What it is
 
 A static, single-page, interactive SQL Server learning guide for beginners / 15-year-olds
-(loan-company examples: Loan, Borrower, Broker tables). 51 topics plus a cheat sheet, a quiz on every topic, animated demos, sample
+(loan-company examples: Loan, Borrower, Broker tables). 55 topics plus a cheat sheet, case studies, a "Fix this query" challenge mode and a glossary; a quiz on every topic, animated demos, sample
 T-SQL, a checklist, and green **"Why?"** lines that explain the reason behind every tip.
 No build step, no dependencies — open `index.html` in a browser.
 
 Also published as a private Claude Artifact: https://claude.ai/artifact/69BExZcdfMmarmUnoKWKp9
-(version 16). Republish to that same URL so the link keeps working: publish the three files
+(version 18). Republish to that same URL so the link keeps working: publish the three files
 from this folder with `publish_files` (`index.html`, `style.css`, `script.js`); since v15 the artifact is multi-file.
 
 ## Files
@@ -39,7 +39,10 @@ functions), dtm (dates — older #types code already owns `dtm`, `dtmR`, `dtmRen
 `dtmL…/dtmD…/dtmZ…`), sfx (safe data fixes), exi (EXISTS/IN/JOIN), trg (triggers), spr (stored
 procedures), stc (strings and collations), xmx (XML), jsn (JSON), tcx (error handling — `err` is taken),
 dlk (deadlocks), xev (Extended Events and waits), tqa (testing T-SQL — `tst` is taken), agt (SQL Agent jobs),
-crv (code review checklist, placed after the cheat sheet), qz (quizzes + cheat sheet).
+crv (code review checklist, placed after the cheat sheet), qz (quizzes + cheat sheet),
+sop (set operators), dmd (data modelling and keys), chg (change history), sdl (soft delete and retention),
+cas (case studies), fxq (Fix this query challenges — no QZ entry), gls (glossary — no QZ entry; terms in `GLS_TERMS`).
+cas, fxq and gls sit after the code review checklist, in that order, before Five habits.
 A new lesson gets a new unique prefix.
 Avoid the old generic classes `.tl .flow .part .msg .axis .dot .mk` — they already have styles.
 
@@ -76,7 +79,7 @@ Avoid the old generic classes `.tl .flow .part .msg .axis .dot .mk` — they alr
 - Phone width 375px with no page scroll: `min-width:0`, stacking grids, `select{max-width:100%}`.
   Wide tables/code may scroll inside `.tbl-wrap` / `.codewrap` — that's fine.
 - Animations use `wait()` (respects reduced motion) and a generation counter so a new click cancels the old run.
-- `localStorage` only for the checklist (`sqlguide-checklist`) and quiz answers (`sqlguide-quiz`), always in try/catch.
+- `localStorage` only for the checklist (`sqlguide-checklist`), quiz answers (`sqlguide-quiz`) and challenge progress (`sqlguide-fix`), always in try/catch.
 - No raw apostrophe inside a single-quoted JS string — use `\x27` or a curly `’`.
 - Strings passed through `esc()` can't hold HTML.
 - Every tip/rule gets a why-line: `<span class="whyline"><b>Why?</b> Because …</span>` inside the
