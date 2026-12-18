@@ -50,6 +50,8 @@
         <li><a href="#nulls">NULL traps</a></li>
         <li><a href="#semijoins">EXISTS, IN, JOIN</a></li>
         <li><a href="#setops">Set operators</a></li>
+        <li><a href="#explore">Reading a new database</a></li>
+        <li><a href="#debugging">Debugging wrong results</a></li>
         <li><a href="#mindset">Design mindset</a></li>
         <li><a href="#modelling">Data modelling</a></li>
         <li><a href="#integrity">Constraints</a></li>
@@ -59,6 +61,7 @@
         <li><a href="#patterns">Query patterns</a></li>
         <li><a href="#windows">Window functions</a></li>
         <li><a href="#ctes">CTEs, views, functions</a></li>
+        <li><a href="#values">VALUES as a table</a></li>
         <li><a href="#sargable">Sargability</a></li>
         <li><a href="#triage">Finding slow queries</a></li>
         <li><a href="#xevents">Extended Events and waits</a></li>
@@ -73,6 +76,7 @@
         <li><a href="#joinalgo">Join strategies</a></li>
         <li><a href="#splits">Page splits</a></li>
         <li><a href="#tempdata">#temp vs @table</a></li>
+        <li><a href="#perfcases">Performance case studies</a></li>
         <li><a href="#types">Data types</a></li>
         <li><a href="#dates">Dates and times</a></li>
         <li><a href="#strings">Strings and collations</a></li>
@@ -84,6 +88,7 @@
         <li><a href="#errors">Error handling</a></li>
         <li><a href="#locking">Locking and isolation</a></li>
         <li><a href="#deadlocks">Deadlocks</a></li>
+        <li><a href="#lostupdates">Lost updates</a></li>
         <li><a href="#deploy">Idempotent deploys</a></li>
         <li><a href="#testing">Testing T-SQL</a></li>
         <li><a href="#dynamic">Dynamic SQL</a></li>
@@ -98,6 +103,7 @@
         <li><a href="#more">More tricks</a></li>
         <li><a href="#features">Power features</a></li>
         <li><a href="#cheatsheet">Cheat sheet &amp; quizzes</a></li>
+        <li><a href="#styleguide">T-SQL style guide</a></li>
         <li><a href="#review">Code review checklist</a></li>
         <li><a href="#cases">Case studies</a></li>
         <li><a href="#challenges">Fix this query</a></li>
@@ -136,6 +142,8 @@
               <li><a href="#nulls">NULL traps</a></li>
               <li><a href="#semijoins">EXISTS vs IN vs JOIN</a></li>
               <li><a href="#setops">Set operators</a></li>
+              <li><a href="#explore">Reading a database you have never seen</a></li>
+              <li><a href="#debugging">Debugging a wrong result</a></li>
               <li><a href="#sargable">Sargability</a></li>
               <li><a href="#indexing">Indexing</a></li>
               <li><a href="#mindset">Design mindset</a></li>
@@ -149,6 +157,7 @@
               <li><a href="#patterns">Query patterns</a></li>
               <li><a href="#windows">Window functions deep dive</a></li>
               <li><a href="#ctes">CTEs, views and functions</a></li>
+              <li><a href="#values">VALUES: tables you type inline</a></li>
               <li><a href="#triage">Finding slow queries</a></li>
               <li><a href="#xevents">Extended Events and waits</a></li>
               <li><a href="#plans">Reading execution plans</a></li>
@@ -178,15 +187,18 @@
               <li><a href="#joinalgo">Join strategies</a></li>
               <li><a href="#splits">Page splits</a></li>
               <li><a href="#tempdata">#temp vs @table</a></li>
+              <li><a href="#perfcases">Performance case studies</a></li>
               <li><a href="#dynamic">Dynamic SQL</a></li>
               <li><a href="#locking">Locking and isolation</a></li>
               <li><a href="#deadlocks">Deadlocks deep dive</a></li>
+              <li><a href="#lostupdates">Lost updates and rowversion</a></li>
               <li><a href="#ha">High availability</a></li>
               <li><a href="#batching">Batching big writes</a></li>
               <li><a href="#partitioning">Partitioning and archiving</a></li>
               <li><a href="#retention">Soft delete and retention</a></li>
               <li><a href="#more">More tricks</a></li>
               <li><a href="#cheatsheet">Cheat sheet and quizzes</a></li>
+              <li><a href="#styleguide">T-SQL style guide</a></li>
               <li><a href="#review">Code review checklist</a></li>
               <li><a href="#cases">Case studies</a></li>
               <li><a href="#challenges">Fix this query</a></li>
@@ -894,6 +906,569 @@ SELECT LoanId, Amount FROM dbo.Loan WHERE CoBorrowerId = @Id
             <div><b>Bracket mixed operators.</b><span>INTERSECT runs before UNION and EXCEPT.<span class="whyline"><b>Why?</b> Because without brackets <code>A UNION B INTERSECT C</code> means A UNION (B INTERSECT C), which is rarely what the writer meant.</span></span></div>
             <div><b>EXCEPT both ways, plus a count.</b><span>The standard proof that two results are identical.<span class="whyline"><b>Why?</b> Because each direction finds a different kind of difference, and neither notices an extra duplicate copy.</span></span></div>
           </div>
+        </div>
+      </section>
+
+      <!-- EXPLORE -->
+      <section class="topic" id="explore">
+        <header>
+          <div class="eyebrow">Working on a team</div>
+          <h2>Reading a database you’ve never seen</h2>
+        </header>
+        <p>On your first day in a new city you don’t memorise every street. You look at the <b>map</b>, then walk the <b>main roads</b> where the traffic is, and you only explore a <b>back alley</b> when you need a shop that’s down there. A work database with 600 tables and no docs is the same. Nobody reads it all. You follow a fixed method that starts with the big picture and zooms in on the one table today’s ticket is about, and SQL Server’s own catalog views answer almost every question for you.</p>
+        <div class="callout">Related lessons: <a href="#modelling">Data modelling and keys</a> (what the tables should look like), <a href="#integrity">Constraints and integrity</a> (foreign keys and why some databases have none), <a href="#triggers">Triggers done right</a> (the side effects you will find), <a href="#dynamic">Dynamic SQL</a> (why some code hides from every search), <a href="#agentjobs">SQL Agent jobs</a> (code that lives in msdb), <a href="#querystore">Query Store</a> and <a href="#triage">Finding slow queries</a> (what really runs), <a href="#locking">Locking and isolation</a> (why NOLOCK lies) and <a href="#debugging">Debugging a wrong result</a> (the next step once you know your way around).</div>
+
+        <div class="sub">
+          <h3>The method: six questions, always in this order</h3>
+          <p>Each step answers one question and tells you where to look next. Most days you stop after step 3 or 4, because by then you know enough for the ticket in front of you.</p>
+          <div class="tbl-wrap"><table class="grid rdb-steps">
+            <thead><tr><th>Step</th><th>The question</th><th>Where the answer lives</th></tr></thead>
+            <tbody>
+              <tr><td>1 · Map</td><td>Which tables exist, and which are big?</td><td>sys.tables, sys.schemas, sys.dm_db_partition_stats</td></tr>
+              <tr><td>2 · Links</td><td>Which table points to which?</td><td>sys.foreign_keys, column names, orphan counts</td></tr>
+              <tr><td>3 · Code</td><td>What code touches this table?</td><td>sys.sql_expression_dependencies, sys.sql_modules, sys.triggers</td></tr>
+              <tr><td>4 · Writes</td><td>Who changes this one value?</td><td>dependencies, triggers, defaults, Agent job steps, the app repo</td></tr>
+              <tr><td>5 · Shape</td><td>What does the data really look like?</td><td>TOP + ORDER BY, GROUP BY counts, NULL counts, min/max</td></tr>
+              <tr><td>6 · Live</td><td>What actually runs, and how often?</td><td>Query Store, sys.dm_exec_query_stats, sys.dm_db_index_usage_stats</td></tr>
+            </tbody>
+          </table></div>
+          <p>Use the same order every time.<span class="whyline"><b>Why?</b> Because a fixed order stops you drowning in 600 tables. Each answer narrows where to look next, so you never read code for a table you didn’t need.</span></p>
+          <p>Start from your ticket, not from the whole database. If the ticket is about loan status, explore outward from <code>dbo.Loan</code> and stop when the next table has nothing to do with it.<span class="whyline"><b>Why?</b> Because you need a working map of one neighbourhood today, not a perfect map of the whole city. The rest you learn ticket by ticket.</span></p>
+
+          <div class="bench" id="rdbM">
+            <div class="bench-bar">
+              <span class="bench-label">Live demo · build the map, one step at a time</span>
+            </div>
+            <div class="bench-bar">
+              <div class="seg rdb-seg" id="rdbMB" role="group" aria-label="Exploration step">
+                <button type="button" data-v="1" aria-pressed="true">Step 1 · tables</button>
+                <button type="button" data-v="2" aria-pressed="false">Step 2 · links</button>
+                <button type="button" data-v="3" aria-pressed="false">Step 3 · code</button>
+                <button type="button" data-v="4" aria-pressed="false">Step 4 · writes</button>
+              </div>
+            </div>
+            <div class="plain"><b>In plain English</b><p>A made-up loan database with nine tables and no docs. Press the steps in order. <b>Tables</b> lists them biggest first, each card sized by its row count. <b>Links</b> draws the foreign keys, plus dashed links you can only guess from column names. <b>Code</b> counts the procedures, views, functions and triggers that touch each table. <b>Writes</b> answers one real question: what changes <code>Loan.Status</code>?</p></div>
+            <div class="key"><span><i class="rdb-sw rdb-sw-fk"></i>foreign key</span><span><i class="rdb-sw rdb-sw-guess"></i>guessed from names</span><span><i class="rdb-sw rdb-sw-wr"></i>hidden writer</span><span><i class="sw orange"></i>has a trigger</span></div>
+            <div class="rdb-map"><svg id="rdbMS" viewBox="0 0 420 472" role="img" aria-label="Map of the loan database tables and their links"></svg></div>
+            <ol class="rdb-writers" id="rdbMW" aria-live="polite"></ol>
+            <div class="statebox kv4" id="rdbMT"></div>
+            <div class="verdict" id="rdbMV"></div>
+            <p class="note">A model of a made-up database, not a real server. Table names, row counts and objects are invented to show the method.</p>
+          </div>
+        </div>
+
+        <div class="sub">
+          <h3>Step 1 · The map: every table, biggest first</h3>
+          <p>One query lists every table with its schema, row count and size. It reads <b>metadata</b>, so it returns in a second even on a huge database.</p>
+          <div class="codewrap"><pre class="code"><code>-- every table, biggest first (reads metadata, not the tables)
+SELECT  s.name                                   AS SchemaName,
+        t.name                                   AS TableName,
+        SUM(CASE WHEN ps.index_id IN (0, 1)
+                 THEN ps.row_count ELSE 0 END)   AS TotalRows,   -- heap or clustered index only
+        SUM(ps.reserved_page_count) * 8 / 1024   AS ReservedMB,  -- data plus every index
+        t.create_date,
+        t.modify_date                                            -- last ALTER, not last data change
+FROM    sys.tables t
+JOIN    sys.schemas s                ON s.schema_id = t.schema_id
+JOIN    sys.dm_db_partition_stats ps ON ps.object_id = t.object_id
+GROUP BY s.name, t.name, t.create_date, t.modify_date
+ORDER BY ReservedMB DESC;
+
+-- no VIEW DATABASE STATE permission? sys.partitions has row counts too
+SELECT  OBJECT_SCHEMA_NAME(p.object_id) AS SchemaName,
+        OBJECT_NAME(p.object_id)        AS TableName,
+        SUM(p.rows)                     AS TotalRows
+FROM    sys.partitions p
+JOIN    sys.tables t ON t.object_id = p.object_id
+WHERE   p.index_id IN (0, 1)
+GROUP BY p.object_id
+ORDER BY TotalRows DESC;
+
+-- how the tables are grouped
+SELECT  s.name AS SchemaName, COUNT(*) AS TableCount
+FROM    sys.tables t
+JOIN    sys.schemas s ON s.schema_id = t.schema_id
+GROUP BY s.name
+ORDER BY TableCount DESC;</code></pre></div>
+          <ul class="rdb-list">
+            <li><b>Never run <code>COUNT(*)</code> on every table to build the map.</b> Use the row counts SQL Server already keeps.<span class="whyline"><b>Why?</b> Because COUNT(*) reads every row of every table. On a busy production server that is hours of disk reads, while the catalog answers instantly and is close enough for a map.</span></li>
+            <li><b>Count rows only for index 0 or 1.</b> Index 0 is a heap and 1 is the clustered index, the table itself.<span class="whyline"><b>Why?</b> Because each nonclustered index stores its own copy of the rows. Summing every index would count a table with three indexes about four times over.</span></li>
+            <li><b>Read the schema names.</b> Schemas like <code>etl</code>, <code>staging</code>, <code>archive</code> or <code>audit</code> tell you what a group of tables is for.<span class="whyline"><b>Why?</b> Because teams often use schemas as folders. Ten seconds reading them can rule out half the database for today’s ticket.</span></li>
+            <li><b>Big is not the same as important.</b> The biggest tables are usually logs, history and payments. The central table, like <code>Loan</code>, is often mid-sized.<span class="whyline"><b>Why?</b> Because history piles up rows, while the core business table holds one row per real thing. Find the centre through its links in step 2.</span></li>
+            <li><b>An empty table is not always dead.</b> Staging tables are filled and emptied by jobs every night.<span class="whyline"><b>Why?</b> Because a nightly import often truncates its staging table when it finishes. Look for code and jobs that use it (step 3) before you call it unused.</span></li>
+          </ul>
+          <p>To look inside one table, highlight its name in SSMS and press <b>Alt+F1</b>, which runs <code>sp_help</code>. It shows the columns, identity, indexes, constraints and the foreign keys that point at it. <code>sp_columns</code> lists just the columns.</p>
+          <div class="codewrap"><pre class="code"><code>EXEC sp_help 'dbo.Loan';                 -- columns, indexes, constraints, who references it
+EXEC sp_columns @table_name = 'Loan';    -- just the columns
+
+-- the same, as one tidy result you can filter
+SELECT  c.column_id, c.name, TYPE_NAME(c.user_type_id) AS TypeName,
+        c.max_length,                    -- in bytes: NVARCHAR(50) shows 100
+        c.is_nullable, c.is_identity, c.is_computed
+FROM    sys.columns c
+WHERE   c.object_id = OBJECT_ID('dbo.Loan')
+ORDER BY c.column_id;
+
+-- which tables have a column called something like LoanId?
+SELECT  OBJECT_SCHEMA_NAME(c.object_id) AS SchemaName,
+        OBJECT_NAME(c.object_id)        AS TableName,
+        c.name                          AS ColumnName
+FROM    sys.columns c
+JOIN    sys.tables t ON t.object_id = c.object_id
+WHERE   c.name LIKE '%LoanId%'
+ORDER BY TableName;</code></pre></div>
+          <p><b>INFORMATION_SCHEMA or sys?</b> The <code>INFORMATION_SCHEMA</code> views are a portable standard and fine for a quick column list. For exploring, prefer the <code>sys</code> catalog views: they also cover indexes, triggers, identity, computed columns and extended properties, which INFORMATION_SCHEMA doesn’t. Microsoft’s docs also say not to rely on INFORMATION_SCHEMA for an object’s schema, and <code>INFORMATION_SCHEMA.ROUTINES.ROUTINE_DEFINITION</code> only holds the first 4,000 characters of a procedure.<span class="whyline"><b>Why?</b> Because a search over cut-off code silently misses anything after character 4,000, and a long procedure is exactly where the surprise usually hides.</span></p>
+        </div>
+
+        <div class="sub">
+          <h3>Step 2 · The links: who points to whom</h3>
+          <p>Foreign keys are the roads between tables. This query lists every one as “child column → parent column”, which is all you need to sketch the map on paper.</p>
+          <div class="codewrap"><pre class="code"><code>SELECT  fk.name                                                       AS FkName,
+        OBJECT_NAME(fk.parent_object_id)                              AS ChildTable,
+        COL_NAME(fkc.parent_object_id, fkc.parent_column_id)          AS ChildColumn,
+        OBJECT_NAME(fk.referenced_object_id)                          AS ParentTable,
+        COL_NAME(fkc.referenced_object_id, fkc.referenced_column_id)  AS ParentColumn,
+        fk.is_disabled, fk.is_not_trusted,
+        fk.delete_referential_action_desc                             AS OnDelete
+FROM    sys.foreign_keys fk
+JOIN    sys.foreign_key_columns fkc ON fkc.constraint_object_id = fk.object_id
+ORDER BY ParentTable, ChildTable;
+
+-- islands: tables with no foreign key in or out
+SELECT  OBJECT_SCHEMA_NAME(t.object_id) AS SchemaName, t.name AS TableName
+FROM    sys.tables t
+WHERE   NOT EXISTS (SELECT 1 FROM sys.foreign_keys fk
+                    WHERE fk.parent_object_id = t.object_id
+                       OR fk.referenced_object_id = t.object_id)
+ORDER BY SchemaName, TableName;</code></pre></div>
+          <ul class="rdb-list">
+            <li><b>The table that most others point to is the centre.</b> Sort the result by ParentTable and count.<span class="whyline"><b>Why?</b> Because a table referenced by twenty others is the business’s main thing, like Loan. Understand it first and the rest of the map makes sense.</span></li>
+            <li><b>Note disabled and untrusted keys.</b> <code>is_disabled = 1</code> means the key isn’t checked at all; <code>is_not_trusted = 1</code> means old rows were never checked.<span class="whyline"><b>Why?</b> Because such a key draws a road on your map that the data may not follow. Expect orphans there, as in <a href="#integrity">Constraints and integrity</a>.</span></li>
+          </ul>
+          <p><b>No foreign keys?</b> Many older databases have few or none: the app is trusted to keep the links. Then you guess the joins from <b>column names</b> and prove each guess with <b>data</b>.</p>
+          <div class="codewrap"><pre class="code"><code>-- columns that look like links but have no foreign key behind them
+SELECT  OBJECT_NAME(c.object_id) AS TableName, c.name AS ColumnName, TYPE_NAME(c.user_type_id) AS TypeName
+FROM    sys.columns c
+JOIN    sys.tables t ON t.object_id = c.object_id
+WHERE   c.name LIKE '%Id'
+  AND   NOT EXISTS (SELECT 1 FROM sys.foreign_key_columns fkc
+                    WHERE fkc.parent_object_id = c.object_id
+                      AND fkc.parent_column_id = c.column_id)
+ORDER BY TableName, ColumnName;
+
+-- prove the guess "Fee.LoanId points to Loan.LoanId": count the orphans
+SELECT  COUNT(*)                                    AS FeeRows,
+        SUM(CASE WHEN l.LoanId IS NULL
+                  AND f.LoanId IS NOT NULL THEN 1 ELSE 0 END) AS Orphans
+FROM    dbo.Fee f
+LEFT JOIN dbo.Loan l ON l.LoanId = f.LoanId;</code></pre></div>
+          <ul class="rdb-list">
+            <li><b>A name is a guess; zero orphans is evidence.</b> Also check that both columns have the same data type.<span class="whyline"><b>Why?</b> Because a column called LoanId might hold an old system’s number. If every value finds a match and the types agree, the link is almost certainly real.</span></li>
+            <li><b>Many orphans means ask, don’t assume.</b> The link may be wrong, or loans were purged and their children were left behind.<span class="whyline"><b>Why?</b> Because a join built on a wrong guess quietly drops or duplicates rows, and the report looks fine until someone checks the totals.</span></li>
+            <li><b>The <code>'%Id'</code> search is a shortlist, not an answer.</b><span class="whyline"><b>Why?</b> Because names differ (LoanRef, LoanNo) and, with a case-insensitive collation, <code>'%Id'</code> also matches a column like <code>Paid</code>.</span></li>
+          </ul>
+          <p>For a quick picture, SSMS can draw <b>database diagrams</b> (Database Diagrams folder in Object Explorer). The first time, it asks to install support objects, which adds a table and procedures to the database and needs high rights.<span class="whyline"><b>Why?</b> Because that is a change to a shared database. Ask first, or draw the diagram on a restored copy instead.</span></p>
+        </div>
+
+        <div class="sub">
+          <h3>Step 3 · The code: what touches this table?</h3>
+          <p>SQL Server records which procedures, views, functions and triggers name which tables. Ask it directly before you start reading code.</p>
+          <div class="codewrap"><pre class="code"><code>-- every module that names dbo.Loan
+SELECT  OBJECT_SCHEMA_NAME(d.referencing_id) AS SchemaName,
+        OBJECT_NAME(d.referencing_id)        AS ObjectName,
+        o.type_desc
+FROM    sys.sql_expression_dependencies d
+JOIN    sys.objects o ON o.object_id = d.referencing_id
+WHERE   d.referenced_entity_name = 'Loan'
+  AND   ISNULL(d.referenced_schema_name, 'dbo') = 'dbo'   -- NULL when the code left out the schema
+ORDER BY o.type_desc, ObjectName;
+
+-- the same question, as a function
+SELECT referencing_schema_name, referencing_entity_name
+FROM   sys.dm_sql_referencing_entities('dbo.Loan', 'OBJECT');
+
+-- the other way: which tables and columns does ONE proc use, and does it change them?
+SELECT referenced_entity_name, referenced_minor_name, is_selected, is_updated
+FROM   sys.dm_sql_referenced_entities('dbo.Loan_SetStatus', 'OBJECT')
+WHERE  referenced_minor_name IS NOT NULL;</code></pre></div>
+          <p>Back it up with a <b>text search</b> of every module’s source code:</p>
+          <div class="codewrap"><pre class="code"><code>SELECT  OBJECT_SCHEMA_NAME(m.object_id) AS SchemaName,
+        OBJECT_NAME(m.object_id)        AS ObjectName,
+        o.type_desc
+FROM    sys.sql_modules m
+JOIN    sys.objects o ON o.object_id = m.object_id
+WHERE   m.definition LIKE '%Loan[_]SetStatus%'   -- [_] is a real underscore; a bare _ matches any character
+ORDER BY ObjectName;</code></pre></div>
+          <ul class="rdb-list">
+            <li><b>Use both: dependencies and text search.</b><span class="whyline"><b>Why?</b> Because dependency tracking can’t see table names inside dynamic SQL strings, while text search finds those but also matches comments and other tables with the same column name.</span></li>
+            <li><b>Neither one sees outside this database.</b> Also search the app repo, ETL packages, reports and other databases for the table name.<span class="whyline"><b>Why?</b> Because an ORM or inline SQL in the app can write to a table without any stored code mentioning it. Many bugs live in exactly that code.</span></li>
+            <li><b>Dynamic SQL that builds names from parameters hides from every search.</b> Search for the callers of such procs instead. See <a href="#dynamic">Dynamic SQL</a>.<span class="whyline"><b>Why?</b> Because the table or column name only exists at run time, inside a variable. No catalog view and no LIKE can find a name that is never written down.</span></li>
+            <li><b>Encrypted modules show NULL source.</b> Objects created <code>WITH ENCRYPTION</code> (and anything you lack VIEW DEFINITION on) can’t be text-searched.<span class="whyline"><b>Why?</b> Because SQL Server won’t show you their definition, so a search that finds nothing doesn’t prove nothing is there.</span></li>
+          </ul>
+          <p><b>Always list the triggers on a table before you change its data.</b></p>
+          <div class="codewrap"><pre class="code"><code>SELECT  tr.name, tr.is_disabled, tr.is_instead_of_trigger, te.type_desc AS FiresOn
+FROM    sys.triggers tr
+JOIN    sys.trigger_events te ON te.object_id = tr.object_id
+WHERE   tr.parent_id = OBJECT_ID('dbo.Loan');
+
+-- database-level DDL triggers (they fire on CREATE, ALTER, DROP)
+SELECT name, is_disabled FROM sys.triggers WHERE parent_class_desc = 'DATABASE';</code></pre></div>
+          <p>Triggers are invisible side effects: your one-line UPDATE can insert audit rows, change another table or block a change outright.<span class="whyline"><b>Why?</b> Because nothing in your own statement mentions the trigger. The only way to know it exists is to look, before your test data or fix surprises you. See <a href="#triggers">Triggers done right</a>.</span></p>
+          <p>In SSMS, right-click a table and choose <b>View Dependencies</b> for the same information as a clickable tree.</p>
+        </div>
+
+        <div class="sub">
+          <h3>Step 4 · Where does this value get written?</h3>
+          <p>The most common day-one question: “<code>Loan.Status</code> says Settled, but who set it?” Go through this checklist in order. Each item finds writers the one before it can’t.</p>
+          <div class="codewrap"><pre class="code"><code>-- 1. procs, functions and triggers that CHANGE the column (is_updated = 1)
+SELECT  OBJECT_SCHEMA_NAME(o.object_id) AS SchemaName, o.name AS ObjectName, o.type_desc,
+        r.is_selected, r.is_updated
+FROM    sys.objects o
+CROSS APPLY sys.dm_sql_referenced_entities(
+            QUOTENAME(OBJECT_SCHEMA_NAME(o.object_id)) + '.' + QUOTENAME(o.name), 'OBJECT') r
+WHERE   o.type IN ('P', 'TR', 'FN', 'IF', 'TF', 'V')
+  AND   r.referenced_entity_name = 'Loan'
+  AND   r.referenced_minor_name  = 'Status';
+
+-- 2. a default fills it when an INSERT leaves it out
+SELECT  dc.name, dc.definition
+FROM    sys.default_constraints dc
+WHERE   dc.parent_object_id = OBJECT_ID('dbo.Loan')
+  AND   dc.parent_column_id = COLUMNPROPERTY(OBJECT_ID('dbo.Loan'), 'Status', 'ColumnId');
+
+-- 3. is it computed? Then nobody writes it: read the formula
+SELECT name, definition, is_persisted
+FROM   sys.computed_columns
+WHERE  object_id = OBJECT_ID('dbo.Loan');
+
+-- 4. Agent job steps live in msdb, not in this database
+SELECT  j.name AS JobName, s.step_id, s.step_name, s.database_name, s.command
+FROM    msdb.dbo.sysjobs j
+JOIN    msdb.dbo.sysjobsteps s ON s.job_id = j.job_id
+WHERE   s.command LIKE '%Status%'
+  AND   s.command LIKE '%Loan%';</code></pre></div>
+          <ul class="rdb-list">
+            <li><b>Check triggers on other tables too.</b> A trigger on <code>Payment</code> can set <code>Loan.Status</code> to Settled.<span class="whyline"><b>Why?</b> Because the writer often isn’t on the table you are staring at. Query 1 finds such a trigger because it lists triggers as well as procs.</span></li>
+            <li><b>Read the job steps.</b> Nightly jobs often run plain T-SQL right in the step, with no procedure at all.<span class="whyline"><b>Why?</b> Because job steps are stored in msdb, so no search of this database’s code will ever find them. See <a href="#agentjobs">SQL Agent jobs</a>.</span></li>
+            <li><b>Then search the app repo and ETL packages</b> for the column name.<span class="whyline"><b>Why?</b> Because an ORM saving an entity writes the column without a single line of stored code, and that is often the writer you were looking for.</span></li>
+            <li><b>Still a mystery? Catch it in the act.</b> On a test server, an Extended Events session filtered on the table shows who runs what. See <a href="#xevents">Extended Events</a>, or <a href="#history">Change history</a> if the table keeps one.<span class="whyline"><b>Why?</b> Because watching the real statement arrive beats guessing, and it also catches dynamic SQL that no search can find.</span></li>
+          </ul>
+          <p class="note">Query 1 calls a function per object. If one object refers to something that no longer exists, SQL Server can stop the whole query with error 2020. If that happens, fall back to the text search in step 3.</p>
+
+          <div class="bench" id="rdbW">
+            <div class="bench-bar">
+              <span class="bench-label">Live demo · where is this column written?</span>
+            </div>
+            <div class="bench-bar">
+              <label class="sel">Column <select id="rdbWC">
+                <option value="Loan.Status">dbo.Loan.Status</option>
+                <option value="Loan.Balance">dbo.Loan.Balance</option>
+                <option value="Borrower.Email">dbo.Borrower.Email</option>
+                <option value="Payment.Amount">dbo.Payment.Amount</option>
+              </select></label>
+              <div class="seg rdb-seg" id="rdbWM" role="group" aria-label="Search method">
+                <button type="button" data-v="dep" aria-pressed="true">Dependencies</button>
+                <button type="button" data-v="text" aria-pressed="false">Text search</button>
+                <button type="button" data-v="all" aria-pressed="false">Everywhere</button>
+              </div>
+            </div>
+            <div class="plain"><b>In plain English</b><p>Pick a column, then a way of searching. <b>Dependencies</b> asks SQL Server’s dependency views. <b>Text search</b> runs LIKE over every module’s source. <b>Everywhere</b> adds the Agent job steps in msdb and a search of the app repo. Each row is a real reference to the column, marked as a read or a write. Watch what each method misses.</p></div>
+            <div class="codewrap"><pre class="code"><code id="rdbWQ"></code></pre></div>
+            <div class="tbl-wrap"><table class="grid rdb-wt" id="rdbWT"></table></div>
+            <div class="statebox kv4" id="rdbWS"></div>
+            <div class="verdict" id="rdbWV"></div>
+            <p class="note">A model with invented objects, not a real search. In a real database the lists are longer, but the kinds of misses are the same.</p>
+          </div>
+        </div>
+
+        <div class="sub">
+          <h3>Step 5 · The data’s shape</h3>
+          <p>Column names tell you what the data <em>should</em> be. A few small queries tell you what it <em>is</em>.</p>
+          <div class="codewrap"><pre class="code"><code>-- newest rows, not whatever happens to come first
+SELECT TOP (20) * FROM dbo.Loan ORDER BY LoanId DESC;
+
+-- what values does Status really hold, and how often?
+SELECT Status, COUNT(*) AS Loans
+FROM   dbo.Loan
+GROUP BY Status
+ORDER BY Loans DESC;
+
+-- NULLs, and the date range: is this table still alive?
+SELECT  COUNT(*)                    AS TotalRows,
+        COUNT(*) - COUNT(SettledOn) AS NullSettledOn,   -- COUNT(column) skips NULLs
+        MIN(CreatedOn)              AS FirstCreated,
+        MAX(CreatedOn)              AS LastCreated
+FROM    dbo.Loan;
+
+-- magic values that mean "not set"
+SELECT  SUM(CASE WHEN SettledOn = '19000101' THEN 1 ELSE 0 END) AS Date1900,
+        SUM(CASE WHEN BrokerId = 0           THEN 1 ELSE 0 END) AS BrokerZero,
+        SUM(CASE WHEN Notes = ''             THEN 1 ELSE 0 END) AS EmptyNotes
+FROM    dbo.Loan;</code></pre></div>
+          <ul class="rdb-list">
+            <li><b>Always give TOP an ORDER BY.</b><span class="whyline"><b>Why?</b> Because without one SQL Server returns whichever rows are cheapest to read, often the oldest. Old rows can follow rules the app stopped using years ago.</span></li>
+            <li><b>GROUP BY every status-like column.</b><span class="whyline"><b>Why?</b> Because the real list of values is rarely the one in the docs. You will find typos, retired codes and a value only one old job still writes.</span></li>
+            <li><b>Look for magic values:</b> <code>19000101</code>, <code>0</code>, <code>''</code>, <code>-1</code>, <code>99991231</code>.<span class="whyline"><b>Why?</b> Because they mean “unknown” without being NULL, so they slip past <code>IS NULL</code> and wreck averages. Casting <code>''</code> or <code>0</code> to datetime gives 1 Jan 1900.</span></li>
+            <li><b>Check MIN and MAX dates.</b><span class="whyline"><b>Why?</b> Because a table whose newest row is from 2019 is probably dead, and code that still reads it may be dead too.</span></li>
+            <li><b>Mind the size first.</b> Check the row count from step 1 before a GROUP BY on a 200-million-row table, and run big ones on a copy or out of hours.<span class="whyline"><b>Why?</b> Because unlike step 1, these queries read the real rows. On production that competes with real users for disk and memory.</span></li>
+          </ul>
+        </div>
+
+        <div class="sub">
+          <h3>Step 6 · The live behaviour</h3>
+          <p>With the DBA’s OK and read-only rights, SQL Server can tell you which queries run most and which tables are busy. That shows you the main roads, not just the map.</p>
+          <div class="codewrap"><pre class="code"><code>-- most-run statements still in the plan cache
+SELECT TOP (20)
+        qs.execution_count,
+        qs.total_worker_time / 1000            AS TotalCpuMs,
+        qs.total_logical_reads,
+        qs.last_execution_time,
+        OBJECT_NAME(st.objectid, st.dbid)      AS FromObject,
+        SUBSTRING(st.text, qs.statement_start_offset / 2 + 1,
+                  (CASE qs.statement_end_offset WHEN -1 THEN DATALENGTH(st.text)
+                        ELSE qs.statement_end_offset END
+                   - qs.statement_start_offset) / 2 + 1) AS StatementText
+FROM    sys.dm_exec_query_stats qs
+CROSS APPLY sys.dm_exec_sql_text(qs.sql_handle) st
+ORDER BY qs.execution_count DESC;
+
+-- busiest tables and indexes since the last restart
+SELECT  OBJECT_NAME(us.object_id) AS TableName, i.name AS IndexName,
+        us.user_seeks, us.user_scans, us.user_lookups, us.user_updates,
+        us.last_user_seek, us.last_user_update
+FROM    sys.dm_db_index_usage_stats us
+JOIN    sys.indexes i ON i.object_id = us.object_id AND i.index_id = us.index_id
+WHERE   us.database_id = DB_ID()
+ORDER BY us.user_updates DESC;     -- most-written first</code></pre></div>
+          <ul class="rdb-list">
+            <li><b>Prefer Query Store when it is on</b> (SQL Server 2016+, on by default for new databases from 2022). See <a href="#querystore">Query Store</a>.<span class="whyline"><b>Why?</b> Because the plan cache only knows what is cached right now and forgets on restart. Query Store keeps days of history, so the monthly job shows up too.</span></li>
+            <li><b>Usage stats reset when SQL Server restarts</b> (and when the database goes offline). Check <code>sqlserver_start_time</code> in <code>sys.dm_os_sys_info</code> first.<span class="whyline"><b>Why?</b> Because an index with 0 seeks since yesterday’s restart may be vital to the month-end report. Never drop anything on one day of numbers.</span></li>
+            <li><b>The most-written tables are the ones to tread carefully around.</b><span class="whyline"><b>Why?</b> Because a lock or a slow test query there blocks the most users. For finding and reading slow queries, see <a href="#triage">Finding slow queries</a>.</span></li>
+          </ul>
+          <p class="note">These views need extra permissions: VIEW DATABASE STATE for the index stats and VIEW SERVER STATE for the plan cache (SQL Server 2022 adds the narrower VIEW DATABASE PERFORMANCE STATE and VIEW SERVER PERFORMANCE STATE). Ask for them; don’t borrow someone else’s login.</p>
+        </div>
+
+        <div class="sub">
+          <h3>Explore safely</h3>
+          <p>Exploring should never change anything. These habits keep it that way.</p>
+          <ul class="rdb-list">
+            <li><b>Explore on a copy, or with read-only rights.</b> A restored copy is best. On a shared server, ask for <code>db_datareader</code> plus VIEW DEFINITION, not your team’s admin login. See <a href="#security">Security</a>.<span class="whyline"><b>Why?</b> Because then a mistyped UPDATE simply fails. You can’t break what you can’t write to, so you can explore without fear.</span></li>
+            <li><b>Run the cheap queries first.</b> Metadata (steps 1 to 4) costs almost nothing; scanning big tables (step 5) costs a lot.<span class="whyline"><b>Why?</b> Because exploring a busy production server with heavy queries makes you the slow query someone else is hunting.</span></li>
+          </ul>
+          <div class="callout bad"><b>Never run an unknown procedure “to see what it does”.</b> Read its source with <code>sp_helptext</code> or <code>OBJECT_DEFINITION</code> instead.<span class="whyline"><b>Why?</b> Because a proc called <code>Loan_Check</code> might also send emails, charge fees or call another system. Reading it is free; running it can’t be undone.</span></div>
+          <p>If you truly must run something to understand it, do it on a copy, inside a transaction you roll back.<span class="whyline"><b>Why?</b> Because a rollback undoes table changes but not everything: identity and sequence numbers stay used, calls to other systems have already happened, and your open transaction holds locks that block real users.</span></p>
+          <div class="codewrap"><pre class="code"><code>-- last resort, on a COPY: run it, look, undo
+BEGIN TRAN;
+    EXEC dbo.Loan_Check @LoanId = 1001;
+    SELECT * FROM dbo.Loan WHERE LoanId = 1001;      -- what changed?
+ROLLBACK;                                           -- always, and straight away</code></pre></div>
+          <div class="callout bad"><b>NOLOCK is not a safe way to explore.</b> <code>WITH (NOLOCK)</code> doesn’t make your query harmless; it makes its answers unreliable. See <a href="#locking">Locking and isolation</a>.<span class="whyline"><b>Why?</b> Because NOLOCK can read data that is later rolled back, and skip or double-count rows that move during the scan. The counts you are trying to learn from can be wrong.</span></div>
+        </div>
+
+        <div class="sub">
+          <h3>Write down what you learn</h3>
+          <p>At the end of the first week, put your notes on <b>one page</b>: the core tables, how they link, who writes the key columns, the magic values, and the jobs that run at night. Keep it next to the code, in the repo.</p>
+          <div class="tbl-wrap"><table class="grid rdb-page">
+            <thead><tr><th>Heading</th><th>Example line</th></tr></thead>
+            <tbody>
+              <tr><td>Core tables</td><td>Loan (centre), Borrower, LoanBorrower, Payment</td></tr>
+              <tr><td>Links</td><td>Fee.LoanId → Loan, no FK, 0 orphans · DocumentLink.LoanRef: 3,412 orphans, ask</td></tr>
+              <tr><td>Who writes what</td><td>Loan.Status: Loan_SetStatus, trg_Payment_AutoSettle, job “Nightly loan import” step 2</td></tr>
+              <tr><td>Magic values</td><td>SettledOn = 1900-01-01 means not settled; BrokerId 0 = direct</td></tr>
+              <tr><td>Jobs</td><td>Nightly loan import 02:00, fills and empties etl.LoanImport</td></tr>
+              <tr><td>Open questions</td><td>Is DocumentLink still used? (ask the team)</td></tr>
+            </tbody>
+          </table></div>
+          <p>Before you write it, check whether someone already did: descriptions are often hidden in <b>extended properties</b>.<span class="whyline"><b>Why?</b> Because SSMS and many design tools save table and column descriptions as <code>MS_Description</code> properties. They don’t show in a normal query, so nobody knows they’re there.</span></p>
+          <div class="codewrap"><pre class="code"><code>SELECT  OBJECT_SCHEMA_NAME(ep.major_id)  AS SchemaName,
+        OBJECT_NAME(ep.major_id)         AS TableName,
+        COL_NAME(ep.major_id, ep.minor_id) AS ColumnName,   -- NULL = describes the table itself
+        ep.value                         AS Description
+FROM    sys.extended_properties ep
+WHERE   ep.class = 1                     -- objects and columns
+  AND   ep.name  = 'MS_Description'
+ORDER BY TableName, ep.minor_id;</code></pre></div>
+          <p>Write the page as you go, not at the end.<span class="whyline"><b>Why?</b> Because on day five you will have forgotten what surprised you on day one, and those surprises are exactly what the next new starter needs to read.</span></p>
+        </div>
+
+        <div class="sub">
+          <h3>Rules of thumb for a new database</h3>
+          <div class="rules">
+            <div><b>Map, links, code, writes, shape, live.</b><span>Same order, every time, starting from your ticket’s table.<span class="whyline"><b>Why?</b> Because each step narrows where to look next, and most tickets are answered by step 4.</span></span></div>
+            <div><b>Row counts come from metadata.</b><span><code>sys.dm_db_partition_stats</code> or <code>sys.partitions</code>, index 0 or 1.<span class="whyline"><b>Why?</b> Because COUNT(*) on every table reads every row; the catalog answers in a second.</span></span></div>
+            <div><b>No FK? Guess, then prove.</b><span>Match the names and types, then count the orphans.<span class="whyline"><b>Why?</b> Because a wrong join guess drops or doubles rows without any error.</span></span></div>
+            <div><b>Four places to search for code.</b><span>Dependencies, <code>sys.sql_modules</code>, msdb job steps and the app repo.<span class="whyline"><b>Why?</b> Because each one sees writers the others can’t, and dynamic SQL hides from all of them.</span></span></div>
+            <div><b>Check triggers first.</b><span><code>sys.triggers</code> on every table you touch.<span class="whyline"><b>Why?</b> Because a trigger turns your one-row change into changes you never wrote.</span></span></div>
+            <div><b>Read, don’t run.</b><span>Read unknown procs; explore on a copy with read-only rights, no NOLOCK.<span class="whyline"><b>Why?</b> Because running code to learn it can send emails or move money, and NOLOCK gives wrong counts.</span></span></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- DEBUGGING -->
+      <section class="topic" id="debugging">
+        <header>
+          <div class="eyebrow">Working on a team</div>
+          <h2>Debugging a wrong result: a method, not guesses</h2>
+        </header>
+        <p>When a pipe leaks somewhere under the house, a good plumber doesn’t replace pipes at random. They turn the water on and check each joint in order, from the tap back to the meter, until they find the one that drips. A wrong number on a screen is the same. The query is a chain of joints (FROM, each JOIN, WHERE, GROUP BY), and one of them is leaking rows. This lesson is the plumber’s method: pin down the leak, shrink the query, count rows at every joint, then check the usual suspects.</p>
+        <div class="callout">Related lessons: <a href="#order">How a query actually runs</a> (the order the joints run in), <a href="#joins">JOINs, visually</a>, <a href="#semijoins">EXISTS vs IN vs JOIN</a> (why a JOIN multiplies rows), <a href="#nulls">NULL traps</a>, <a href="#dates">Dates and times done right</a>, <a href="#types">Data types that bite</a>, <a href="#setops">Set operators</a> (EXCEPT to find differing rows), <a href="#explore">Reading a database you’ve never seen</a>, <a href="#testing">Testing T-SQL</a> and the practice round in <a href="#challenges">Fix this query</a>.</div>
+
+        <div class="sub">
+          <h3>Step 0: pin down the claim, then reproduce it</h3>
+          <p>"The report is wrong" is not a bug you can fix. Turn it into numbers before you open any code.</p>
+          <ul class="dbg-list">
+            <li><b>Write down expected vs actual, exactly.</b> "November paid total shows 4,300, the bank statement says 2,300", not "the total looks high".<span class="whyline"><b>Why?</b> Because you need a target to aim at. Without one you can’t tell whether a change fixed the bug, made it worse, or just moved it.</span></li>
+            <li><b>Get one concrete example.</b> Which LoanId is wrong, missing or doubled? One bad row is worth more than a hundred good ones.<span class="whyline"><b>Why?</b> Because one wrong row lets you test every idea on a tiny, readable result instead of scrolling through thousands of rows.</span></li>
+            <li><b>Reproduce it with what the app really sent.</b> Capture the exact call: an Extended Events session on <code>rpc_completed</code> shows each call with its parameter values (see <a href="#xevents">Extended Events</a>), or log the parameters in the app.<span class="whyline"><b>Why?</b> Because "I ran it and it looks fine" usually means you ran it with different inputs. The bug only shows with the inputs the app actually used.</span></li>
+            <li><b>Copy the parameter types too, not just the values.</b> Declare your variables with the same types the app used.<span class="whyline"><b>Why?</b> Because a date sent as <code>datetime2</code> vs <code>date</code>, or a decimal with fewer places, can change which rows match. Same values, different types, different answer.</span></li>
+          </ul>
+          <div class="codewrap"><pre class="code"><code>-- what the capture showed (an ORM call via sp_executesql):
+--   @p0 datetime2(7) = '2026-11-01 00:00:00', @p1 datetime2(7) = '2026-11-30 00:00:00'
+-- replay it in SSMS with the SAME types and values
+DECLARE @p0 DATETIME2(7) = '2026-11-01T00:00:00',
+        @p1 DATETIME2(7) = '2026-11-30T00:00:00';
+
+SELECT COUNT(*) AS PaymentRows, SUM(Amount) AS TotalPaid
+FROM   dbo.Payment
+WHERE  PaidOn &gt;= @p0 AND PaidOn &lt; @p1;   -- 30 Nov is excluded: the app sent the wrong end date</code></pre></div>
+          <p class="note">Query Store keeps the query text, plans and runtime stats, but not each call’s parameter values. A plan only remembers the values it was <em>compiled</em> for, which may not be the call that went wrong.</p>
+        </div>
+
+        <div class="sub">
+          <h3>Step 1: shrink the query until it is small enough to see</h3>
+          <p>Make a copy and cut it down, checking after every cut that the wrong number is <b>still</b> wrong.</p>
+          <ul class="dbg-list">
+            <li><b>Remove what can’t change a count:</b> ORDER BY, extra display columns, formatting, CASE labels.<span class="whyline"><b>Why?</b> Because every line you delete is a line the bug can’t be hiding in. A 12-line query is far easier to reason about than a 120-line one.</span></li>
+            <li><b>Pin it to one example:</b> <code>WHERE l.LoanId = 101</code>, the loan you wrote down in Step 0.<span class="whyline"><b>Why?</b> Because a handful of rows fits on one screen, and you can check every one of them by hand against the source tables.</span></li>
+            <li><b>Keep the cut that makes the bug disappear.</b> If deleting a JOIN or a filter fixes the number, that part is where to look.<span class="whyline"><b>Why?</b> Because the last thing you removed before the number came right is, almost always, the joint that was leaking.</span></li>
+          </ul>
+        </div>
+
+        <div class="sub">
+          <h3>Step 2: count rows after every joint</h3>
+          <p>Start <code>FROM</code> the table the report is about (the <b>driving table</b>: one row per thing you are reporting). Then add <b>one JOIN at a time</b>, and after each one look at three numbers:</p>
+          <div class="tbl-wrap"><table class="grid dbg-tbl">
+            <thead><tr><th>Number</th><th>What it tells you</th></tr></thead>
+            <tbody>
+              <tr><td>COUNT(*)</td><td>How many rows are flowing through this joint.</td></tr>
+              <tr><td>COUNT(DISTINCT l.LoanId)</td><td>How many <em>loans</em> those rows belong to. It should stay the same as the driving table.</td></tr>
+              <tr><td>SUM(Amount)</td><td>The money. Compare it with a total you trust.</td></tr>
+            </tbody>
+          </table></div>
+          <div class="rules">
+            <div><b>COUNT(*) jumps, distinct keys stay put.</b><span>That JOIN is fanning out: one loan matched many rows, so every loan with several matches is now repeated.<span class="whyline"><b>Why?</b> Because a JOIN returns one row per matching pair. Anything you SUM after that point is counted once per copy.</span></span></div>
+            <div><b>Distinct keys drop.</b><span>An inner JOIN or a WHERE threw rows away: some loans had no match.<span class="whyline"><b>Why?</b> Because an inner JOIN keeps only pairs that match. A loan with no payments, or no active broker, silently disappears from the report.</span></span></div>
+          </div>
+          <p>Try it below. The report should say <b>4 loans, 2,300 paid</b> (the trusted totals are <code>SELECT COUNT(*) FROM dbo.Loan</code> and <code>SELECT SUM(Amount) FROM dbo.Payment</code>). Instead it says 3 loans and 4,300.</p>
+
+          <div class="bench" id="dbgJ">
+            <div class="bench-bar">
+              <span class="bench-label">Live demo · join-by-join row counter</span>
+              <button type="button" class="btn" id="dbgJPlay">Play all steps</button>
+            </div>
+            <div class="bench-bar">
+              <div class="seg mono dbg-seg" id="dbgJB" role="group" aria-label="Which step of the query">
+                <button type="button" data-v="0" aria-pressed="true">FROM Loan</button>
+                <button type="button" data-v="1" aria-pressed="false">+ LoanBorrower</button>
+                <button type="button" data-v="2" aria-pressed="false">+ Borrower</button>
+                <button type="button" data-v="3" aria-pressed="false">+ Payment</button>
+                <button type="button" data-v="4" aria-pressed="false">Fixed</button>
+              </div>
+            </div>
+            <div class="plain"><b>In plain English</b><p>Four loans. Loans 101 and 103 are joint loans with two borrowers each. Loan 102 has no payments yet. Add one JOIN at a time and watch the three counters. A counter that jumps or drops turns red, and the table shows the actual rows at that joint, so you can see the copies.</p></div>
+            <div class="codewrap"><pre class="code"><code id="dbgJQ"></code></pre></div>
+            <div class="dbg-ledger" id="dbgJL" aria-live="polite"></div>
+            <div class="tbl-wrap"><table class="grid dbg-rows" id="dbgJT"></table></div>
+            <div class="statebox kv3" id="dbgJS"></div>
+            <div class="verdict" id="dbgJV"></div>
+            <p class="note">A model with made-up data, not a real run. Payments: loan 101 has 500 + 500, loan 103 has 400 + 400 + 200, loan 104 has 300.</p>
+          </div>
+          <p>The fix is to <b>aggregate first, then join</b>: squash each "many" table down to one row per loan before it meets the others. If you only need to know <em>whether</em> a match exists, use <code>EXISTS</code> instead of a JOIN (see <a href="#semijoins">EXISTS vs IN vs JOIN</a>).<span class="whyline"><b>Why?</b> Because two one-to-many joins from the same loan multiply each other: 2 borrowers × 3 payments = 6 rows. One row per loan on each side can’t multiply anything.</span></p>
+        </div>
+
+        <div class="sub">
+          <h3>Step 3: the usual suspects</h3>
+          <p>Most wrong results come from the same short list. Go down it in order, and prove or rule out each one with a small check query instead of guessing.</p>
+          <div class="rules">
+            <div><b>Duplicates from a one-to-many join.</b><span>Fix: aggregate the "many" side first, or use <code>EXISTS</code>.<span class="whyline"><b>Why?</b> Because joining to every payment or every borrower repeats the parent row once per child, and sums count each copy.</span></span></div>
+            <div><b>A LEFT JOIN undone by WHERE.</b><span>A filter on the right-hand table belongs in <code>ON</code>. See <a href="#joins">JOINs, visually</a>.<span class="whyline"><b>Why?</b> Because WHERE runs after the join and throws away the NULL rows the LEFT JOIN kept, so it quietly behaves like an INNER JOIN.</span></span></div>
+            <div><b>NULLs.</b><span><code>NOT IN</code> with a NULL in the list, <code>= NULL</code>, <code>COUNT(col)</code> skipping NULLs, <code>'a' + NULL</code>. See <a href="#nulls">NULL traps</a>.<span class="whyline"><b>Why?</b> Because any comparison with NULL is UNKNOWN, not TRUE or FALSE, so rows vanish from filters and whole strings or sums turn NULL.</span></span></div>
+            <div><b>Date boundaries.</b><span><code>BETWEEN</code> on a column with a time part, midnight, and UTC vs local time. See <a href="#dates">Dates and times</a>.<span class="whyline"><b>Why?</b> Because <code>BETWEEN '20261101' AND '20261130'</code> stops at midnight on the 30th, so everything later that day is missing.</span></span></div>
+            <div><b>Integer division and rounding.</b><span><code>5 / 2</code> is 2. A variable declared <code>INT</code> drops the cents. See <a href="#types">Data types that bite</a>.<span class="whyline"><b>Why?</b> Because when both sides are whole numbers SQL Server does whole-number maths and throws the remainder away, with no warning.</span></span></div>
+            <div><b>Implicit conversion and collation.</b><span>Case rules, leading spaces or line breaks in text, a number stored as text. See <a href="#strings">Strings and collations</a>.<span class="whyline"><b>Why?</b> Because two values that look equal on screen can differ to SQL Server, so a join or filter silently finds no match.</span></span></div>
+            <div><b>DISTINCT hiding a join bug.</b><span>Remove it and count again: if the count jumps, the join is wrong.<span class="whyline"><b>Why?</b> Because DISTINCT only tidies the final list. Any SUM or COUNT worked out before it still counted every copy, and the broken join is still there.</span></span></div>
+            <div><b>TOP or OFFSET without a unique ORDER BY.</b><span>Add a tie-breaker: <code>ORDER BY PaidOn, PaymentId</code>.<span class="whyline"><b>Why?</b> Because without a unique order, SQL Server may pick different tied rows on each run, so the "top 10" changes for no visible reason.</span></span></div>
+            <div><b>Stale or moving data.</b><span>An app cache, a readable secondary that is behind, <code>NOLOCK</code> reading uncommitted rows, or a job still running. See <a href="#ha">High availability</a> and <a href="#locking">Locking</a>.<span class="whyline"><b>Why?</b> Because you and the app may not be looking at the same data at the same moment, so both queries can be "right" and still disagree.</span></span></div>
+            <div><b>The app sent something else.</b><span>A different date, a different LoanId, a local time instead of UTC.<span class="whyline"><b>Why?</b> Because the query you are staring at is only half the story. Step 0’s captured call shows what actually reached the server.</span></span></div>
+          </div>
+
+          <div class="bench" id="dbgS">
+            <div class="bench-bar">
+              <span class="bench-label">Live demo · suspects triage</span>
+            </div>
+            <div class="bench-bar">
+              <div class="seg dbg-seg" id="dbgSB" role="group" aria-label="What the user sees">
+                <button type="button" data-v="more" aria-pressed="true">Too many rows</button>
+                <button type="button" data-v="fewer" aria-pressed="false">Too few rows</button>
+                <button type="button" data-v="big" aria-pressed="false">Total too big</button>
+                <button type="button" data-v="small" aria-pressed="false">Total too small</button>
+                <button type="button" data-v="nulls" aria-pressed="false">Some values NULL</button>
+                <button type="button" data-v="flaky" aria-pressed="false">Changes between runs</button>
+              </div>
+            </div>
+            <div class="plain"><b>In plain English</b><p>Pick what the user is seeing. You get the likely causes, most common first, each with one small query that proves or rules it out. Run the checks in order and stop at the first one that finds something.</p></div>
+            <div class="dbg-always" id="dbgSA"></div>
+            <ol class="dbg-sus" id="dbgSL" aria-live="polite"></ol>
+            <div class="verdict" id="dbgSV"></div>
+            <p class="note">The ranking is a rule of thumb from common bugs, not a statistic. Table and column names are the loan examples used across this guide.</p>
+          </div>
+        </div>
+
+        <div class="sub">
+          <h3>Step 4: compare with a known answer</h3>
+          <p>Write a <b>second, simpler query</b> that answers the same question a different way, for example a correlated subquery instead of a join. Two queries built differently rarely share the same bug.<span class="whyline"><b>Why?</b> Because if both agree, you can trust the number. If they disagree, the rows where they differ point straight at the bug.</span></p>
+          <div class="codewrap"><pre class="code"><code>-- A: the report as written (suspect)
+SELECT l.LoanId, SUM(p.Amount) AS Paid
+INTO   #A
+FROM   dbo.Loan AS l
+JOIN   dbo.LoanBorrower AS lb ON lb.LoanId = l.LoanId
+JOIN   dbo.Payment AS p       ON p.LoanId = l.LoanId
+GROUP BY l.LoanId;
+
+-- B: the same question, written the boring way (no joins to fan out)
+SELECT l.LoanId,
+       (SELECT SUM(p.Amount) FROM dbo.Payment AS p WHERE p.LoanId = l.LoanId) AS Paid
+INTO   #B
+FROM   dbo.Loan AS l;
+
+-- EXCEPT both ways: which rows differ?
+SELECT 'only in A' AS Side, * FROM (SELECT * FROM #A EXCEPT SELECT * FROM #B) AS x
+UNION ALL
+SELECT 'only in B', * FROM (SELECT * FROM #B EXCEPT SELECT * FROM #A) AS y;</code></pre></div>
+          <p>Here A shows loan 101 as 2,000 and B shows 1,000: the joint loans are doubled. B also has loan 102 with a NULL total, which A dropped. See <a href="#setops">Set operators</a> for how EXCEPT compares rows.<span class="whyline"><b>Why?</b> Because EXCEPT one way only shows half the story. Rows missing from A and rows extra in A are different bugs.</span></p>
+          <p><b>Reconcile by group.</b> When only a grand total is wrong, break both sides down (by month, by status, by broker) and compare group by group.<span class="whyline"><b>Why?</b> Because "the total is 2,000 out" says nothing, but "only joint loans are out" or "only March is out" tells you exactly which joint to look at.</span></p>
+          <div class="codewrap"><pre class="code"><code>SELECT n.Borrowers, COUNT(*) AS Loans, SUM(a.Paid) AS ReportPaid, SUM(t.Paid) AS TruePaid
+FROM   #A AS a
+JOIN   #B AS t ON t.LoanId = a.LoanId
+CROSS APPLY (SELECT COUNT(*) AS Borrowers
+             FROM dbo.LoanBorrower AS lb WHERE lb.LoanId = a.LoanId) AS n
+GROUP BY n.Borrowers;   -- the 2-borrower group is the one that is off</code></pre></div>
+        </div>
+
+        <div class="sub">
+          <h3>Step 5: fix it, then prove it stays fixed</h3>
+          <ul class="dbg-list">
+            <li><b>Fix the cause you found, not the symptom.</b> Re-run the Step 0 example and the Step 4 comparison: expected and actual must now match, and EXCEPT must return nothing both ways.<span class="whyline"><b>Why?</b> Because a fix you haven’t checked against the numbers you wrote down is just another guess.</span></li>
+            <li><b>Keep the check.</b> Turn it into a test (see <a href="#testing">Testing T-SQL</a>) or save the reconciliation query next to the report.<span class="whyline"><b>Why?</b> Because the same bug tends to come back the next time someone adds a JOIN. A saved check catches it in seconds.</span></li>
+            <li><b>Write down the root cause in one line.</b> "Payment joined per borrower, so joint loans were counted twice." Put it in the ticket or the commit.<span class="whyline"><b>Why?</b> Because the next person who sees a doubled total will search for it, and the one line saves them the whole hunt.</span></li>
+          </ul>
+        </div>
+
+        <div class="sub">
+          <h3>Fixes that hide the bug instead of fixing it</h3>
+          <div class="callout bad"><b>Adding DISTINCT to "fix" duplicates.</b> The rows look right, but the join still multiplies underneath.<span class="whyline"><b>Why?</b> Because DISTINCT can’t tell a copy from two real payments of 500, so it merges those too and the total turns too <em>small</em>. The join still makes every copy first.</span></div>
+          <div class="callout bad"><b>Wrapping everything in ISNULL.</b> Use it only where NULL really means 0 or "none".<span class="whyline"><b>Why?</b> Because a NULL is often the clue: an unmatched join or a missing value. Turning it into 0 makes a wrong answer look confident.</span></div>
+          <div class="callout bad"><b>Fixing it in the C#.</b> Removing duplicates with <code>.Distinct()</code> or adjusting a total in the app.<span class="whyline"><b>Why?</b> Because every other report, export and proc that runs the same SQL is still wrong, and the next developer can’t see why the app "corrects" it.</span></div>
         </div>
       </section>
 
@@ -2763,6 +3338,210 @@ OUTER APPLY dbo.tvf_LastPayment(l.LoanId) lp;   -- OUTER keeps loans with no pay
         </div>
       </section>
 
+      <!-- VALUES -->
+      <section class="topic" id="values">
+        <header>
+          <div class="eyebrow">Querying</div>
+          <h2>VALUES: tables you type inline</h2>
+        </header>
+        <p>Sometimes you need a tiny table for one query: three status codes and their labels, or the two phone numbers of one borrower side by side. Creating a real table for that is like buying a filing cabinet to hold a shopping list. Instead you grab a <b>sticky note</b>, write the rows on it, use it once and throw it away. In T-SQL that sticky note is <code>VALUES</code>: the same <code>VALUES</code> you already type after <code>INSERT</code>, used as a table inside a query.</p>
+        <div class="callout">Related lessons: <a href="#ctes">CTEs, views and functions</a> (other ways to name a piece of a query), <a href="#patterns">Query patterns</a> (how <code>CROSS APPLY</code> runs once per row), <a href="#setops">Set operators</a> (the type rules VALUES shares with UNION), <a href="#json">JSON in T-SQL</a> (FOR JSON, used in the JSON list job below), <a href="#nulls">NULL traps</a> and <a href="#modelling">Data modelling and keys</a> (when a list deserves a real table).</div>
+
+        <div class="sub">
+          <h3>What it is: a table written on a sticky note</h3>
+          <p>Put <code>VALUES</code> in brackets in the <code>FROM</code> clause, one bracket per row, then give the whole thing a name and name its columns. SQL Server calls this a <b>table value constructor</b>, and using it in <code>FROM</code> makes it a <b>derived table</b> (a table that only exists inside this one query). It works in SQL Server 2008 and later.</p>
+          <div class="codewrap"><pre class="code"><code>SELECT s.Code, s.Label
+FROM (VALUES ('A', 'Active'),
+             ('C', 'Closed'),
+             ('D', 'In default')) AS s (Code, Label);   -- name the table, then its columns
+
+-- the same VALUES you know from INSERT, now used as a table
+INSERT dbo.LoanStatus (Code, Label)
+VALUES ('A', 'Active'), ('C', 'Closed'), ('D', 'In default');</code></pre></div>
+          <p>Nothing is saved anywhere. The rows live in the text of the query, so the next query can’t see them, and there is nothing to create, clean up or give permissions to.<span class="whyline"><b>Why?</b> Because a throwaway list should be thrown away. A real table made "just for this report" tends to stay in the database for years after the report is gone.</span></p>
+        </div>
+
+        <div class="sub">
+          <h3>Five jobs it does well</h3>
+          <p>The workbench covers the first four jobs. Pick one: it shows the query, writes the VALUES rows onto the sticky note one by one, then builds the result. In <b>Unpivot</b> and <b>Max across columns</b> a fresh note is written for every outer row, because the VALUES sits inside <code>CROSS APPLY</code> or a subquery and uses that row’s columns.</p>
+          <div class="bench" id="tvcW">
+            <div class="bench-bar">
+              <span class="bench-label">Live demo · VALUES workbench</span>
+            </div>
+            <div class="bench-bar">
+              <div class="seg tvc-seg" id="tvcWM" role="group" aria-label="Job">
+                <button type="button" data-v="lookup" aria-pressed="true">Lookup join</button>
+                <button type="button" data-v="unpivot" aria-pressed="false">Unpivot</button>
+                <button type="button" data-v="max" aria-pressed="false">Max across columns</button>
+                <button type="button" data-v="json" aria-pressed="false">JSON list</button>
+              </div>
+              <button type="button" class="btn" id="tvcWGo">Run it</button>
+            </div>
+            <fieldset class="tvc-tog" id="tvcWJ" hidden>
+              <legend>Applicant 7</legend>
+              <label><input type="checkbox" id="tvcWA" checked> <span>In arrears (InArrears = 1)</span></label>
+              <label><input type="checkbox" id="tvcWH"> <span>Hardship application (HardshipApplied = 1)</span></label>
+            </fieldset>
+            <div class="plain"><b>In plain English</b><p id="tvcWP"></p></div>
+            <div class="codewrap"><pre class="code"><code id="tvcWQ"></code></pre></div>
+            <div class="tvc-board">
+              <div class="tvc-notewrap">
+                <div class="tvc-cap" id="tvcWC">Sticky note</div>
+                <div class="tvc-note" id="tvcWN" aria-live="polite"></div>
+              </div>
+              <div class="tvc-reswrap">
+                <div class="tvc-cap" id="tvcWRC">Result</div>
+                <div class="tbl-wrap" id="tvcWR"></div>
+                <pre class="tvc-out" id="tvcWO" hidden></pre>
+              </div>
+            </div>
+            <div class="key"><span><i class="sw orange"></i>row on the note</span><span><i class="sw green"></i>row being used</span><span><i class="sw red"></i>skipped (crossed out)</span></div>
+            <div class="statebox kv3" id="tvcWS"></div>
+            <div class="verdict" id="tvcWV"></div>
+            <p class="note">A model of what SQL Server returns for the sample rows, not a live run. The JSON text is exactly what <code>FOR JSON PATH</code> produces: one line, no spaces.</p>
+          </div>
+
+          <p><b>1. A small lookup, without a lookup table.</b> Turn codes into words for one report: join to a VALUES list. Use <code>LEFT JOIN</code> with a fallback so a code that isn’t on the note shows up instead of vanishing.<span class="whyline"><b>Why?</b> Because an inner JOIN quietly drops every loan whose code isn’t on your list, and a report that loses rows without an error is the worst kind of wrong.</span></p>
+          <div class="codewrap"><pre class="code"><code>SELECT l.LoanId, l.StatusCode,
+       COALESCE(s.Label, 'Unknown code') AS StatusLabel
+FROM dbo.Loan AS l
+LEFT JOIN (VALUES ('A', 'Active'),
+                  ('C', 'Closed'),
+                  ('D', 'In default')) AS s (Code, Label)
+       ON s.Code = l.StatusCode
+ORDER BY l.LoanId;</code></pre></div>
+
+          <p><b>2. Unpivot: turn columns into rows.</b> A borrower row has <code>HomePhone</code>, <code>WorkPhone</code> and <code>MobilePhone</code>, but the dialler wants one phone per row. <code>CROSS APPLY (VALUES …)</code> writes a small note for each borrower, one row per column. Unlike <code>UNPIVOT</code>, it keeps NULLs (see the showdown below), and each note row can carry <b>several</b> columns at once.<span class="whyline"><b>Why?</b> Because UNPIVOT turns one group of columns into one value column per pass. VALUES lets the phone travel with its own "verified" flag in the same row, so the pairs never get mixed up.</span></p>
+          <div class="codewrap"><pre class="code"><code>SELECT b.BorrowerId, p.Kind, p.Phone, p.Verified
+FROM dbo.Borrower AS b
+CROSS APPLY (VALUES ('Home',   b.HomePhone,   b.HomeVerified),
+                    ('Work',   b.WorkPhone,   b.WorkVerified),
+                    ('Mobile', b.MobilePhone, b.MobileVerified))
+            AS p (Kind, Phone, Verified)
+WHERE p.Phone IS NOT NULL;          -- drop the empty ones only if you mean to</code></pre></div>
+
+          <p><b>3. Max or min across columns.</b> <code>MAX()</code> works down a column, not across a row. Put the row’s columns on a note and take <code>MAX</code> of that. On SQL Server 2022 and later, <code>GREATEST</code> and <code>LEAST</code> do it directly (<a href="#features">Power features</a>).<span class="whyline"><b>Why?</b> Because the old way is a tower of CASE expressions that grows with every column and gets one comparison wrong sooner or later. The note version handles any number of columns the same way.</span></p>
+          <div class="codewrap"><pre class="code"><code>SELECT l.LoanId,
+       (SELECT MAX(v.Amount)
+        FROM (VALUES (l.BankValuation),
+                     (l.BrokerEstimate),
+                     (l.PurchasePrice)) AS v (Amount)) AS Highest
+FROM dbo.Loan AS l;
+
+-- SQL Server 2022+: the same answer, built in
+SELECT l.LoanId,
+       GREATEST(l.BankValuation, l.BrokerEstimate, l.PurchasePrice) AS Highest,
+       LEAST(l.BankValuation, l.BrokerEstimate, l.PurchasePrice)    AS Lowest
+FROM dbo.Loan AS l;</code></pre></div>
+          <p>Both ways skip NULLs. <code>GREATEST</code> and <code>LEAST</code> ignore NULL arguments and only return NULL when <b>every</b> argument is NULL, exactly like <code>MAX</code> over the note.<span class="whyline"><b>Why?</b> Because a missing broker estimate shouldn’t wipe out the whole answer. If NULL should mean "can’t tell", check for it yourself first.</span></p>
+
+          <p><b>4. A JSON list built from fixed options.</b> An API wants <code>"CreditHistory"</code> as an array of issues, but the applicant table stores them as yes/no columns. Write every <b>possible</b> issue on a note with an include flag and a sort order, keep the rows whose flag is on, and let <code>FOR JSON PATH</code> pack them. If no row passes the filter, the subquery returns NULL, and the outer <code>FOR JSON</code> leaves the property out completely (<a href="#json">JSON in T-SQL</a>).<span class="whyline"><b>Why?</b> Because adding a third issue later is one more line on the note, not another hand-built string, and FOR JSON escapes the text for you.</span></p>
+          <div class="codewrap"><pre class="code"><code>SELECT a.ApplicantId,
+       JSON_QUERY((
+           SELECT h.Issue, h.IsCurrent
+           FROM (VALUES (1, 'Arrears',              a.InArrears,       a.ArrearsCurrent),
+                        (2, 'Hardship application', a.HardshipApplied, a.HardshipCurrent))
+                AS h (SortOrder, Issue, Include, IsCurrent)
+           WHERE h.Include = 1
+           ORDER BY h.SortOrder
+           FOR JSON PATH)) AS CreditHistory
+FROM dbo.Applicant AS a
+WHERE a.ApplicantId = 7
+FOR JSON PATH, WITHOUT_ARRAY_WRAPPER;
+-- {"ApplicantId":7,"CreditHistory":[{"Issue":"Arrears","IsCurrent":"Yes"}]}
+-- no issues at all: {"ApplicantId":7}</code></pre></div>
+          <p><code>JSON_QUERY(…)</code> tells the outer <code>FOR JSON</code> "this text is already JSON, nest it". A bare <code>FOR JSON</code> subquery is nested anyway, but the same text read from a variable is plain text and gets escaped into a string full of <code>\"</code>.<span class="whyline"><b>Why?</b> Because wrapping it in JSON_QUERY keeps the output correct even after someone moves the subquery into a variable, so the API never receives a quoted string where it expected an array.</span></p>
+
+          <p><b>5. Quick test data, fixtures and seed rows.</b> A few rows to try a query on, a table of test cases, the source of a <code>MERGE</code>, or several rows in one <code>INSERT</code>.<span class="whyline"><b>Why?</b> Because the rows sit right next to the code that uses them, so a reader sees the whole test or the whole seed list on one screen.</span></p>
+          <div class="codewrap"><pre class="code"><code>-- test cases as a table: each row is one case to check (see Testing T-SQL)
+SELECT c.CaseNo, c.Balance, c.Payment, c.Expected
+FROM (VALUES (1, 1000.00,  250.00, 750.00),
+             (2, 1000.00, 1000.00,   0.00),
+             (3, 1000.00,    0.01, 999.99)) AS c (CaseNo, Balance, Payment, Expected);
+
+-- one INSERT, many rows: all go in, or none do
+INSERT dbo.Broker (BrokerId, Name)
+VALUES (1, 'Harbour Home Loans'), (2, 'Northside Finance'), (3, 'Hilltop Lending');
+
+-- seed data that can be re-run (see Idempotent deploys)
+MERGE dbo.LoanStatus AS t
+USING (VALUES ('A', 'Active'), ('C', 'Closed'), ('W', 'Withdrawn'))
+      AS s (Code, Label)
+   ON t.Code = s.Code
+WHEN MATCHED AND t.Label &lt;&gt; s.Label THEN
+    UPDATE SET Label = s.Label
+WHEN NOT MATCHED BY TARGET THEN
+    INSERT (Code, Label) VALUES (s.Code, s.Label);   -- MERGE must end with ;</code></pre></div>
+          <p>Many teams avoid <code>MERGE</code> and write an <code>UPDATE</code> followed by <code>INSERT … SELECT … WHERE NOT EXISTS</code> instead. The VALUES list works as the source either way. See <a href="#testing">Testing T-SQL</a> and <a href="#deploy">Idempotent deploys</a>.<span class="whyline"><b>Why?</b> Because the list of rows is the part people read and change, so keeping it in one VALUES block makes the change easy to review whichever statement uses it.</span></p>
+        </div>
+
+        <div class="sub">
+          <h3>NULL showdown: UNPIVOT vs CROSS APPLY (VALUES …)</h3>
+          <p>SQL Server also has an <code>UNPIVOT</code> operator for turning columns into rows. It has a quiet rule: <b>it drops every NULL</b>. A borrower with no phone numbers at all disappears from the result. The VALUES way keeps one row per column, NULL or not, so you decide what to drop.</p>
+          <div class="bench" id="tvcN">
+            <div class="bench-bar">
+              <span class="bench-label">Live demo · 3 borrowers, 3 phone columns</span>
+            </div>
+            <div class="bench-bar">
+              <div class="seg mono" id="tvcNM" role="group" aria-label="Method">
+                <button type="button" data-v="unpivot" aria-pressed="true">UNPIVOT</button>
+                <button type="button" data-v="values" aria-pressed="false">CROSS APPLY (VALUES …)</button>
+              </div>
+              <button type="button" class="btn" id="tvcNGo">Run it</button>
+            </div>
+            <div class="plain"><b>In plain English</b><p>Each borrower has three phone boxes on their form. The dialler wants a list: one phone per line. Ben left every box empty. UNPIVOT skips empty boxes, so Ben never makes the list and nobody ever calls him. CROSS APPLY (VALUES …) writes a line for every box, empty or not.</p></div>
+            <div class="codewrap"><pre class="code"><code id="tvcNQ"></code></pre></div>
+            <div class="tvc-board">
+              <div class="tvc-reswrap">
+                <div class="tvc-cap">dbo.Borrower</div>
+                <div class="tbl-wrap"><table class="grid tvc-src" id="tvcNT"></table></div>
+              </div>
+              <div class="tvc-reswrap">
+                <div class="tvc-cap">Result</div>
+                <div class="tbl-wrap"><table class="grid" id="tvcNR" aria-live="polite"></table></div>
+              </div>
+            </div>
+            <div class="statebox kv4" id="tvcNS"></div>
+            <div class="verdict" id="tvcNV"></div>
+            <p class="note">Rows are shown in column order inside each borrower. Without an <code>ORDER BY</code> that covers every column you care about, SQL Server doesn’t promise any order.</p>
+          </div>
+          <p><code>UNPIVOT</code> is also strict about types: every column in its list must have <b>exactly</b> the same type and length, or you have to <code>CAST</code> them first. The VALUES way follows the normal type rules instead (see the traps below).<span class="whyline"><b>Why?</b> Because a <code>VARCHAR(20)</code> work phone and a <code>VARCHAR(30)</code> mobile are enough to make UNPIVOT refuse to run, which surprises people the first time.</span></p>
+        </div>
+
+        <div class="sub">
+          <h3>When NOT to use it</h3>
+          <div class="rules">
+            <div><b>The list is shared or changes.</b><span>Status labels used by five reports, or fees the business updates, belong in a real lookup table with a key. One fact, one place (<a href="#modelling">Data modelling</a>).<span class="whyline"><b>Why?</b> Because five copies of the same note drift apart. One report says "In default", another still says "Arrears", and nobody knows which is right.</span></span></div>
+            <div><b>The list comes from the app or the user.</b><span>Pass it as a table-valued parameter (SQL Server 2008+), or as text split with <code>STRING_SPLIT</code> or <code>OPENJSON</code> (SQL Server 2016+, compatibility level 130+). See <a href="#json">JSON</a>.<span class="whyline"><b>Why?</b> Because gluing user values into a VALUES string means dynamic SQL, which is slow to compile and open to SQL injection. A parameter is neither (<a href="#dynamic">Dynamic SQL</a>).</span></span></div>
+            <div><b>Many rows.</b><span><code>INSERT … VALUES</code> takes at most 1,000 rows (error 10738). <code>INSERT … SELECT … FROM (VALUES …)</code> avoids that limit, but a constructor with thousands of rows is slow to compile.<span class="whyline"><b>Why?</b> Because every row is part of the query text, so SQL Server has to read and plan all of it each time. Big data belongs in a table loaded with a bulk tool.</span></span></div>
+            <div><b>Business values hidden in procs.</b><span>A VALUES list of interest-rate bands or fee amounts buried inside a stored procedure.<span class="whyline"><b>Why?</b> Because when the business changes a fee, people update the fee table and never think to search the code. The hidden copy keeps charging the old amount.</span></span></div>
+          </div>
+        </div>
+
+        <div class="sub">
+          <h3>How: the rules and the traps</h3>
+          <div class="rules">
+            <div><b>Name the table and every column.</b><span><code>(VALUES (1, 'A')) AS s (Id, Code)</code>. Leave out the alias or the column list and you get an error.<span class="whyline"><b>Why?</b> Because a derived table must have a name, and VALUES rows have no column names of their own, so SQL Server has nothing to call them.</span></span></div>
+            <div><b>Every row has the same number of values.</b><span>Three values in one row and two in the next is an error, not a NULL.<span class="whyline"><b>Why?</b> Because the note is a table, and every row of a table has the same columns. SQL Server won’t guess which value is missing.</span></span></div>
+            <div><b>One type per column, chosen across all rows.</b><span>Like <code>UNION</code>, each column gets the type with the highest data type precedence (<a href="#setops">Set operators</a>). <code>(VALUES (1), ('abc'))</code> fails: INT wins, and <code>'abc'</code> can’t become an INT.<span class="whyline"><b>Why?</b> Because every value in a column must end up the same type. Text and numbers mixed in one column make SQL Server convert the text, and the first non-number breaks the query.</span></span></div>
+            <div><b>A column that is NULL in every row is an INT.</b><span>Write <code>CAST(NULL AS date)</code> in one row to give it the type you want.<span class="whyline"><b>Why?</b> Because a bare NULL has no type, so SQL Server picks INT. <code>SELECT … INTO</code> then makes an INT column, and putting a date in it later fails.</span></span></div>
+            <div><b>To use another table’s columns, use APPLY.</b><span><code>CROSS APPLY (VALUES (b.HomePhone), …)</code> or a subquery in the SELECT list can use the outer row. A VALUES table joined in <code>FROM</code> can’t.<span class="whyline"><b>Why?</b> Because a derived table in FROM is built on its own, before the join, so it can’t see another table’s row. APPLY builds it again for every outer row (<a href="#patterns">Query patterns</a>).</span></span></div>
+            <div><b>The row count is known exactly.</b><span>The plan shows a <b>Constant Scan</b>, and its estimated row count is the real number of rows you typed.<span class="whyline"><b>Why?</b> Because the rows are in the query text, so the optimiser can count them instead of guessing, unlike a table variable on older versions (<a href="#tempdata">#temp vs @table</a>).</span></span></div>
+          </div>
+          <div class="codewrap"><pre class="code"><code>-- trap: all NULLs means INT
+SELECT * INTO #Plan
+FROM (VALUES (1, NULL), (2, NULL)) AS p (LoanId, NextReview);         -- NextReview is INT
+
+-- fix: type one row on purpose
+SELECT * INTO #Plan2
+FROM (VALUES (1, CAST(NULL AS date)), (2, NULL)) AS p (LoanId, NextReview);   -- date
+
+-- trap: mixed types, INT wins
+SELECT * FROM (VALUES (1), ('abc')) AS t (x);
+-- Msg 245: Conversion failed when converting the varchar value 'abc' to data type int.</code></pre></div>
+        </div>
+      </section>
+
       <!-- SARGABLE -->
       <section class="topic" id="sargable">
         <header>
@@ -4581,6 +5360,574 @@ ALTER INDEX PK_Document ON dbo.Document REBUILD WITH (FILLFACTOR = 80);</code></
 CREATE TABLE #Ids (LoanId INT PRIMARY KEY);
 INSERT #Ids SELECT LoanId FROM dbo.Loan WHERE Status = 'Open';</code></pre></div>
         <div class="callout">Two quirks to know: a table variable's contents survive a <code>ROLLBACK</code>, which makes it handy for logging inside a failed transaction. A CTE is not materialised, so a CTE referenced twice runs twice.</div>
+      </section>
+
+      <!-- PERFCASES -->
+      <section class="topic" id="perfcases">
+        <header>
+          <div class="eyebrow">Speed</div>
+          <h2>Performance case studies: from slow page to proven fix</h2>
+        </header>
+        <p>A good doctor doesn’t hand out pills the moment you say “I feel bad”. They ask where it hurts and since when, take your temperature, look at the X-ray, name the cause, treat it, and then check you actually got better. Slow queries deserve the same order. This lesson walks three real-shaped loan problems through every step, and at each step points you to the lesson that teaches the tool in depth. Every number here is an illustrative model, not a measurement from a real server.</p>
+        <div class="callout">Related lessons: <a href="#speed">Speed playbook</a>, <a href="#triage">Finding slow queries</a>, <a href="#xevents">Extended Events and waits</a>, <a href="#querystore">Query Store deep dive</a>, <a href="#plans">Reading execution plans</a>, <a href="#sargable">Sargability</a>, <a href="#statistics">Statistics deep dive</a>, <a href="#sniffing">Parameter sniffing</a>, <a href="#spills">Memory grants and spills</a>, <a href="#indexing">Indexing</a>, <a href="#ixstrategy">Indexing strategy</a>, <a href="#joinalgo">How SQL Server joins</a> and <a href="#tempdata">#temp vs @table</a>.</div>
+
+        <div class="sub">
+          <h3>Seven steps, every time</h3>
+          <p>Each case below uses the same seven steps. The fix is step five of seven on purpose: most of the work is finding out what is really wrong.</p>
+          <ol class="pcs-stages">
+            <li><b>Symptom.</b> Write down what people see, with numbers and the time it started.<span class="whyline"><b>Why?</b> Because “it’s slow” can’t be checked. “Half a second per search since Tuesday’s release” tells you what to measure and where to look.</span></li>
+            <li><b>Measure.</b> Find the exact query with <a href="#querystore">Query Store</a>, <a href="#xevents">Extended Events</a> or <code>SET STATISTICS IO, TIME</code> (<a href="#triage">Finding slow queries</a>).<span class="whyline"><b>Why?</b> Because guessing which query is slow is usually wrong. A number tells you which one costs the most, and gives you a “before” to beat.</span></li>
+            <li><b>Read the plan.</b> Operators, estimated vs actual rows, warnings (<a href="#plans">Reading execution plans</a>).<span class="whyline"><b>Why?</b> Because the plan is where SQL Server shows its working. A gap between estimated and actual rows points straight at the cause.</span></li>
+            <li><b>Root cause.</b> Name the one thing that made the plan bad, and rule out the others.<span class="whyline"><b>Why?</b> Because fixing a symptom (more memory, a forced plan) leaves the cause in place, and it comes back in a new shape next month.</span></li>
+            <li><b>Fix.</b> List the options and their trade-offs, then pick the one that removes the cause.<span class="whyline"><b>Why?</b> Because most problems have several fixes, and the quick one often moves the pain to someone else.</span></li>
+            <li><b>Prove.</b> Same test, before and after: logical reads, CPU time, elapsed time.<span class="whyline"><b>Why?</b> Because “it feels faster” isn’t proof. Numbers from the same test show the fix worked, and by how much.</span></li>
+            <li><b>Takeaway.</b> One paragraph for the next developer.<span class="whyline"><b>Why?</b> Because the lesson is worth more than the fix. It stops the same mistake being written into the next procedure.</span></li>
+          </ol>
+          <p class="note">How to read the numbers: <b>logical reads</b> are 8 KB pages read from memory (stable from run to run), <b>CPU time</b> is the work the processors did, and <b>elapsed time</b> is what the user waited. When elapsed is much bigger than CPU, the query spent its time waiting for something.</p>
+        </div>
+
+        <div class="sub">
+          <h3>Case 1: “The loan search got slow”</h3>
+          <div class="pcs-case" id="pcsC1">
+            <div class="pcs-steps" role="group" aria-label="Case 1 steps">
+              <button type="button" data-v="sym" aria-pressed="true"><i>1</i><span>Symptom</span></button>
+              <button type="button" data-v="meas" aria-pressed="false"><i>2</i><span>Measure</span></button>
+              <button type="button" data-v="plan" aria-pressed="false"><i>3</i><span>Read the plan</span></button>
+              <button type="button" data-v="root" aria-pressed="false"><i>4</i><span>Root cause</span></button>
+              <button type="button" data-v="fix" aria-pressed="false"><i>5</i><span>Fix</span></button>
+              <button type="button" data-v="prove" aria-pressed="false"><i>6</i><span>Prove</span></button>
+              <button type="button" data-v="take" aria-pressed="false"><i>7</i><span>Takeaway</span></button>
+            </div>
+
+            <div class="pcs-panel" data-p="sym">
+              <p class="pcs-quote"><b>The complaint</b>“Searching for a loan by its reference takes about half a second now, and in the morning rush the whole app feels sticky.”</p>
+              <ul class="pcs-list">
+                <li><b>When:</b> since Tuesday’s release, when <code>dbo.Loan_Search</code> was “tidied up”. No table changed.</li>
+                <li><b>How bad:</b> one search is 0.45 s, not terrible alone. But the call centre runs about 41,000 searches a day, and server CPU went from 25% to 70% between 9 and 11 am.<span class="whyline"><b>Why?</b> Because a query that is only a bit slow but runs all day can cost more than one big report. Total cost matters, not just one run.</span></li>
+                <li><b>Data:</b> <code>dbo.Loan</code> has 2,000,000 rows, and <code>LoanRef</code> is unique, so each search returns 1 row.</li>
+              </ul>
+            </div>
+
+            <div class="pcs-panel" data-p="meas" hidden>
+              <p><b>1. Which query costs the most?</b> Ask Query Store for the top queries by <em>total</em> logical reads (or use the SSMS report “Top Resource Consuming Queries”). See <a href="#querystore">Query Store deep dive</a>.</p>
+              <div class="codewrap"><pre class="code"><code>SELECT TOP (5) q.query_id,
+       OBJECT_NAME(q.object_id)                            AS proc_name,
+       SUM(rs.count_executions)                            AS executions,
+       SUM(rs.avg_logical_io_reads * rs.count_executions)  AS total_reads
+FROM   sys.query_store_query q
+JOIN   sys.query_store_plan p          ON p.query_id = q.query_id
+JOIN   sys.query_store_runtime_stats rs ON rs.plan_id = p.plan_id
+GROUP BY q.query_id, q.object_id
+ORDER BY total_reads DESC;    -- add a time filter as in Query Store deep dive</code></pre></div>
+              <div class="tbl-wrap"><table class="grid pcs-res">
+                <thead><tr><th>query_id</th><th>proc_name</th><th class="num">executions</th><th class="num">total_reads</th></tr></thead>
+                <tbody>
+                  <tr class="pcs-hot"><td>311</td><td>Loan_Search</td><td class="num">41,200</td><td class="num">633,820,800</td></tr>
+                  <tr><td>87</td><td>Payment_Apply</td><td class="num">96,500</td><td class="num">1,544,000</td></tr>
+                  <tr><td>402</td><td>Report_Arrears</td><td class="num">24</td><td class="num">1,180,000</td></tr>
+                </tbody>
+              </table></div>
+              <p>633 million reads a day is 15,384 reads <em>per search</em>, to return one row.</p>
+              <p><b>2. Reproduce it on its own.</b> Call the real procedure, with the same kind of value the app sends:</p>
+              <div class="codewrap"><pre class="code"><code>SET STATISTICS IO, TIME ON;
+EXEC dbo.Loan_Search @Ref = 'LN-0042817';</code></pre></div>
+<pre class="pcs-out">Table 'Loan'. Scan count 1, logical reads 15384, physical reads 0, read-ahead reads 0, ...
+
+ SQL Server Execution Times:
+   CPU time = 438 ms,  elapsed time = 452 ms.</pre>
+              <p>Reproduce with the <b>procedure</b>, not a query you copied out of it with your own <code>DECLARE</code>.<span class="whyline"><b>Why?</b> Because if your DECLARE uses a different type from the proc’s parameter, you test a different query and may accidentally “fix” the bug. Then it’s fast for you and slow for users.</span></p>
+            </div>
+
+            <div class="pcs-panel" data-p="plan" hidden>
+              <p>The actual plan (Ctrl+M in SSMS, see <a href="#plans">Reading execution plans</a>) has just two operators:</p>
+              <div class="pcs-plan" role="img" aria-label="Plan: SELECT with a warning, reading an Index Scan of UX_Loan_LoanRef">
+                <div class="pcs-op pcs-flag">
+                  <div class="pcs-nm">SELECT <span class="pcs-wtag">⚠ warning</span></div>
+                  <div class="pcs-warn">Type conversion in expression (CONVERT_IMPLICIT(nvarchar(20),[dbo].[Loan].[LoanRef],0)) may affect "CardinalityEstimate" in query plan choice, Type conversion in expression (CONVERT_IMPLICIT(nvarchar(20),[dbo].[Loan].[LoanRef],0)=[@Ref]) may affect "SeekPlan" in query plan choice</div>
+                </div>
+                <div class="pcs-op pcs-kid pcs-flag">
+                  <div class="pcs-nm">Index Scan (NonClustered) <span class="pcs-obj">[Loan].[UX_Loan_LoanRef]</span></div>
+                  <ul class="pcs-kv">
+                    <li><span>Predicate</span><b>CONVERT_IMPLICIT(nvarchar(20),[LoanRef],0)=[@Ref]</b></li>
+                    <li><span>Actual rows</span><b>1</b></li>
+                    <li class="pcs-bad"><span>Number of rows read</span><b>2,000,000</b></li>
+                  </ul>
+                </div>
+              </div>
+              <ul class="pcs-list">
+                <li><b>Scan, not seek</b>, on an index that is built for exactly this search.<span class="whyline"><b>Why?</b> Because a unique index on LoanRef should go straight to one row in about 3 page reads. A scan means something stopped SQL Server using the index’s order.</span></li>
+                <li><b>Rows read 2,000,000, rows returned 1.</b> (Number of Rows Read shows in actual plans on SQL Server 2016 and later.)<span class="whyline"><b>Why?</b> Because that gap is the work wasted. The query read every row to keep one of them.</span></li>
+                <li><b>CONVERT_IMPLICIT wraps the column</b>, not the parameter, and the yellow warning says it may affect “SeekPlan”.<span class="whyline"><b>Why?</b> Because a function on the column side makes the predicate non-sargable, exactly like <code>YEAR(CreatedDate) = 2026</code> in <a href="#sargable">Sargability</a>.</span></li>
+              </ul>
+            </div>
+
+            <div class="pcs-panel" data-p="root" hidden>
+              <p>The “tidy-up” changed the parameter to <code>@Ref NVARCHAR(50)</code>. The column is <code>LoanRef VARCHAR(20)</code> with the collation <code>SQL_Latin1_General_CP1_CI_AS</code>, and the index is <code>UX_Loan_LoanRef (LoanRef) INCLUDE (BorrowerId, BrokerId, Status, Amount)</code>.</p>
+              <p>When two types meet in a comparison, SQL Server converts the one with the <b>lower data type precedence</b>. NVARCHAR ranks above VARCHAR, so it converts the <em>column</em> on all 2,000,000 rows. Whether that kills the seek depends on the column’s collation:</p>
+              <div class="tbl-wrap"><table class="grid pcs-tbl">
+                <thead><tr><th>Parameter</th><th>Column</th><th>What happens</th></tr></thead>
+                <tbody>
+                  <tr><td>VARCHAR</td><td>VARCHAR</td><td>Index Seek. Types match.</td></tr>
+                  <tr class="pcs-hot"><td>NVARCHAR</td><td>VARCHAR, SQL collation (name starts with <code>SQL_</code>)</td><td>Index <b>Scan</b>: the column is converted on every row before comparing.</td></tr>
+                  <tr><td>NVARCHAR</td><td>VARCHAR, Windows collation (e.g. <code>Latin1_General_CI_AS</code>)</td><td>Usually still a seek, using a range worked out from the converted value. Some extra work, and the row estimate can suffer.</td></tr>
+                  <tr><td>VARCHAR</td><td>NVARCHAR</td><td>Index Seek. Only the parameter is converted, once.</td></tr>
+                </tbody>
+              </table></div>
+              <p class="note">Other shapes of the same mistake: <code>ISNULL(LoanRef, '') = @Ref</code>, <code>CONVERT(VARCHAR(10), SettledOn, 112) = @Day</code> and <code>LoanRef LIKE '%' + @Ref</code> (a leading wildcard can’t use the index order, whatever the types). A prefix search, <code>LIKE @Ref + '%'</code>, can still seek.</p>
+              <div class="pcs-ask">
+                <div class="pcs-askq">What would you try first?</div>
+                <div class="pcs-pick" id="pcsQ1" role="group" aria-label="Case 1: what to try first">
+                  <button type="button" data-v="a" aria-pressed="false">Add another index on LoanRef</button>
+                  <button type="button" data-v="b" aria-pressed="false">Declare @Ref as VARCHAR(20), like the column</button>
+                  <button type="button" data-v="c" aria-pressed="false">UPDATE STATISTICS dbo.Loan</button>
+                  <button type="button" data-v="d" aria-pressed="false">Add OPTION (RECOMPILE)</button>
+                </div>
+                <p class="verdict" id="pcsQ1F" aria-live="polite"></p>
+              </div>
+            </div>
+
+            <div class="pcs-panel" data-p="fix" hidden>
+              <p>Make the parameter’s type match the column exactly:</p>
+              <div class="codewrap"><pre class="code"><code>CREATE OR ALTER PROCEDURE dbo.Loan_Search
+    @Ref VARCHAR(20)          -- must match dbo.Loan.LoanRef exactly (was NVARCHAR(50))
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SELECT LoanId, LoanRef, BorrowerId, BrokerId, Status, Amount
+    FROM   dbo.Loan
+    WHERE  LoanRef = @Ref;
+END;</code></pre></div>
+              <ul class="pcs-list">
+                <li><b>The app may still send NVARCHAR.</b> That is fine now: the value is converted once, into the VARCHAR parameter, before the query runs.<span class="whyline"><b>Why?</b> Because the slow part was converting the column on 2,000,000 rows. Converting one incoming value costs nothing.</span></li>
+                <li><b>Not chosen: changing the column to NVARCHAR.</b><span class="whyline"><b>Why?</b> Because it rebuilds a big table and its indexes, doubles the key size, and every other query using VARCHAR would then have the mismatch the other way round. Loan references are plain ASCII.</span></li>
+                <li><b>Look for the same bug elsewhere.</b> This finds cached plans that contain CONVERT_IMPLICIT. It is heavy, so run it off-peak, and check which side was converted: on the parameter side it is harmless.<span class="whyline"><b>Why?</b> Because the developer who typed NVARCHAR here probably did it in other procs too.</span></li>
+              </ul>
+              <div class="codewrap"><pre class="code"><code>SELECT TOP (20) OBJECT_NAME(qp.objectid, qp.dbid) AS proc_name,
+       qs.execution_count, qs.total_logical_reads
+FROM   sys.dm_exec_query_stats qs
+CROSS APPLY sys.dm_exec_query_plan(qs.plan_handle) qp
+WHERE  CAST(qp.query_plan AS NVARCHAR(MAX)) LIKE N'%CONVERT_IMPLICIT%'
+ORDER BY qs.total_logical_reads DESC;</code></pre></div>
+            </div>
+
+            <div class="pcs-panel" data-p="prove" hidden>
+              <p>Same call, same value, after the fix:</p>
+<pre class="pcs-out">Table 'Loan'. Scan count 0, logical reads 3, physical reads 0, read-ahead reads 0, ...
+
+ SQL Server Execution Times:
+   CPU time = 0 ms,  elapsed time = 1 ms.</pre>
+              <div class="pcs-plan" role="img" aria-label="Plan after the fix: SELECT reading an Index Seek, no warnings">
+                <div class="pcs-op"><div class="pcs-nm">SELECT</div></div>
+                <div class="pcs-op pcs-kid pcs-ok">
+                  <div class="pcs-nm">Index Seek (NonClustered) <span class="pcs-obj">[Loan].[UX_Loan_LoanRef]</span></div>
+                  <ul class="pcs-kv">
+                    <li><span>Seek Predicate</span><b>LoanRef = [@Ref]</b></li>
+                    <li><span>Actual rows</span><b>1</b></li>
+                    <li class="pcs-good"><span>Number of rows read</span><b>1</b></li>
+                  </ul>
+                </div>
+              </div>
+              <p class="note">Scan count 0 is normal here: a seek for one value on a unique index is counted as 0 scans.</p>
+              <div class="bench pcs-meter" id="pcsM1">
+                <div class="bench-bar">
+                  <span class="bench-label">Live demo · before and after, one search</span>
+                  <button type="button" class="btn" id="pcsM1Go">Apply the fix</button>
+                  <button type="button" class="btn ghost" id="pcsM1Re">Back to before</button>
+                </div>
+                <div class="plain"><b>In plain English</b><p>Each bar is one measurement from <code>SET STATISTICS IO, TIME</code>. The scale is logarithmic: every grid step is 10 times bigger than the one before, so 3 reads and 15,384 reads both fit on a phone screen. Press <b>Apply the fix</b> and watch the bars fall. The faint line marks where “before” was.</p></div>
+                <div class="pcs-mrows" id="pcsM1B"></div>
+                <div class="pcs-axis" aria-hidden="true"><span></span><div><span>1</span><span>10</span><span>100</span><span>1k</span><span>10k</span><span>100k</span><span>1M</span></div><span></span></div>
+                <p class="verdict" id="pcsM1V" aria-live="polite"></p>
+                <p class="note">A model of one search on a 2,000,000-row table, not a measurement.</p>
+              </div>
+              <p>Next day, check the proc in Query Store again. Look it up by name (object_id), because a changed procedure can show up under a new query_id.<span class="whyline"><b>Why?</b> Because one fast test run proves the plan changed. A day of real traffic proves the server load went down.</span></p>
+            </div>
+
+            <div class="pcs-panel" data-p="take" hidden>
+              <div class="callout good">The index was fine all along. A one-word type change turned 15,384 reads into 3, because a conversion on the column side hides the index’s order from SQL Server. Make parameter and variable types match their columns exactly, and treat a CONVERT_IMPLICIT warning on a column as a bug.<span class="whyline"><b>Why?</b> Because type mismatches look harmless in code review and pass every test on small data. They only hurt at full size, all day long.</span></div>
+            </div>
+
+            <div class="pcs-foot">
+              <button type="button" class="btn ghost pcs-prev">← Back</button>
+              <span class="pcs-pos note" aria-live="polite"></span>
+              <button type="button" class="btn ghost pcs-all">Show all steps</button>
+              <button type="button" class="btn pcs-next">Next →</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="sub">
+          <h3>Case 2: “Fast for most brokers, terrible for one”</h3>
+          <div class="pcs-case" id="pcsC2">
+            <div class="pcs-steps" role="group" aria-label="Case 2 steps">
+              <button type="button" data-v="sym" aria-pressed="true"><i>1</i><span>Symptom</span></button>
+              <button type="button" data-v="meas" aria-pressed="false"><i>2</i><span>Measure</span></button>
+              <button type="button" data-v="plan" aria-pressed="false"><i>3</i><span>Read the plan</span></button>
+              <button type="button" data-v="root" aria-pressed="false"><i>4</i><span>Root cause</span></button>
+              <button type="button" data-v="fix" aria-pressed="false"><i>5</i><span>Fix</span></button>
+              <button type="button" data-v="prove" aria-pressed="false"><i>6</i><span>Prove</span></button>
+              <button type="button" data-v="take" aria-pressed="false"><i>7</i><span>Takeaway</span></button>
+            </div>
+
+            <div class="pcs-panel" data-p="sym">
+              <p class="pcs-quote"><b>The complaint</b>“Our loan list on the broker portal takes nearly two seconds, and sometimes it times out. Other brokers say theirs is instant.”</p>
+              <ul class="pcs-list">
+                <li><b>Who:</b> broker 17, the biggest broker, with 200,000 of the 2,000,000 loans. The other 1,499 brokers have from a handful to a few thousand loans each; broker 412 has 38.</li>
+                <li><b>Odd detail:</b> twice last month it flipped. For a day broker 17 was fine, and <em>every</em> broker’s list took about half a second. Nobody had deployed anything.<span class="whyline"><b>Why?</b> Because “same code, sometimes fast, sometimes slow, depends who asks” is the classic sign of <a href="#sniffing">parameter sniffing</a>. Write that detail down: it points the investigation.</span></li>
+                <li><b>The proc:</b> <code>dbo.Loan_ListByBroker @BrokerId INT</code> returns <code>LoanId, LoanRef, Amount, Status, SettledOn</code> for one broker. The only index on BrokerId is <code>IX_Loan_BrokerId (BrokerId)</code>, with no INCLUDE columns.</li>
+              </ul>
+            </div>
+
+            <div class="pcs-panel" data-p="meas" hidden>
+              <p><b>1. Query Store:</b> the SSMS report “Queries With High Variation” (or “Tracked Queries” for query 512) shows the proc’s query has <b>two plans</b>:</p>
+              <div class="tbl-wrap"><table class="grid pcs-res">
+                <thead><tr><th>plan_id</th><th>Plan shape</th><th class="num">executions</th><th class="num">avg ms</th><th class="num">max ms</th></tr></thead>
+                <tbody>
+                  <tr class="pcs-hot"><td>7</td><td>Index Seek + Key Lookup</td><td class="num">48,900</td><td class="num">32</td><td class="num">1,620</td></tr>
+                  <tr><td>12</td><td>Clustered Index Scan</td><td class="num">1,140</td><td class="num">480</td><td class="num">530</td></tr>
+                </tbody>
+              </table></div>
+              <p>Plan 7’s average looks fine, but its maximum is 50 times the average. The average hides the one broker who suffers.<span class="whyline"><b>Why?</b> Because thousands of 2 ms calls drown out a few 1,620 ms ones. Look at max or standard deviation, not just average, when users say “sometimes”.</span></p>
+              <p><b>2. Who are the slow calls?</b> An Extended Events session catches every call over one second, with its parameter values (<a href="#xevents">Extended Events and waits</a>):</p>
+              <div class="codewrap"><pre class="code"><code>CREATE EVENT SESSION SlowBrokerList ON SERVER
+ADD EVENT sqlserver.rpc_completed (
+    WHERE duration &gt; 1000000                   -- microseconds: over 1 second
+      AND object_name = N'Loan_ListByBroker')
+ADD TARGET package0.event_file (SET filename = N'SlowBrokerList');
+ALTER EVENT SESSION SlowBrokerList ON SERVER STATE = START;</code></pre></div>
+              <p>Every captured event’s statement is the same: <code>exec dbo.Loan_ListByBroker @BrokerId=17</code>.</p>
+              <div class="codewrap"><pre class="code"><code>SET STATISTICS IO, TIME ON;
+EXEC dbo.Loan_ListByBroker @BrokerId = 17;</code></pre></div>
+<pre class="pcs-out">Table 'Loan'. Scan count 1, logical reads 600343, physical reads 0, read-ahead reads 0, ...
+
+ SQL Server Execution Times:
+   CPU time = 1450 ms,  elapsed time = 1620 ms.</pre>
+            </div>
+
+            <div class="pcs-panel" data-p="plan" hidden>
+              <p>Actual plan for broker 17, using cached plan 7:</p>
+              <div class="pcs-plan" role="img" aria-label="Plan: SELECT, Nested Loops, Index Seek on IX_Loan_BrokerId and Key Lookup on PK_Loan">
+                <div class="pcs-op">
+                  <div class="pcs-nm">SELECT</div>
+                  <ul class="pcs-kv">
+                    <li class="pcs-bad"><span>Parameter Compiled Value</span><b>@BrokerId = (412)</b></li>
+                    <li><span>Parameter Runtime Value</span><b>@BrokerId = (17)</b></li>
+                  </ul>
+                </div>
+                <div class="pcs-op pcs-kid">
+                  <div class="pcs-nm">Nested Loops (Inner Join)</div>
+                </div>
+                <div class="pcs-op pcs-kid2 pcs-flag">
+                  <div class="pcs-nm">Index Seek (NonClustered) <span class="pcs-obj">[Loan].[IX_Loan_BrokerId]</span></div>
+                  <ul class="pcs-kv">
+                    <li><span>Estimated rows</span><b>38</b></li>
+                    <li class="pcs-bad"><span>Actual rows</span><b>200,000</b></li>
+                  </ul>
+                </div>
+                <div class="pcs-op pcs-kid2 pcs-flag">
+                  <div class="pcs-nm">Key Lookup (Clustered) <span class="pcs-obj">[Loan].[PK_Loan]</span></div>
+                  <ul class="pcs-kv">
+                    <li><span>Estimated executions</span><b>38</b></li>
+                    <li class="pcs-bad"><span>Actual executions</span><b>200,000</b></li>
+                    <li><span>Output list</span><b>LoanRef, Amount, Status, SettledOn</b></li>
+                  </ul>
+                </div>
+              </div>
+              <ul class="pcs-list">
+                <li><b>Compiled for 412, running for 17.</b> The root SELECT’s Parameter List shows both values.<span class="whyline"><b>Why?</b> Because that one property proves the plan was built for somebody else’s value. No other clue is that direct.</span></li>
+                <li><b>Estimated 38, actual 200,000</b> on the seek, and the Key Lookup ran 200,000 times.<span class="whyline"><b>Why?</b> Because each lookup is about 3 page reads, so 200,000 lookups is about 600,000 reads. See <a href="#joinalgo">How SQL Server joins</a>: Nested Loops is great until “small” turns out to be huge.</span></li>
+                <li><b>The statistics are right.</b> The histogram really does say 38 loans for broker 412 and 200,000 for broker 17:</li>
+              </ul>
+              <div class="codewrap"><pre class="code"><code>DBCC SHOW_STATISTICS ('dbo.Loan', IX_Loan_BrokerId) WITH HISTOGRAM;
+-- RANGE_HI_KEY 17   EQ_ROWS 200000
+-- RANGE_HI_KEY 412  EQ_ROWS 38</code></pre></div>
+              <p class="note">So this is not stale statistics (<a href="#statistics">Statistics deep dive</a>). The estimate was correct for the value it was made for.</p>
+            </div>
+
+            <div class="pcs-panel" data-p="root" hidden>
+              <p>The first call after the plan left the cache was for broker 412. SQL Server built the best plan for 38 rows (seek, then look up the 4 missing columns row by row) and cached it. Every later call reuses it, including broker 17’s 200,000 rows. On the “flip” days, broker 17 happened to call first, the cached plan was the scan (plan 12), and a small broker like 412 paid 51,212 reads instead of 124.</p>
+              <p>The deeper cause: <b>no single plan is right for both</b>, because the index doesn’t hold the columns the query returns. The seek is only cheap while the number of lookups is small.<span class="whyline"><b>Why?</b> Because a plan choice that depends on the value makes sniffing possible at all. Take the choice away and there’s nothing left to sniff wrong.</span></p>
+              <div class="pcs-ask">
+                <div class="pcs-askq">What would you try first?</div>
+                <div class="pcs-pick" id="pcsQ2" role="group" aria-label="Case 2: what to try first">
+                  <button type="button" data-v="a" aria-pressed="false">Add OPTION (RECOMPILE) to the query</button>
+                  <button type="button" data-v="b" aria-pressed="false">Force plan 12 (the scan) in Query Store</button>
+                  <button type="button" data-v="c" aria-pressed="false">A covering index on BrokerId</button>
+                  <button type="button" data-v="d" aria-pressed="false">Clear the plan cache when broker 17 complains</button>
+                </div>
+                <p class="verdict" id="pcsQ2F" aria-live="polite"></p>
+              </div>
+            </div>
+
+            <div class="pcs-panel" data-p="fix" hidden>
+              <p>Every option, with its catch:</p>
+              <div class="tbl-wrap"><table class="grid pcs-tbl">
+                <thead><tr><th>Option</th><th>What it does</th><th>Trade-off</th></tr></thead>
+                <tbody>
+                  <tr><td><code>OPTION (RECOMPILE)</code></td><td>A fresh plan for every call’s own value.</td><td>A compile on every one of about 50,000 calls a day. Fine for rare procs, costly for busy ones.</td></tr>
+                  <tr><td><code>OPTIMIZE FOR (@BrokerId UNKNOWN)</code></td><td>Plans for an average broker (about 1,300 loans).</td><td>Probably still the seek plan, so broker 17 stays slow. Stable, not good.</td></tr>
+                  <tr><td><code>OPTIMIZE FOR (@BrokerId = 17)</code></td><td>Always plans for the biggest broker.</td><td>Every small broker gets the scan: about 51,000 reads for a few dozen rows.</td></tr>
+                  <tr><td>PSP optimization <span class="ver">2022+</span></td><td>At compatibility level 160, SQL Server can keep up to 3 plans for one query and pick by how many rows the value has.</td><td>Only for equality predicates on skewed data, and only on SQL Server 2022 or Azure SQL. Production here is 2019.</td></tr>
+                  <tr><td>Force a plan <span class="ver">2016+</span></td><td><code>sp_query_store_force_plan</code> pins plan 7 or plan 12.</td><td>Either choice picks which group of brokers suffers. Forcing helps when one plan is best for everybody, not here.</td></tr>
+                  <tr class="pcs-pickrow"><td>Covering index</td><td>Add the returned columns to the index, so no lookups are needed.</td><td>A bigger index, paid for on every insert and update of those columns (<a href="#ixstrategy">Indexing strategy</a>).</td></tr>
+                </tbody>
+              </table></div>
+              <p><b>Chosen: the covering index.</b> With no Key Lookups, a seek is the best plan for every broker, from 1 loan to 200,000. Plan choice no longer depends on the value, so it no longer matters which value was sniffed.</p>
+              <div class="codewrap"><pre class="code"><code>CREATE INDEX IX_Loan_BrokerId
+ON dbo.Loan (BrokerId)
+INCLUDE (LoanRef, Amount, Status, SettledOn)
+WITH (DROP_EXISTING = ON, ONLINE = ON);   -- ONLINE: Enterprise edition and Azure SQL</code></pre></div>
+              <p><code>DROP_EXISTING</code> replaces the old index in one step, keeping its name.<span class="whyline"><b>Why?</b> Because dropping first and creating later leaves a gap where every broker’s list scans the whole table. Replacing it in one step avoids that gap.</span></p>
+              <p class="note">If a plan had been forced in Query Store while you investigated, unforce it now with <code>sp_query_store_unforce_plan</code>. A forced plan keeps its old shape, Key Lookups included.</p>
+            </div>
+
+            <div class="pcs-panel" data-p="prove" hidden>
+              <p>Broker 17, before and after:</p>
+<pre class="pcs-out">-- before (plan 7: seek + 200,000 key lookups)
+Table 'Loan'. Scan count 1, logical reads 600343, ...
+   CPU time = 1450 ms,  elapsed time = 1620 ms.
+
+-- after (covering index seek)
+Table 'Loan'. Scan count 1, logical reads 1540, ...
+   CPU time = 62 ms,  elapsed time = 95 ms.</pre>
+              <p>And a small broker, so you know you didn’t just move the pain: broker 412 went from 124 reads to 3.<span class="whyline"><b>Why?</b> Because a fix for the big customer that slows down everyone else is just a new complaint. Always re-test the case that used to be fast.</span></p>
+              <div class="bench pcs-meter" id="pcsM2">
+                <div class="bench-bar">
+                  <span class="bench-label">Live demo · broker 17, before and after</span>
+                  <button type="button" class="btn" id="pcsM2Go">Apply the fix</button>
+                  <button type="button" class="btn ghost" id="pcsM2Re">Back to before</button>
+                </div>
+                <div class="plain"><b>In plain English</b><p>Same log scale as before: each grid step is 10 times the last. Broker 17’s list used to read 600,343 pages, mostly one Key Lookup per loan. With the columns stored in the index itself, it reads the 200,000 rows in order and stops. Press <b>Apply the fix</b>.</p></div>
+                <div class="pcs-mrows" id="pcsM2B"></div>
+                <div class="pcs-axis" aria-hidden="true"><span></span><div><span>1</span><span>10</span><span>100</span><span>1k</span><span>10k</span><span>100k</span><span>1M</span></div><span></span></div>
+                <p class="verdict" id="pcsM2V" aria-live="polite"></p>
+                <p class="note">A model of broker 17’s call on a 2,000,000-row Loan table, not a measurement.</p>
+              </div>
+              <p>Then watch Query Store for a week: the query should show <b>one</b> plan, and its maximum duration should stay close to its average.</p>
+            </div>
+
+            <div class="pcs-panel" data-p="take" hidden>
+              <div class="callout good">Parameter sniffing isn’t a bug in SQL Server. It is a plan that was right for someone else. Before reaching for RECOMPILE or forcing, ask why the best plan depends on the value at all. Here the Key Lookups were the reason, and a covering index made one plan right for everybody.<span class="whyline"><b>Why?</b> Because hints and forced plans need looking after as data grows. Removing the reason for different plans keeps working without anyone remembering it.</span></div>
+            </div>
+
+            <div class="pcs-foot">
+              <button type="button" class="btn ghost pcs-prev">← Back</button>
+              <span class="pcs-pos note" aria-live="polite"></span>
+              <button type="button" class="btn ghost pcs-all">Show all steps</button>
+              <button type="button" class="btn pcs-next">Next →</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="sub">
+          <h3>Case 3: “The month-end report spills”</h3>
+          <div class="pcs-case" id="pcsC3">
+            <div class="pcs-steps" role="group" aria-label="Case 3 steps">
+              <button type="button" data-v="sym" aria-pressed="true"><i>1</i><span>Symptom</span></button>
+              <button type="button" data-v="meas" aria-pressed="false"><i>2</i><span>Measure</span></button>
+              <button type="button" data-v="plan" aria-pressed="false"><i>3</i><span>Read the plan</span></button>
+              <button type="button" data-v="root" aria-pressed="false"><i>4</i><span>Root cause</span></button>
+              <button type="button" data-v="fix" aria-pressed="false"><i>5</i><span>Fix</span></button>
+              <button type="button" data-v="prove" aria-pressed="false"><i>6</i><span>Prove</span></button>
+              <button type="button" data-v="take" aria-pressed="false"><i>7</i><span>Takeaway</span></button>
+            </div>
+
+            <div class="pcs-panel" data-p="sym">
+              <p class="pcs-quote"><b>The complaint</b>“The month-end statement run took 2 seconds in test. In production it took 22 seconds, the night batch overran, and the 6 am jobs had to wait.”</p>
+              <ul class="pcs-list">
+                <li><b>What it does:</b> <code>dbo.Report_MonthEnd</code> builds one line per loan: total paid this month and the number of payments, in LoanId order.</li>
+                <li><b>Test vs production:</b> test has 2,000 payments a month. Production has 1,800,000.<span class="whyline"><b>Why?</b> Because a problem that only appears at full size usually means a plan or memory decision based on row counts. Note the sizes: they are a clue.</span></li>
+                <li><b>Server:</b> SQL Server 2017, database at compatibility level 140. That matters in step 4.</li>
+              </ul>
+            </div>
+
+            <div class="pcs-panel" data-p="meas" hidden>
+              <p><b>1. The job history</b> (<a href="#agentjobs">SQL Agent jobs</a>) shows the step takes about 22 seconds at every month-end in production, against 2 seconds in test.</p>
+              <p><b>2. Run it on a restored copy</b> with the actual plan and <code>SET STATISTICS IO, TIME ON</code>. The report’s final SELECT:</p>
+<pre class="pcs-out">Table '#A3F1C2D8'. Scan count 1, logical reads 6102, physical reads 0, ...
+
+ SQL Server Execution Times:
+   CPU time = 4210 ms,  elapsed time = 21700 ms.</pre>
+              <p>Reads are modest, and CPU is only a fifth of the elapsed time. The query spent most of its time <b>waiting</b>, not working.<span class="whyline"><b>Why?</b> Because elapsed minus CPU is time spent waiting: for disk, locks or memory. That rules out “it reads too much” and tells you to look for a wait.</span></p>
+              <p><b>3. Catch the warning in production.</b> An Extended Events session records every sort that spills to tempdb (add <code>hash_warning</code> for hash spills):</p>
+              <div class="codewrap"><pre class="code"><code>CREATE EVENT SESSION MonthEndSpills ON SERVER
+ADD EVENT sqlserver.sort_warning (
+    ACTION (sqlserver.sql_text)
+    WHERE sqlserver.database_name = N'LoanDB')
+ADD TARGET package0.event_file (SET filename = N'MonthEndSpills');</code></pre></div>
+              <p class="note">The <code>#A3F1C2D8</code> name is a table variable: STATISTICS IO shows table variables under a generated # name.</p>
+            </div>
+
+            <div class="pcs-panel" data-p="plan" hidden>
+              <p>Actual plan of the final SELECT:</p>
+              <div class="pcs-plan" role="img" aria-label="Plan: SELECT, Stream Aggregate, Sort with a spill warning, Table Scan of the table variable">
+                <div class="pcs-op">
+                  <div class="pcs-nm">SELECT</div>
+                  <ul class="pcs-kv">
+                    <li class="pcs-bad"><span>Memory grant</span><b>1,024 KB granted · 1,024 KB used</b></li>
+                  </ul>
+                </div>
+                <div class="pcs-op pcs-kid">
+                  <div class="pcs-nm">Stream Aggregate</div>
+                  <ul class="pcs-kv">
+                    <li><span>Estimated rows</span><b>1</b></li>
+                    <li><span>Actual rows</span><b>760,000</b></li>
+                  </ul>
+                </div>
+                <div class="pcs-op pcs-kid2 pcs-flag">
+                  <div class="pcs-nm">Sort <span class="pcs-obj">ORDER BY LoanId</span> <span class="pcs-wtag">⚠ warning</span></div>
+                  <ul class="pcs-kv">
+                    <li><span>Estimated rows</span><b>1</b></li>
+                    <li class="pcs-bad"><span>Actual rows</span><b>1,800,000</b></li>
+                  </ul>
+                  <div class="pcs-warn">Operator used tempdb to spill data during execution with spill level 2 and 1 spilled thread(s), Sort wrote 14880 pages to and read 14880 pages from tempdb with granted memory 1024KB and used memory 1024KB</div>
+                </div>
+                <div class="pcs-op pcs-kid3 pcs-flag">
+                  <div class="pcs-nm">Table Scan <span class="pcs-obj">[@Pay]</span></div>
+                  <ul class="pcs-kv">
+                    <li><span>Estimated rows</span><b>1</b></li>
+                    <li class="pcs-bad"><span>Actual rows</span><b>1,800,000</b></li>
+                  </ul>
+                </div>
+              </div>
+              <ul class="pcs-list">
+                <li><b>Follow the estimates from the right.</b> The first wrong one is the Table Scan of <code>@Pay</code>: 1 row expected, 1,800,000 arrived. Everything to its left inherited the mistake.<span class="whyline"><b>Why?</b> Because each operator’s estimate is built on the one before it. Fix the first wrong guess and the rest usually fix themselves.</span></li>
+                <li><b>The Sort spilled</b>, at spill level 2: it had to write the data to tempdb and read it back more than once.<span class="whyline"><b>Why?</b> Because the memory for a sort is booked before it starts, sized for the expected rows. 1 MB booked for 1 row can’t hold 1.8 million. See <a href="#spills">Memory grants and spills</a>.</span></li>
+                <li class="pcs-quiet">Newer versions put the page counts in the warning, as above. Older ones only show the spill level.</li>
+              </ul>
+            </div>
+
+            <div class="pcs-panel" data-p="root" hidden>
+              <p>The report stages the month’s payments in a <b>table variable</b>:</p>
+              <div class="codewrap"><pre class="code"><code>DECLARE @Pay TABLE (LoanId INT, PaymentId INT, Amount DECIMAL(12,2));
+
+INSERT @Pay (LoanId, PaymentId, Amount)
+SELECT LoanId, PaymentId, Amount
+FROM   dbo.Payment
+WHERE  PaidOn &gt;= @From AND PaidOn &lt; @To;
+-- (fee and adjustment steps here also use @Pay)
+
+SELECT LoanId, SUM(Amount) AS Paid, COUNT(*) AS Payments
+FROM   @Pay
+GROUP BY LoanId
+ORDER BY LoanId;</code></pre></div>
+              <p>A table variable has <b>no statistics</b>. Before SQL Server 2019 (and below compatibility level 150) the optimizer also assumes it holds <b>1 row</b> when it compiles the statement. So the final SELECT was planned for 1 row, got a 1 MB grant, and spilled. In test, 2,000 payments fitted in 1 MB, so it never spilled there. See <a href="#tempdata">#temp vs @table</a>.</p>
+              <p><b>Ruled out:</b> stale statistics on <code>dbo.Payment</code>. The INSERT’s plan estimated 1,790,000 rows and got 1,800,000, so the Payment histogram was fine (<a href="#statistics">Statistics deep dive</a>).<span class="whyline"><b>Why?</b> Because checking the obvious suspect and writing down “not this” stops the next person spending a day updating statistics that were never the problem.</span></p>
+              <div class="pcs-ask">
+                <div class="pcs-askq">What would you try first?</div>
+                <div class="pcs-pick" id="pcsQ3" role="group" aria-label="Case 3: what to try first">
+                  <button type="button" data-v="a" aria-pressed="false">Add tempdb files and faster disks</button>
+                  <button type="button" data-v="b" aria-pressed="false">Add a MIN_GRANT_PERCENT hint</button>
+                  <button type="button" data-v="c" aria-pressed="false">Use a #temp table instead of @Pay</button>
+                  <button type="button" data-v="d" aria-pressed="false">UPDATE STATISTICS dbo.Payment</button>
+                </div>
+                <p class="verdict" id="pcsQ3F" aria-live="polite"></p>
+              </div>
+            </div>
+
+            <div class="pcs-panel" data-p="fix" hidden>
+              <div class="tbl-wrap"><table class="grid pcs-tbl">
+                <thead><tr><th>Option</th><th>What it does</th><th>Trade-off</th></tr></thead>
+                <tbody>
+                  <tr><td>#temp table</td><td>Has statistics, so the SELECT is planned for 1.8 million rows and books enough memory.</td><td>Still sorts 1.8 million rows every month, now in memory.</td></tr>
+                  <tr class="pcs-pickrow"><td>#temp with a clustered key in report order</td><td>Rows are stored sorted by LoanId, so the GROUP BY and ORDER BY need <b>no Sort at all</b>.</td><td>The INSERT may sort on the way in, but its estimate comes from Payment’s real statistics, so its memory is right.</td></tr>
+                  <tr><td><code>OPTION (RECOMPILE)</code> on the SELECT</td><td>At recompile the table variable’s real row count is visible.</td><td>Row count only, still no column statistics, so the guess for the GROUP BY result can still be poor.</td></tr>
+                  <tr><td>Deferred compilation <span class="ver">2019+</span></td><td>At compatibility level 150, a table variable’s real row count is used the first time the statement compiles.</td><td>This server is 2017. And it is still a row count, not statistics.</td></tr>
+                  <tr><td>Memory grant feedback</td><td>Adjusts the grant on later runs (batch mode 2017+, row mode 2019+ at level 150).</td><td>The report runs once a month, so the plan is usually gone before it can learn. SQL Server 2022 can keep the feedback in Query Store.</td></tr>
+                  <tr><td><code>MIN_GRANT_PERCENT</code> hint <span class="ver">2016+</span></td><td>Forces a bigger grant.</td><td>A fixed percentage ignores next month’s row count, and over-booking makes other queries queue for memory.</td></tr>
+                  <tr><td>More tempdb files, faster disk</td><td>Makes the spill hurt less.</td><td>It still spills. You paid for hardware to hide a 1-row guess.</td></tr>
+                </tbody>
+              </table></div>
+              <p><b>Chosen: a #temp table whose clustered key is the report’s order.</b></p>
+              <div class="codewrap"><pre class="code"><code>DROP TABLE IF EXISTS #MonthPay;
+CREATE TABLE #MonthPay (
+    LoanId    INT           NOT NULL,
+    PaymentId INT           NOT NULL,
+    Amount    DECIMAL(12,2) NOT NULL,
+    PRIMARY KEY CLUSTERED (LoanId, PaymentId)   -- stored in report order
+);
+
+INSERT #MonthPay (LoanId, PaymentId, Amount)
+SELECT LoanId, PaymentId, Amount
+FROM   dbo.Payment
+WHERE  PaidOn &gt;= @From AND PaidOn &lt; @To;
+
+SELECT LoanId, SUM(Amount) AS Paid, COUNT(*) AS Payments
+FROM   #MonthPay
+GROUP BY LoanId
+ORDER BY LoanId;</code></pre></div>
+              <p>Start the clustered key with the GROUP BY and ORDER BY columns, in the same order.<span class="whyline"><b>Why?</b> Because rows that already arrive sorted can be totalled as they stream past (a Stream Aggregate). No Sort means no memory grant to get wrong.</span></p>
+            </div>
+
+            <div class="pcs-panel" data-p="prove" hidden>
+<pre class="pcs-out">-- before: SELECT from @Pay
+Table '#A3F1C2D8'. Scan count 1, logical reads 6102, ...
+   CPU time = 4210 ms,  elapsed time = 21700 ms.
+
+-- after: SELECT from #MonthPay
+Table '#MonthPay____..._000000000012'. Scan count 1, logical reads 6180, ...
+   CPU time = 1180 ms,  elapsed time = 1460 ms.</pre>
+              <div class="pcs-plan" role="img" aria-label="Plan after the fix: SELECT, Stream Aggregate, ordered Clustered Index Scan of #MonthPay, no Sort">
+                <div class="pcs-op pcs-ok">
+                  <div class="pcs-nm">SELECT</div>
+                  <ul class="pcs-kv"><li class="pcs-good"><span>Memory grant</span><b>none needed</b></li></ul>
+                </div>
+                <div class="pcs-op pcs-kid">
+                  <div class="pcs-nm">Stream Aggregate</div>
+                  <ul class="pcs-kv">
+                    <li><span>Estimated rows</span><b>758,000</b></li>
+                    <li><span>Actual rows</span><b>760,000</b></li>
+                  </ul>
+                </div>
+                <div class="pcs-op pcs-kid2 pcs-ok">
+                  <div class="pcs-nm">Clustered Index Scan <span class="pcs-obj">[#MonthPay]</span></div>
+                  <ul class="pcs-kv">
+                    <li><span>Ordered</span><b>True</b></li>
+                    <li><span>Estimated rows</span><b>1,800,000</b></li>
+                    <li class="pcs-good"><span>Actual rows</span><b>1,800,000</b></li>
+                  </ul>
+                </div>
+              </div>
+              <p>Logical reads hardly changed, and that’s expected.<span class="whyline"><b>Why?</b> Because this case was never about reading too much. The time went on writing the sort to tempdb and reading it back. Pick the measurement that matches the problem: here, elapsed time.</span></p>
+              <div class="bench pcs-meter" id="pcsM3">
+                <div class="bench-bar">
+                  <span class="bench-label">Live demo · the month-end SELECT, before and after</span>
+                  <button type="button" class="btn" id="pcsM3Go">Apply the fix</button>
+                  <button type="button" class="btn ghost" id="pcsM3Re">Back to before</button>
+                </div>
+                <div class="plain"><b>In plain English</b><p>Same log scale: each grid step is 10 times the last. Watch which bars move. The reads stay put, because the data read is the same. CPU and elapsed time fall, because the Sort and its trips to tempdb are gone. Press <b>Apply the fix</b>.</p></div>
+                <div class="pcs-mrows" id="pcsM3B"></div>
+                <div class="pcs-axis" aria-hidden="true"><span></span><div><span>1</span><span>10</span><span>100</span><span>1k</span><span>10k</span><span>100k</span><span>1M</span></div><span></span></div>
+                <p class="verdict" id="pcsM3V" aria-live="polite"></p>
+                <p class="note">A model of a 1,800,000-payment month on SQL Server 2017, not a measurement.</p>
+              </div>
+              <p>Next month, check the job history and the XE session: no <code>sort_warning</code> events for the report.</p>
+            </div>
+
+            <div class="pcs-panel" data-p="take" hidden>
+              <div class="callout good">A spill is a memory booking made from a bad row estimate, and the estimate came from a table variable with no statistics. Use #temp tables for big intermediate results, and when a report sorts or groups, give the #temp a clustered key in that order so there is nothing to sort. Test with production-sized data.<span class="whyline"><b>Why?</b> Because 2,000 test rows fit in any memory grant. Spills only show up at full size, usually on the night it matters most.</span></div>
+            </div>
+
+            <div class="pcs-foot">
+              <button type="button" class="btn ghost pcs-prev">← Back</button>
+              <span class="pcs-pos note" aria-live="polite"></span>
+              <button type="button" class="btn ghost pcs-all">Show all steps</button>
+              <button type="button" class="btn pcs-next">Next →</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="sub">
+          <h3>Rules of thumb for performance work</h3>
+          <div class="rules">
+            <div><b>Find the query before you fix anything.</b><span>Query Store top queries, XE, or STATISTICS IO and TIME.<span class="whyline"><b>Why?</b> Because the query people blame is often not the one costing the most. Measuring first stops you tuning the wrong thing.</span></span></div>
+            <div><b>Reproduce with the real call.</b><span>The same proc, the same parameter types, production-sized data.<span class="whyline"><b>Why?</b> Because a copied query with your own DECLARE, or a small test database, can quietly be a different, faster query.</span></span></div>
+            <div><b>Find the first wrong estimate.</b><span>Read estimated vs actual rows from the right of the plan.<span class="whyline"><b>Why?</b> Because every operator to the left inherits that guess. The first wrong one is usually the cause; the rest are symptoms.</span></span></div>
+            <div><b>Read the warnings.</b><span>CONVERT_IMPLICIT, spill to tempdb, compiled vs runtime parameter values.<span class="whyline"><b>Why?</b> Because SQL Server often names the problem for you in a yellow triangle or a property, if you look.</span></span></div>
+            <div><b>Fix the cause, not the symptom.</b><span>Match types, cover the query, use #temp. Hints, forcing and hardware come last.<span class="whyline"><b>Why?</b> Because hiding a symptom leaves the cause in place to come back, and the hint or forced plan needs looking after forever.</span></span></div>
+            <div><b>Prove it with before and after numbers.</b><span>Same test, both sides. Re-test the case that used to be fast.<span class="whyline"><b>Why?</b> Because a fix that speeds up one user and slows down everyone else isn’t a fix. Only numbers show both.</span></span></div>
+          </div>
+        </div>
       </section>
 
       <!-- TYPES -->
@@ -6749,6 +8096,303 @@ END;</code></pre></div>
         </div>
       </section>
 
+      <!-- LOSTUPDATES -->
+      <section class="topic" id="lostupdates">
+        <header>
+          <div class="eyebrow">Concurrency</div>
+          <h2>Lost updates: when two people save the same loan</h2>
+        </header>
+        <p>Imagine the office keeps one paper form for each loan, and two staff members each take a photocopy home to update. Ana fixes the interest rate on her copy. Ben fixes the status on his. Ana hands hers in first, and the clerk files it. Then Ben hands his in, and the clerk throws away the filed form and keeps Ben’s copy, which still has the <em>old</em> rate. Nobody did anything wrong, nobody saw an error, and Ana’s fix is gone. That is a <b>lost update</b>, and every edit screen in every web app can do it.</p>
+        <div class="callout">Related lessons: <a href="#locking">Locking and isolation</a> (lock modes, UPDLOCK, and a short lost-update demo with deposits), <a href="#deadlocks">Deadlocks deep dive</a> (why read-then-update can also deadlock), <a href="#transactions">Transactions</a> (the race-free upsert), <a href="#procs">Stored procedure craft</a> (the error contract) and <a href="#errors">Error handling</a>. The <a href="#more">Stop lost updates with ROWVERSION</a> card is the short version of this lesson.</div>
+
+        <div class="sub">
+          <h3>The bug: the last save wins</h3>
+          <p>An edit screen works in three steps, and only the first and last touch the database:</p>
+          <ol class="lup-steps">
+            <li><b>Read.</b> The API runs a SELECT and sends loan 1042 to the browser.</li>
+            <li><b>Think.</b> The user reads, phones the broker, has a coffee and types. This can take minutes. The database knows nothing about it.</li>
+            <li><b>Save.</b> The browser posts the whole form back and the API runs <code>UPDATE dbo.Loan SET Rate = @Rate, Status = @Status WHERE LoanId = @Id</code>.</li>
+          </ol>
+          <p>If two people do this on the same loan at the same time, the second save writes back <b>every</b> field from its form, including fields that still hold what that person saw minutes ago. The first person’s change is overwritten with old data. Both saves report “1 row affected”.<span class="whyline"><b>Why?</b> Because the UPDATE only says “make the row look like this form”. It has no idea the form was filled in from a copy that went out of date while the user was typing.</span></p>
+          <div class="callout bad"><b>Locks and transactions can’t fix this on their own.</b> You can’t open a transaction in step 1 and commit it in step 3.<span class="whyline"><b>Why?</b> Because each web request borrows a connection and hands it back. A transaction held for minutes would block everyone needing that loan, and if the user closes the tab it never ends.</span></div>
+          <p>So the database needs a way to say, at save time, <b>“this row has changed since you read it”</b>. That is what the rest of this lesson builds.</p>
+        </div>
+
+        <div class="sub">
+          <h3>Watch it happen: two browser tabs</h3>
+          <div class="bench" id="lupT">
+            <div class="bench-bar">
+              <span class="bench-label">Live demo · two tabs, one loan</span>
+              <div class="seg" id="lupTM" role="group" aria-label="How the save is written">
+                <button type="button" data-v="none" aria-pressed="true">No check</button>
+                <button type="button" data-v="rv" aria-pressed="false">rowversion check</button>
+              </div>
+            </div>
+            <div class="bench-bar lup-btns">
+              <button type="button" class="btn" id="lupTS1">1. Ana edits rate</button>
+              <button type="button" class="btn ghost" id="lupTS2">2. Ben edits status</button>
+              <button type="button" class="btn ghost" id="lupTS3">3. Ana saves</button>
+              <button type="button" class="btn ghost" id="lupTS4">4. Ben saves</button>
+              <button type="button" class="btn ghost" id="lupTS5">5. Ben reloads and merges</button>
+              <button type="button" class="btn ghost" id="lupTP">Play all</button>
+              <button type="button" class="btn ghost" id="lupTR">Reset</button>
+            </div>
+            <div class="plain"><b>In plain English</b><p>Ana and Ben both open loan 1042 in their browsers: rate 6.19, status Active. Ana changes the rate, Ben changes the status, and they save one after the other. Press the steps in order. With <b>No check</b>, Ben’s save quietly puts the old rate back. With <b>rowversion check</b>, Ben’s save matches 0 rows, he gets a 409 Conflict, and step 5 merges the two changes.</p></div>
+            <div class="key"><span><i class="sw orange"></i>typed, not saved yet</span><span><i class="sw blue"></i>just written</span><span><i class="sw red"></i>change wiped out</span></div>
+            <div class="lup-board">
+              <div class="lup-card" id="lupTA"></div>
+              <div class="lup-card lup-dbc" id="lupTD"></div>
+              <div class="lup-card" id="lupTB"></div>
+            </div>
+            <div class="lup-banner" id="lupTX" aria-live="polite"></div>
+            <div class="lup-merge" id="lupTG"></div>
+            <div class="lup-log" id="lupTL"></div>
+            <div class="statebox kv3" id="lupTT"></div>
+            <div class="verdict" id="lupTV"></div>
+            <p class="note">A model, not a real server. The RowVer values are examples: the real numbers come from a database-wide counter, so they jump rather than going up by 1.</p>
+          </div>
+        </div>
+
+        <div class="sub">
+          <h3>Pessimistic or optimistic?</h3>
+          <p>There are two families of fix. <b>Pessimistic</b> means “assume someone will clash, so reserve the row first”. <b>Optimistic</b> means “assume nobody will clash, and check at save time that nobody did”.</p>
+          <div class="tbl-wrap"><table class="grid lup-cmp">
+            <thead><tr><th></th><th>Pessimistic: reserve first</th><th>Optimistic: check at save</th></tr></thead>
+            <tbody>
+              <tr><td>How</td><td>UPDLOCK in one short transaction, or a “checked out by” flag with an expiry time</td><td>A version check in the UPDATE’s WHERE, usually a rowversion column</td></tr>
+              <tr><td>Who pays</td><td>Everyone else waits, or is told “in use”</td><td>Only the second saver, who reloads and merges</td></tr>
+              <tr><td>Use for</td><td>Server-side read-modify-write inside one proc, or long jobs that are painful to redo, like a full credit assessment</td><td>Edit forms and APIs, where people think for minutes and clashes are rare</td></tr>
+              <tr><td>Watch out</td><td>Forgotten flags: someone goes to lunch with ten loans checked out</td><td>Must check <code>@@ROWCOUNT</code>, or the check does nothing</td></tr>
+            </tbody>
+          </table></div>
+          <p><b>Pessimistic, inside the server:</b> when one proc reads a value and then writes based on it, all within milliseconds, reserve the row with <code>UPDLOCK</code> in one transaction. See <a href="#locking">Locking</a> and the balance race further down.<span class="whyline"><b>Why?</b> Because the whole read-change-write happens in one call, the lock is held for milliseconds, not minutes, so nobody notices the wait.</span></p>
+          <p><b>Pessimistic, across requests:</b> if the business really wants “only one person edits a loan at a time”, use a flag in the row, never an open transaction. Claim it with one atomic UPDATE, and give it an expiry.</p>
+          <div class="codewrap"><pre class="code"><code>-- claim the loan for 15 minutes; one UPDATE, so two clicks can't both win
+UPDATE dbo.Loan
+SET    CheckedOutBy    = @UserId,
+       CheckedOutUntil = DATEADD(MINUTE, 15, SYSUTCDATETIME())
+WHERE  LoanId = @LoanId
+  AND (CheckedOutBy IS NULL
+       OR CheckedOutBy = @UserId
+       OR CheckedOutUntil &lt; SYSUTCDATETIME());
+
+IF @@ROWCOUNT = 0
+    THROW 50423, 'This loan is open for editing by someone else.', 1;</code></pre></div>
+          <p>The expiry matters more than the claim.<span class="whyline"><b>Why?</b> Because people close tabs, lose Wi-Fi and go home. Without an expiry, a loan stays locked until someone finds the person, and the flag turns into a support ticket.</span></p>
+          <p>Most edit screens should be <b>optimistic</b>.<span class="whyline"><b>Why?</b> Because two people editing the same loan in the same minute is rare. Optimistic checks cost nothing until a clash happens, and they never leave anything locked.</span></p>
+        </div>
+
+        <div class="sub">
+          <h3>rowversion, step by step</h3>
+          <p>A <code>rowversion</code> column holds an 8-byte binary number (<code>binary(8)</code>) that SQL Server sets for you. Each database has one counter. Every time a row in a table with a rowversion column is inserted or updated, the counter goes up and the row gets the new value. You can’t write to it yourself.</p>
+          <ul class="lup-list">
+            <li><b>It is not a date or time.</b> It only tells you “different from before”, never “when”.<span class="whyline"><b>Why?</b> Because it is just the next number from a counter shared by the whole database. It can’t be turned into a timestamp, so use a datetime2 column if you need “changed at”.</span></li>
+            <li><b>The old name <code>timestamp</code> is deprecated.</b> Write <code>rowversion</code> in new code. A table can have only one.<span class="whyline"><b>Why?</b> Because “timestamp” sounds like a date and confuses everyone, and Microsoft plans to remove the old name. Both make exactly the same column.</span></li>
+            <li><b>It changes on any update of the row</b>, including columns the form never shows, like a nightly interest job.<span class="whyline"><b>Why?</b> Because the counter doesn’t know which columns matter to you. A background job touching the row will also make the next save from the form a conflict.</span></li>
+          </ul>
+          <p><b>Step 1: add the column.</b> Adding it fills every existing row, so on a big table do it in a quiet window.</p>
+          <div class="codewrap"><pre class="code"><code>ALTER TABLE dbo.Loan ADD RowVer rowversion NOT NULL;</code></pre></div>
+          <p><b>Step 2: send it to the screen.</b> The read returns RowVer with the data. The UI doesn’t show it; it keeps it, like a receipt number, and sends it back with the save.</p>
+          <div class="codewrap"><pre class="code"><code>SELECT LoanId, Rate, Status, RowVer
+FROM   dbo.Loan
+WHERE  LoanId = @LoanId;</code></pre></div>
+          <p><b>Step 3: save only if the row is still the version the user saw.</b></p>
+          <div class="codewrap"><pre class="code"><code>CREATE OR ALTER PROCEDURE dbo.Loan_Save
+    @LoanId INT,
+    @Rate   DECIMAL(5,2),
+    @Status VARCHAR(20),
+    @RowVer BINARY(8)                         -- the version the user loaded
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET XACT_ABORT ON;
+    DECLARE @New TABLE (RowVer BINARY(8));
+
+    UPDATE dbo.Loan
+    SET    Rate = @Rate, Status = @Status
+    OUTPUT inserted.RowVer INTO @New          -- the new version
+    WHERE  LoanId = @LoanId
+      AND  RowVer = @RowVer;                  -- still the row the user saw?
+
+    IF @@ROWCOUNT = 0                         -- read it on the very next line
+    BEGIN
+        IF NOT EXISTS (SELECT 1 FROM dbo.Loan WHERE LoanId = @LoanId)
+            THROW 50404, 'Loan not found. It may have been deleted.', 1;
+        THROW 50409, 'Someone else changed this loan. Reload and try again.', 1;
+    END;
+
+    SELECT RowVer FROM @New;                  -- the UI needs it for the next save
+END;</code></pre></div>
+          <div class="rules">
+            <div><b>Always check <code>@@ROWCOUNT</code>.</b><span>A WHERE that matches nothing is not an error; it just changes 0 rows.<span class="whyline"><b>Why?</b> Because without the check, the stale save does nothing and the user sees “Saved!”. Their change vanishes instead of the other person’s, which is still a lost update.</span></span></div>
+            <div><b>Read it straight away.</b><span>Put <code>IF @@ROWCOUNT = 0</code> on the line right after the UPDATE.<span class="whyline"><b>Why?</b> Because almost every statement resets @@ROWCOUNT, even a SET. <code>SET NOCOUNT ON</code> does not affect it; it only stops the “rows affected” messages.</span></span></div>
+            <div><b>0 rows has two meanings.</b><span>Deleted, or changed. Check which, and throw a different error for each.<span class="whyline"><b>Why?</b> Because “someone changed it, reload” and “it no longer exists” need different screens. Telling a user to reload a loan that was deleted just fails again.</span></span></div>
+            <div><b>Throw a specific error number.</b><span>The API maps 50409 to HTTP <b>409 Conflict</b> and 50404 to 404.<span class="whyline"><b>Why?</b> Because the app must tell “someone beat you to it” apart from a real failure. A generic error ends up as a 500 page and a lost edit.</span></span></div>
+            <div><b>Return the new RowVer.</b><span><code>OUTPUT inserted.RowVer</code> gives the version after the save.<span class="whyline"><b>Why?</b> Because the screen must send the new version on its next save. Keeping the old one makes the user’s second save clash with their own first save.</span></span></div>
+            <div><b>Use OUTPUT … INTO if the table has triggers.</b><span>A bare <code>OUTPUT</code> with no INTO fails on a table with enabled triggers (Msg 334).<span class="whyline"><b>Why?</b> Because SQL Server can’t return rows straight to the caller while a trigger may still change them. Capturing them in a table variable first is always allowed.</span></span></div>
+          </div>
+        </div>
+
+        <div class="sub">
+          <h3>Other ways to spot a change</h3>
+          <p>rowversion is the usual choice in SQL Server, but you will meet these too:</p>
+          <div class="tbl-wrap"><table class="grid lup-alt">
+            <thead><tr><th>Check</th><th>The WHERE looks like</th><th>Good</th><th>Watch out</th></tr></thead>
+            <tbody>
+              <tr><td>All original values</td><td><code>AND Rate = @OrigRate AND Status = @OrigStatus</code></td><td>No new column; can check only the fields the user changed</td><td>NULLs: <code>= NULL</code> is never TRUE, so each nullable column needs <code>OR (Col IS NULL AND @Orig IS NULL)</code>. Long WHERE, easy to forget a column.</td></tr>
+              <tr><td>ModifiedAt datetime2</td><td><code>AND ModifiedAt = @ModifiedAtYouRead</code></td><td>Also tells you <em>when</em></td><td>Precision: JavaScript dates keep only milliseconds, so a datetime2(7) value that went through the browser usually comes back cut short and no longer matches. Clocks: app servers disagree. Any write path that forgets to set it hides changes.</td></tr>
+              <tr><td>Integer Version</td><td><code>AND Version = @Version</code>, with <code>SET Version = Version + 1</code></td><td>Readable (version 7), works the same in any database</td><td>Every write path must remember the +1, or its changes are invisible to the check</td></tr>
+              <tr><td>rowversion</td><td><code>AND RowVer = @RowVer</code></td><td>Set by SQL Server on every insert and update; nothing to forget</td><td>Changes on <em>any</em> update, so background jobs cause extra conflicts</td></tr>
+            </tbody>
+          </table></div>
+          <div class="codewrap"><pre class="code"><code>-- integer version: you own the counter
+UPDATE dbo.Loan
+SET    Rate = @Rate, Status = @Status, Version = Version + 1
+OUTPUT inserted.Version INTO @New
+WHERE  LoanId = @LoanId
+  AND  Version = @Version;</code></pre></div>
+          <p>Pick one check per table and make every write path use it.<span class="whyline"><b>Why?</b> Because one proc or job that updates without the check, or without bumping the version, quietly reopens the hole for every screen.</span></p>
+          <p class="note">For NULL-safe comparisons in the “all original values” style, see <a href="#nulls">NULL traps</a>.</p>
+        </div>
+
+        <div class="sub">
+          <h3>The app side: EF Core, ETags and the conflict screen</h3>
+          <p><b>Entity Framework Core</b> does the version check for you once you mark the property as a <b>concurrency token</b>. With <code>[Timestamp]</code> (or <code>IsRowVersion()</code>) on a <code>byte[]</code> property, every UPDATE and DELETE it generates adds <code>AND RowVer = @original</code>, and if 0 rows change, <code>SaveChanges</code> throws <code>DbUpdateConcurrencyException</code>.</p>
+          <div class="codewrap"><pre class="lup-cs"><code>public class Loan
+{
+    public int LoanId { get; set; }
+    public decimal Rate { get; set; }
+    public string Status { get; set; } = "";
+
+    [Timestamp]                     // or: .Property(l =&gt; l.RowVer).IsRowVersion()
+    public byte[] RowVer { get; set; } = default!;
+}
+
+// PUT /loans/1042: the loan was read in an earlier request
+var loan = await db.Loans.FindAsync(dto.LoanId);
+if (loan is null) return NotFound();
+
+// the version the USER saw, not the one just loaded
+db.Entry(loan).Property(l =&gt; l.RowVer).OriginalValue = dto.RowVer;
+loan.Rate = dto.Rate;
+loan.Status = dto.Status;
+
+try
+{
+    await db.SaveChangesAsync();      // UPDATE ... WHERE LoanId = @p AND RowVer = @p
+    return Ok(new { loan.RowVer });   // EF reads back the new version
+}
+catch (DbUpdateConcurrencyException)
+{
+    return Conflict();                // 409: reload and merge
+}</code></pre></div>
+          <p>The <code>OriginalValue</code> line is the one people miss.<span class="whyline"><b>Why?</b> Because EF compares against the version it loaded a moment ago in this request, which is always current. Without that line the check passes every time and the lost update is back.</span></p>
+          <p>Don’t catch the exception and just save again. Show it to the user.<span class="whyline"><b>Why?</b> Because “retry until it works” means the second person always wins, which is exactly the lost update you set out to stop.</span></p>
+          <p><b>HTTP APIs</b> have a standard way to carry the version: the <b>ETag</b> header on the GET, and <b>If-Match</b> on the PUT. If the version no longer matches, the API answers <b>412 Precondition Failed</b>. If your API puts the version in the JSON body instead, answer <b>409 Conflict</b>. Pick one and use it everywhere.</p>
+          <div class="codewrap"><pre class="lup-cs"><code>GET /loans/1042
+200 OK
+ETag: "AAAAAAAAB9E="                 &lt;- RowVer 0x00000000000007D1, base64
+
+PUT /loans/1042
+If-Match: "AAAAAAAAB9E="
+412 Precondition Failed              &lt;- someone saved first</code></pre></div>
+          <p>An API can also answer <b>428 Precondition Required</b> when a PUT arrives with no If-Match at all.<span class="whyline"><b>Why?</b> Because an old client that never sends the version would otherwise skip the check and overwrite whatever is there.</span></p>
+          <p><b>What to show the user.</b> From simplest to best:</p>
+          <ol class="lup-steps">
+            <li><b>Reload:</b> “Someone changed this loan. Reload?” Keep what they typed on screen so it isn’t lost.<span class="whyline"><b>Why?</b> Because the cheapest fix is still honest, but making someone retype ten minutes of work teaches them to hate the check.</span></li>
+            <li><b>Show both:</b> for each field, “your value” next to “current value”, and let them choose.<span class="whyline"><b>Why?</b> Because the user knows which value is right for the business. The database only knows that two people disagree.</span></li>
+            <li><b>Merge field by field:</b> keep the values the form first loaded. A field only one side changed takes that side’s value automatically. Ask only when both changed the same field.<span class="whyline"><b>Why?</b> Because most clashes touch different fields, like Ana’s rate and Ben’s status, so most of them merge with no question at all.</span></li>
+          </ol>
+        </div>
+
+        <div class="sub">
+          <h3>The same race inside one procedure</h3>
+          <p>Lost updates don’t need a web form. Any code that <b>reads a value into a variable and then writes back a value worked out from it</b> can lose an update, even if it all takes 2 milliseconds. Under the default READ COMMITTED, the shared lock from the read is let go straight away, so two sessions can both read the same old value.</p>
+          <div class="bench" id="lupB">
+            <div class="bench-bar">
+              <span class="bench-label">Live demo · two redraws at the same moment</span>
+              <div class="seg mono" id="lupBM" role="group" aria-label="How the proc is written">
+                <button type="button" data-v="naive" aria-pressed="true">Read, then write</button>
+                <button type="button" data-v="atomic" aria-pressed="false">One atomic UPDATE</button>
+              </div>
+              <button type="button" class="btn" id="lupBP">Play</button>
+            </div>
+            <div class="plain"><b>In plain English</b><p>Loan 1042 has 100 in its redraw account: extra repayments the borrower can take back out. The borrower asks for 30 on the app and 50 at the branch at the same moment, so two sessions run the redraw proc together. 80 goes out, so 20 should be left. Press <b>Play</b> for each way of writing the proc.</p></div>
+            <div class="lup-meter"><div class="lup-mfill" id="lupBF"></div><span class="lup-mlbl" id="lupBN"></span></div>
+            <div class="lup-log" id="lupBL"></div>
+            <div class="statebox kv4" id="lupBS"></div>
+            <div class="verdict" id="lupBV"></div>
+          </div>
+          <div class="codewrap"><pre class="code"><code>-- WRONG: two sessions can both read 100
+SELECT @Bal = RedrawBalance FROM dbo.Loan WHERE LoanId = @LoanId;
+IF @Bal &gt;= @Amount
+    UPDATE dbo.Loan SET RedrawBalance = @Bal - @Amount WHERE LoanId = @LoanId;
+
+-- RIGHT: check and change in one statement
+UPDATE dbo.Loan
+SET    RedrawBalance = RedrawBalance - @Amount
+WHERE  LoanId = @LoanId
+  AND  RedrawBalance &gt;= @Amount;
+IF @@ROWCOUNT = 0
+    THROW 50402, 'Not enough redraw available.', 1;
+
+-- ALSO RIGHT, when you must read first: reserve the row until COMMIT
+BEGIN TRAN;
+    SELECT @Bal = RedrawBalance
+    FROM   dbo.Loan WITH (UPDLOCK)
+    WHERE  LoanId = @LoanId;
+    -- ... business rules ...
+    UPDATE dbo.Loan SET RedrawBalance = @Bal - @Amount WHERE LoanId = @LoanId;
+COMMIT;</code></pre></div>
+          <p>Do the maths in the UPDATE: <code>SET RedrawBalance = RedrawBalance - @Amount</code>.<span class="whyline"><b>Why?</b> Because one UPDATE reads and writes the row while holding its lock, so the second session always starts from the first one’s result.</span></p>
+          <p>Put the rule in the WHERE too: <code>AND RedrawBalance &gt;= @Amount</code>.<span class="whyline"><b>Why?</b> Because a check done in an earlier SELECT can be out of date by the time the UPDATE runs. In the WHERE it is checked on the locked row itself.</span></p>
+          <p>If you must read first, use <code>UPDLOCK</code> inside a transaction. For one existing row, UPDLOCK alone is enough; <code>HOLDLOCK</code> is for rows that might not exist yet (next card). <a href="#deadlocks">Deadlocks</a> shows why plain HOLDLOCK on a read can deadlock instead.<span class="whyline"><b>Why?</b> Because only one session can hold the U lock, so the second waits at its SELECT and then reads the saved value, not the old one.</span></p>
+
+          <h3>The upsert race: “if it isn’t there, insert it”</h3>
+          <p>Checking whether a row exists and then inserting it has the same gap. Two sessions both run <code>IF NOT EXISTS</code>, both see nothing, and both insert. With no unique constraint you get <b>duplicate rows</b>. With one, the second session gets <b>error 2627</b> (or 2601 for a unique index) instead.</p>
+          <div class="codewrap"><pre class="code"><code>-- WRONG: both sessions can pass the check
+IF NOT EXISTS (SELECT 1 FROM dbo.BrokerRate
+               WHERE BrokerId = @BrokerId AND ProductCode = @ProductCode)
+    INSERT dbo.BrokerRate (BrokerId, ProductCode, Rate)
+    VALUES (@BrokerId, @ProductCode, @Rate);
+
+-- 1. the real guard: the database refuses a second row
+ALTER TABLE dbo.BrokerRate
+    ADD CONSTRAINT UQ_BrokerRate_Broker_Product UNIQUE (BrokerId, ProductCode);
+
+-- 2. the race-free upsert: one session at a time per key
+BEGIN TRAN;
+    UPDATE dbo.BrokerRate WITH (UPDLOCK, HOLDLOCK)
+    SET    Rate = @Rate
+    WHERE  BrokerId = @BrokerId AND ProductCode = @ProductCode;
+
+    IF @@ROWCOUNT = 0
+        INSERT dbo.BrokerRate (BrokerId, ProductCode, Rate)
+        VALUES (@BrokerId, @ProductCode, @Rate);
+COMMIT;</code></pre></div>
+          <p>Always add the unique constraint, even with the locking pattern.<span class="whyline"><b>Why?</b> Because the constraint protects every code path, including the import script nobody reviewed. Its index also keeps HOLDLOCK’s range lock small instead of locking much of the table.</span></p>
+          <p><code>HOLDLOCK</code> locks the key even when the row doesn’t exist yet, so the second session waits instead of inserting a twin. The <a href="#transactions">Transactions</a> lesson shows the same idea with <code>IF EXISTS</code>.<span class="whyline"><b>Why?</b> Because a normal lock needs a row to sit on. HOLDLOCK (SERIALIZABLE) locks the gap where the row would go, and UPDLOCK stops two sessions sharing that check.</span></p>
+        </div>
+
+        <div class="sub">
+          <h3>Saving only the changed fields helps, but isn’t a fix</h3>
+          <p>If the form sends only what the user changed, the save becomes <code>UPDATE dbo.Loan SET Status = 'Hardship' WHERE LoanId = 1042</code>, and Ben no longer writes back Ana’s old rate. That is a good habit and removes most of these clashes.<span class="whyline"><b>Why?</b> Because a field you didn’t touch is never written, so it can’t be overwritten with the stale copy from your screen.</span></p>
+          <p>It doesn’t remove them all. Two people changing the <b>same</b> field still lose one change, and fields that belong together can end up mixed: Ana lowers the rate because the loan is Active, while Ben moves it to Hardship, where a different rate applies. Keep the version check as well.<span class="whyline"><b>Why?</b> Because the version check catches every clash. Patching only shrinks the damage of the ones nobody notices.</span></p>
+        </div>
+
+        <div class="sub">
+          <h3>Rules of thumb for lost updates</h3>
+          <div class="rules">
+            <div><b>Every edit form needs a version check.</b><span>Read RowVer with the data, send it back, compare it in the UPDATE’s WHERE.<span class="whyline"><b>Why?</b> Because without it, two people editing the same record is a silent data loss bug waiting for a busy day.</span></span></div>
+            <div><b>Never keep a transaction open while a user thinks.</b><span>Transactions last milliseconds; checks happen at save time.<span class="whyline"><b>Why?</b> Because a transaction held across a web request blocks everyone needing that row, and may never end if the tab is closed.</span></span></div>
+            <div><b>0 rows means stop.</b><span>Check <code>@@ROWCOUNT</code> right after the UPDATE: deleted (404) or changed (409 / 412).<span class="whyline"><b>Why?</b> Because an UPDATE that matched nothing doesn’t fail. Unless you check, the user is told “saved” and their change is gone.</span></span></div>
+            <div><b>Show conflicts, don’t auto-retry.</b><span>Reload, show both values, or merge field by field.<span class="whyline"><b>Why?</b> Because an automatic retry just makes the last saver win again, which is the bug you were fixing.</span></span></div>
+            <div><b>Do the maths in SQL.</b><span><code>SET Balance = Balance - @x WHERE … AND Balance &gt;= @x</code>, not read-then-write.<span class="whyline"><b>Why?</b> Because one statement reads and writes under the same lock, so two sessions can never both start from the same old value.</span></span></div>
+            <div><b>Upserts: unique constraint plus UPDLOCK, HOLDLOCK.</b><span>The constraint is the guard; the hints stop the error happening.<span class="whyline"><b>Why?</b> Because “check, then insert” has a gap two sessions can both slip through, and only a constraint stops every path, forever.</span></span></div>
+          </div>
+        </div>
+      </section>
+
       <!-- DEPLOY -->
       <section class="topic" id="deploy">
         <header>
@@ -8900,6 +10544,341 @@ GROUP BY t.name ORDER BY rows DESC;</code></pre></div></article>
           </div>
           <p class="note" id="qzCount"></p>
           <div class="qz-cheat" id="qzCheat"></div>
+        </div>
+      </section>
+
+      <!-- STYLEGUIDE -->
+      <section class="topic" id="styleguide">
+        <header>
+          <div class="eyebrow">Working on a team</div>
+          <h2>T-SQL style guide: code your team can read</h2>
+        </header>
+        <p>A newspaper has a <b>house style</b>: every journalist writes dates, numbers and names the same way. Readers never notice it, but they would notice if every article looked different. A team’s SQL needs the same thing. Whoever wrote a query, the next person should be able to read it at a glance, because code is read far more often than it is written: in reviews, in bug hunts at 2 a.m., and by you, a year from now, with no memory of it.</p>
+        <div class="callout">Related lessons: <a href="#review">Code review checklist</a> (the red flags that make code <em>wrong</em>, slow or unsafe: this lesson is only about making it <em>readable</em>), <a href="#modelling">Data modelling</a> (naming tables and columns), <a href="#procs">Stored procedure craft</a> (schema prefixes and the <code>sp_</code> trap), <a href="#joins">JOINs</a>, <a href="#ctes">CTEs, views and functions</a> and <a href="#errors">Error handling</a>.</div>
+
+        <div class="sub">
+          <h3>Style is about readers, not about SQL Server</h3>
+          <p>SQL Server doesn’t care about upper case, line breaks or alias letters. A one-line jumble and a neatly laid-out query return the same rows. Style rules exist only for the <b>people</b> who read the code.<span class="whyline"><b>Why?</b> Because a reader who has to decode the layout has less attention left for the logic, and that is where the real bugs hide.</span></p>
+          <p>Many style choices have no right answer: upper or lower case keywords, commas at the start or the end of a line. Those are marked <span class="pill">team choice</span> below. <b>Pick one, write it down, and use it everywhere.</b> We still say which one this guide uses.<span class="whyline"><b>Why?</b> Because mixed styles make every file look different, and teams that argue the same choice in every review waste time a one-page style doc would save.</span></p>
+          <p>When you edit an existing codebase, <b>follow the style that is already there</b>, even if this guide would choose differently.<span class="whyline"><b>Why?</b> Because one file in two styles is harder to read than either style alone, and restyling old code hides the real change in a sea of edits.</span></p>
+
+          <div class="bench" id="styF">
+            <div class="bench-bar">
+              <span class="bench-label">Live demo · one messy query, six rules</span>
+            </div>
+            <div class="bench-bar">
+              <div class="seg sty-seg" id="styFB" role="group" aria-label="Style rule to apply">
+                <button type="button" data-v="layout" aria-pressed="true">Layout</button>
+                <button type="button" data-v="keywords" aria-pressed="false">Keywords</button>
+                <button type="button" data-v="aliases" aria-pressed="false">Aliases</button>
+                <button type="button" data-v="schema" aria-pressed="false">Schema</button>
+                <button type="button" data-v="columns" aria-pressed="false">Explicit columns</button>
+                <button type="button" data-v="joins" aria-pressed="false">ANSI joins</button>
+                <button type="button" data-v="all" aria-pressed="false">All</button>
+              </div>
+            </div>
+            <div class="plain"><b>In plain English</b><p>The query below lists loans in arrears for borrowers in NSW, with their broker. It works, but it is hard to read. Each button applies <b>one</b> style rule to the original, so you can see exactly what that rule changes (marked in colour). <b>All</b> applies all six at once.</p></div>
+            <div class="sty-cap">Before: as it was written</div>
+            <div class="codewrap"><pre class="code"><code>select * from broker a, loan b, Borrower c where b.BrokerId=a.BrokerId
+and b.borrowerid = c.BorrowerId and b.Status='Arrears' AND c.StateCode = 'NSW'
+order by b.Balance DESC</code></pre></div>
+            <div class="sty-cap" id="styFC">After</div>
+            <div class="codewrap"><pre class="code"><code id="styFQ"></code></pre></div>
+            <div class="key"><span><i class="sw sty-sw-chg"></i>changed by this rule</span></div>
+            <div class="statebox kv3" id="styFS"></div>
+            <div class="verdict" id="styFV" aria-live="polite"></div>
+            <p class="note">Hand-written stages, not a real formatter. Every version returns the same loans; only <b>Explicit columns</b> changes which columns come back.</p>
+          </div>
+        </div>
+
+        <div class="sub">
+          <h3>Layout: one idea per line</h3>
+          <div class="codewrap"><pre class="code"><code>SELECT  l.LoanId,
+        b.FullName AS BorrowerName,
+        br.BrokerName,
+        l.Balance
+FROM dbo.Loan AS l
+    INNER JOIN dbo.Borrower AS b
+        ON b.BorrowerId = l.BorrowerId
+    LEFT JOIN dbo.Broker AS br
+        ON br.BrokerId = l.BrokerId
+WHERE l.Status = 'Arrears'
+    AND l.Balance &gt; 1000
+ORDER BY l.Balance DESC;</code></pre></div>
+          <div class="rules">
+            <div><b>One clause per line.</b><span><code>SELECT</code>, <code>FROM</code>, each <code>JOIN</code>, <code>WHERE</code>, <code>GROUP BY</code>, <code>HAVING</code>, <code>ORDER BY</code> each start a new line.<span class="whyline"><b>Why?</b> Because the eye can jump straight to “where does it filter?”, and changing one clause changes one line, so the review diff shows exactly what moved.</span></span></div>
+            <div><b>One column per line in long lists.</b><span>Three short columns can share a line; beyond that, one per line.<span class="whyline"><b>Why?</b> Because a column added or removed is then a one-line change, and nobody has to scroll sideways to find the fifth column.</span></span></div>
+            <div><b>Indent what belongs to something.</b><span>Each <code>JOIN</code> under <code>FROM</code>, its <code>ON</code> under the join, extra <code>AND</code> conditions under <code>WHERE</code>, and the inside of a CTE or subquery one level in.<span class="whyline"><b>Why?</b> Because indentation shows the shape of the query before you read a word, like paragraphs and bullet points in an essay.</span></span></div>
+            <div><b>Spaces around operators.</b><span><code>l.Balance &gt; 1000</code>, not <code>l.Balance&gt;1000</code>.<span class="whyline"><b>Why?</b> Because squashed comparisons are easy to misread, and <code>&lt;</code>, <code>&lt;=</code> and <code>&lt;&gt;</code> look alike when crammed together.</span></span></div>
+            <div><b>Keep lines under about 100–120 characters.</b> <span class="pill">team choice</span><span>Break long expressions at a logical point, such as before <code>AND</code>.<span class="whyline"><b>Why?</b> Because review tools and split screens show about that much. A long line hides its end, and the end is often where the mistake is.</span></span></div>
+            <div><b>Spaces or tabs, and how many.</b> <span class="pill">team choice</span><span>This guide uses 4 spaces.<span class="whyline"><b>Why?</b> Because tabs show at different widths in different tools, so carefully lined-up code can turn ragged. Spaces look the same everywhere.</span></span></div>
+          </div>
+          <p><b>Trailing or leading commas</b> <span class="pill">team choice</span>. Both are fine; mixing them is not.</p>
+          <div class="sty-two">
+            <div class="codewrap"><pre class="code"><code>-- trailing: reads like a normal list
+SELECT l.LoanId,
+       l.Balance,
+       l.Status
+FROM dbo.Loan AS l;</code></pre></div>
+            <div class="codewrap"><pre class="code"><code>-- leading: easy to comment out a line
+SELECT l.LoanId
+     , l.Balance
+     , l.Status
+FROM dbo.Loan AS l;</code></pre></div>
+          </div>
+          <p>This guide uses trailing commas. Leading commas make it easy to comment out or add the last column without touching the line above.<span class="whyline"><b>Why?</b> Because each style makes a different edit easy. Neither is wrong, so the only bad choice is using both in one codebase.</span></p>
+          <div class="codewrap"><pre class="code"><code>-- a CTE: the inside is indented, the closing bracket lines up with WITH
+WITH Overdue AS (
+    SELECT LoanId, BorrowerId, Balance
+    FROM dbo.Loan
+    WHERE Status = 'Arrears'
+)
+SELECT o.LoanId, b.FullName, o.Balance
+FROM Overdue AS o
+    INNER JOIN dbo.Borrower AS b
+        ON b.BorrowerId = o.BorrowerId;</code></pre></div>
+        </div>
+
+        <div class="sub">
+          <h3>Keywords and semicolons</h3>
+          <div class="rules">
+            <div><b>UPPER or lower case keywords: pick one.</b> <span class="pill">team choice</span><span>This guide uses UPPER case keywords (<code>SELECT</code>, <code>FROM</code>) and writes names exactly as they were created (<code>BorrowerId</code>, not <code>borrowerid</code>).<span class="whyline"><b>Why?</b> Because SQL Server ignores keyword case, so consistency is what helps the reader. Upper case keywords stand out from names even without colour.</span></span></div>
+            <div><b>Spell names the way they were declared.</b><span><code>dbo.Loan</code> and <code>BorrowerId</code>, every time.<span class="whyline"><b>Why?</b> Because on a database with a case-sensitive collation, <code>loan</code> and <code>Loan</code> are different names. Code that works on your laptop can fail there.</span></span></div>
+            <div><b>End every statement with a semicolon.</b><span>Most statements still run without one, but Microsoft lists “not ending statements with a semicolon” as deprecated.<span class="whyline"><b>Why?</b> Because some statements already require it, and putting it everywhere means you never have to remember which ones.</span></span></div>
+            <div><b>Where it is required today.</b><span>The statement <b>before</b> a CTE’s <code>WITH</code>; the statement <b>before</b> <code>THROW</code>; and the end of every <code>MERGE</code>.<span class="whyline"><b>Why?</b> Because without the semicolon SQL Server can’t tell where the previous statement ends, so it reports a syntax error instead of running your code.</span></span></div>
+          </div>
+          <div class="codewrap"><pre class="code"><code>DECLARE @LoanId INT = 42;        -- required: a CTE comes next
+
+WITH Due AS (
+    SELECT LoanId, Balance
+    FROM dbo.Loan
+    WHERE LoanId = @LoanId
+)
+SELECT LoanId, Balance
+FROM Due;
+
+BEGIN TRY
+    UPDATE dbo.Loan SET Balance = Balance - 250 WHERE LoanId = @LoanId;
+END TRY
+BEGIN CATCH
+    IF @@TRANCOUNT &gt; 0 ROLLBACK;  -- required: THROW comes next
+    THROW;
+END CATCH;</code></pre></div>
+          <p class="note">You will see <code>;WITH</code> in old code: a semicolon stuck to the front of the CTE because the line above might not end with one. It works, but ending every statement properly makes it unnecessary.</p>
+        </div>
+
+        <div class="sub">
+          <h3>Aliases: short, meaningful, everywhere</h3>
+          <div class="codewrap"><pre class="code"><code>SELECT l.LoanId,
+       b.FullName AS BorrowerName,
+       SUM(p.Amount) AS TotalPaid
+FROM dbo.Loan AS l
+    INNER JOIN dbo.Borrower AS b
+        ON b.BorrowerId = l.BorrowerId
+    LEFT JOIN dbo.Payment AS p
+        ON p.LoanId = l.LoanId
+GROUP BY l.LoanId, b.FullName;</code></pre></div>
+          <div class="rules">
+            <div><b>Short aliases that hint at the table.</b><span><code>l</code> for Loan, <code>b</code> for Borrower, <code>br</code> for Broker, <code>p</code> for Payment. Never <code>a</code>, <code>b</code>, <code>c</code> in table order.<span class="whyline"><b>Why?</b> Because with <code>a</code>/<code>b</code>/<code>c</code> the reader must scroll back to the FROM to decode every column. <code>l.Balance</code> says “the loan’s balance” on its own.</span></span></div>
+            <div><b>Use the same alias for the same table across your code.</b><span>If Loan is <code>l</code> in one proc, make it <code>l</code> in the next.<span class="whyline"><b>Why?</b> Because readers learn the letters once. A team list of usual aliases (Loan = l, Borrower = b) costs nothing.</span></span></div>
+            <div><b>Qualify every column once there is more than one table.</b><span><code>l.Status</code>, not <code>Status</code>.<span class="whyline"><b>Why?</b> Because the reader shouldn’t need to know which table has a Status column. And if someone later adds Status to Borrower, an unqualified name stops the query with an “ambiguous column” error.</span></span></div>
+            <div><b>Use <code>AS</code> for column aliases.</b><span><code>SUM(p.Amount) AS TotalPaid</code>.<span class="whyline"><b>Why?</b> Because without <code>AS</code>, a missing comma silently turns the next column into an alias: <code>SELECT LoanId Balance</code> returns LoanId under the name Balance.</span></span></div>
+            <div><b><code>TotalPaid = SUM(p.Amount)</code> also works.</b> <span class="pill">team choice</span><span>Some teams like the name first. This guide uses <code>AS</code>. Never quote the alias like <code>'TotalPaid' = …</code>.<span class="whyline"><b>Why?</b> Because both styles are valid T-SQL, so pick one. But a string literal as an alias with <code>=</code> is listed by Microsoft as deprecated.</span></span></div>
+            <div><b><code>AS</code> before table aliases.</b> <span class="pill">team choice</span><span><code>FROM dbo.Loan AS l</code> or <code>FROM dbo.Loan l</code>. This guide writes <code>AS</code>.<span class="whyline"><b>Why?</b> Because both mean the same, but writing it every time makes the alias easy to spot and matches how column aliases look.</span></span></div>
+          </div>
+        </div>
+
+        <div class="sub">
+          <h3>Schema names and explicit column lists</h3>
+          <div class="rules">
+            <div><b>Always write the schema.</b><span><code>dbo.Loan</code>, <code>EXEC dbo.Loan_ApplyPayment</code>, everywhere. More in <a href="#procs">Stored procedure craft</a>.<span class="whyline"><b>Why?</b> Because SQL Server then knows exactly which object you mean, skips the default-schema lookup, and the reader never wonders which Loan table it is.</span></span></div>
+            <div><b>It also helps plan reuse.</b><span>An unqualified name can mean different objects for users with different default schemas.<span class="whyline"><b>Why?</b> Because SQL Server can’t safely share one cached plan between those users, so it may compile and keep extra copies of the same query.</span></span></div>
+            <div><b>Name the columns in app code and views.</b><span><code>SELECT l.LoanId, l.Balance</code>, not <code>SELECT *</code>. The speed cost is in the <a href="#review">review checklist</a>.<span class="whyline"><b>Why?</b> Because the reader sees exactly what comes back, and a column added to the table next year can’t quietly change what the app or report receives.</span></span></div>
+            <div><b>A view with <code>SELECT *</code> freezes its columns.</b><span>Its column list is fixed when the view is created; columns added later don’t appear until it is refreshed (<code>sp_refreshview</code>) or altered.<span class="whyline"><b>Why?</b> Because the view looks like “all columns” but isn’t, and after columns are dropped or reordered a stale view can even show values under the wrong names.</span></span></div>
+            <div><b>Always list the columns in an INSERT.</b><span><code>INSERT dbo.Payment (LoanId, Amount, PaidOnUtc) VALUES (…)</code><span class="whyline"><b>Why?</b> Because without the list, adding a column breaks the INSERT, and swapping two columns of the same type silently stores values in the wrong place.</span></span></div>
+            <div><b><code>SELECT *</code> is fine inside <code>EXISTS</code>.</b><span><code>IF EXISTS (SELECT * FROM dbo.Payment WHERE LoanId = 42)</code>, and in quick one-off exploring.<span class="whyline"><b>Why?</b> Because EXISTS only asks “is there a row?” and never reads the select list, so <code>*</code> costs nothing there and reads naturally.</span></span></div>
+          </div>
+        </div>
+
+        <div class="sub">
+          <h3>Joins: say how tables connect, in the right place</h3>
+          <div class="sty-two">
+            <div class="codewrap"><pre class="code"><code>-- old comma style: the join hides in WHERE
+SELECT l.LoanId, b.FullName
+FROM dbo.Loan AS l, dbo.Borrower AS b
+WHERE b.BorrowerId = l.BorrowerId
+    AND l.Status = 'Arrears';</code></pre></div>
+            <div class="codewrap"><pre class="code"><code>-- ANSI style: ON connects, WHERE filters
+SELECT l.LoanId, b.FullName
+FROM dbo.Loan AS l
+    INNER JOIN dbo.Borrower AS b
+        ON b.BorrowerId = l.BorrowerId
+WHERE l.Status = 'Arrears';</code></pre></div>
+          </div>
+          <div class="rules">
+            <div><b>Always use <code>JOIN … ON</code>, never commas.</b><span>Both return the same rows here, but only one is easy to check.<span class="whyline"><b>Why?</b> Because in the comma style, forgetting one line of the WHERE pairs every loan with every borrower. With JOIN, a join without its ON is a syntax error.</span></span></div>
+            <div><b>Keep join conditions in <code>ON</code> and filters in <code>WHERE</code>.</b><span>How tables connect goes next to the join; which rows you want goes in WHERE.<span class="whyline"><b>Why?</b> Because the reader can check each join on its own line. (For a LEFT JOIN, where a condition goes can change the result: see <a href="#joins">JOINs</a>.)</span></span></div>
+            <div><b>Write the join type: <code>INNER JOIN</code>, <code>LEFT JOIN</code>.</b> <span class="pill">team choice</span><span>A bare <code>JOIN</code> means INNER; this guide spells it out. <code>LEFT JOIN</code> and <code>LEFT OUTER JOIN</code> are the same.<span class="whyline"><b>Why?</b> Because a mix of INNER and LEFT joins reads clearly when every join says what it is, and nobody has to remember the default.</span></span></div>
+            <div><b>The old <code>*=</code> outer join is gone.</b><span>If you find <code>WHERE a.Id *= b.Id</code> in ancient code, it no longer runs on any supported SQL Server.<span class="whyline"><b>Why?</b> Because it was removed long ago. Rewrite it as a LEFT JOIN, and test that it returns the same rows.</span></span></div>
+          </div>
+        </div>
+
+        <div class="sub">
+          <h3>Naming: names that explain themselves</h3>
+          <p>Table and column naming (singular or plural, no spaces, units in names) is in <a href="#modelling">Data modelling</a>. These rules are for procedures, parameters and variables.</p>
+          <div class="codewrap"><pre class="code"><code>CREATE OR ALTER PROCEDURE dbo.Loan_ApplyPayment   -- Entity_Action
+    @LoanId    INT,                               -- same name and type as Loan.LoanId
+    @Amount    DECIMAL(12,2),
+    @PaidAtUtc DATETIME2(0),                      -- says it is UTC
+    @IsDryRun  BIT = 0                            -- reads as a yes/no question
+AS</code></pre></div>
+          <div class="rules">
+            <div><b>One naming pattern for procedures.</b> <span class="pill">team choice</span><span>This guide uses <code>Entity_Action</code>: <code>Loan_ApplyPayment</code>, <code>Loan_Search</code>. A <code>usp_</code> prefix is harmless if your team already uses it.<span class="whyline"><b>Why?</b> Because entity-first names sort together in Object Explorer, so every Loan proc sits side by side and duplicates are easy to spot.</span></span></div>
+            <div><b>Never start a procedure name with <code>sp_</code>.</b><span>Details in <a href="#procs">Stored procedure craft</a>.<span class="whyline"><b>Why?</b> Because SQL Server treats <code>sp_</code> as “system procedure” and looks in the system databases first, so a Microsoft proc with the same name could run instead of yours.</span></span></div>
+            <div><b>Parameters match the columns they feed.</b><span><code>@BrokerId INT</code> for <code>Loan.BrokerId INT</code>, not <code>@b</code> or <code>@id2</code>.<span class="whyline"><b>Why?</b> Because calls then document themselves (<code>@BrokerId = 9</code>), and a matching type avoids hidden conversions that can stop an index being used.</span></span></div>
+            <div><b>Yes/no names read as questions.</b><span><code>IsActive</code>, <code>HasArrears</code>, <code>@IsDryRun</code>. Avoid negatives like <code>IsNotClosed</code>.<span class="whyline"><b>Why?</b> Because <code>IsActive = 1</code> reads as a sentence, while <code>IsNotClosed = 0</code> is a double negative that people get wrong.</span></span></div>
+            <div><b>Say UTC when it is UTC.</b><span><code>CreatedAtUtc</code>, <code>@PaidAtUtc</code>; plain <code>CreatedAt</code> only if it is local time and your team says so.<span class="whyline"><b>Why?</b> Because a time without its zone is a guess, and in Sydney a wrong guess shifts a payment by 10 or 11 hours, sometimes into another day.</span></span></div>
+            <div><b>Prefixes like <code>tbl</code> or <code>vw</code>.</b> <span class="pill">team choice</span><span>Not needed, but if the codebase already uses <code>tblLoan</code>, keep using it.<span class="whyline"><b>Why?</b> Because a half-renamed database, with <code>tblLoan</code> next to <code>Payment</code>, is worse than either style used throughout.</span></span></div>
+          </div>
+          <p class="note">Renaming a live procedure or parameter also means changing every caller. Do it as a planned change, never in passing during another fix.</p>
+        </div>
+
+        <div class="sub">
+          <h3>Comments: say why, not what</h3>
+          <div class="codewrap"><pre class="code"><code>-- Purpose: apply one payment to a loan and record it.
+-- Rules:   @Amount must be more than 0 and not more than the balance.
+-- Errors:  50010 bad amount, 50011 loan not found, 50012 overpayment.
+CREATE OR ALTER PROCEDURE dbo.Loan_ApplyPayment
+
+-- noise:   take off 3 days
+-- useful:  3-day grace period before a payment counts as late (policy LP-7)
+WHERE DueDate &lt; DATEADD(DAY, -3, @AsOf)</code></pre></div>
+          <div class="rules">
+            <div><b>Comment the why.</b><span>Business rules, odd-looking workarounds, the reason for a hint or a magic number.<span class="whyline"><b>Why?</b> Because the code already says what it does. Only a comment can say why, and without the why someone will “fix” it later.</span></span></div>
+            <div><b>Don’t narrate the code.</b><span><code>-- select the loans</code> above a SELECT adds nothing.<span class="whyline"><b>Why?</b> Because every comment must be kept true when the code changes. Comments that repeat the code double the work and slowly drift into lies.</span></span></div>
+            <div><b>A short header on every procedure.</b><span>What it is for, rules for the parameters, the errors it can raise, what it returns.<span class="whyline"><b>Why?</b> Because a caller should be able to use the proc correctly without reading all of it.</span></span></div>
+            <div><b>No change history in the header.</b><span>Who changed what, when and why belongs in source control and the ticket. If your team requires a ticket marker, keep it to that.<span class="whyline"><b>Why?</b> Because source control records every change with the exact diff, automatically. A hand-written log grows forever and is never complete.</span></span></div>
+            <div><b>Delete commented-out code.</b><span>Source control remembers the old version.<span class="whyline"><b>Why?</b> Because dead code makes readers wonder whether it should come back, and it turns up in every search.</span></span></div>
+            <div><b><code>--</code> or <code>/* */</code>.</b> <span class="pill">team choice</span><span>This guide uses <code>--</code> for everything.<span class="whyline"><b>Why?</b> Because <code>--</code> lines are easy to add, remove and read in a diff. A <code>/* */</code> block with a missing end can comment out far more than you meant.</span></span></div>
+          </div>
+        </div>
+
+        <div class="sub">
+          <h3>Structure: easy to follow from top to bottom</h3>
+          <p><b>Prefer CTEs to deeply nested subqueries.</b> Both find brokers whose loans with a payment over 1,000 add up to more than 50,000.</p>
+          <div class="codewrap"><pre class="code"><code>-- nested: read it from the inside out
+SELECT x.BrokerId, x.Total
+FROM (SELECT l.BrokerId, SUM(l.Balance) AS Total
+      FROM dbo.Loan AS l
+      WHERE l.LoanId IN (SELECT p.LoanId FROM dbo.Payment AS p WHERE p.Amount &gt; 1000)
+      GROUP BY l.BrokerId) AS x
+WHERE x.Total &gt; 50000;
+
+-- CTEs: read it from the top down, one named step at a time
+WITH BigPayers AS (
+    SELECT DISTINCT p.LoanId
+    FROM dbo.Payment AS p
+    WHERE p.Amount &gt; 1000
+),
+BrokerTotals AS (
+    SELECT l.BrokerId, SUM(l.Balance) AS Total
+    FROM dbo.Loan AS l
+        INNER JOIN BigPayers AS bp
+            ON bp.LoanId = l.LoanId
+    GROUP BY l.BrokerId
+)
+SELECT BrokerId, Total
+FROM BrokerTotals
+WHERE Total &gt; 50000;</code></pre></div>
+          <p>Each CTE has a name that says what it holds, so the final SELECT reads almost like English.<span class="whyline"><b>Why?</b> Because people read top to bottom. A CTE is only a name for a subquery, not a saved result, so this is about reading, not speed: see <a href="#ctes">CTEs, views and functions</a>.</span></p>
+          <div class="rules">
+            <div><b>One job per procedure.</b><span><code>Loan_ApplyPayment</code> applies a payment. Sending the receipt is <code>Borrower_SendReceipt</code>, called from it.<span class="whyline"><b>Why?</b> Because a proc with one job has a name that tells the truth, is easy to test, and can be changed without breaking the other jobs.</span></span></div>
+            <div><b>Fail fast instead of nesting IFs.</b><span>Check each bad case at the top and <code>THROW</code>, then do the real work unindented.<span class="whyline"><b>Why?</b> Because four nested IF … ELSE blocks push the real work far to the right and separate each error from the check that causes it.</span></span></div>
+          </div>
+          <div class="codewrap"><pre class="code"><code>-- guard clauses: check, fail fast, then do the work at the top level
+IF @Amount IS NULL OR @Amount &lt;= 0
+    THROW 50010, 'Payment amount must be more than zero.', 1;
+
+IF NOT EXISTS (SELECT * FROM dbo.Loan WHERE LoanId = @LoanId)
+    THROW 50011, 'Loan not found.', 1;
+
+-- ... the payment itself, not buried four IFs deep ...</code></pre></div>
+          <p class="note">Simplified. The full payment proc, with the balance check inside the transaction, is in <a href="#testing">Testing T-SQL</a>.</p>
+        </div>
+
+        <div class="sub">
+          <h3>Let a tool do the formatting</h3>
+          <p>Nobody should line up commas by hand. Agree the style once, set up a formatter to match, and format before every review.</p>
+          <div class="rules">
+            <div><b>A one-page style doc.</b><span>Your team’s answer to each <span class="pill">team choice</span> in this lesson, with one example query.<span class="whyline"><b>Why?</b> Because a written decision ends the argument for good, and new teammates learn the house style in five minutes instead of from review comments.</span></span></div>
+            <div><b>SSMS: the basics.</b><span>Select text and press <code>Ctrl+Shift+U</code> for upper case or <code>Ctrl+Shift+L</code> for lower case. Full reformatting needs an add-in.<span class="whyline"><b>Why?</b> Because fixing keyword case by hand, word by word, is slow and you will miss some.</span></span></div>
+            <div><b>VS Code with the mssql extension.</b><span>Format Document (<code>Shift+Alt+F</code>), with settings for keyword case, commas and more.<span class="whyline"><b>Why?</b> Because settings stored with the project mean everybody’s editor formats the same way.</span></span></div>
+            <div><b>Redgate SQL Prompt.</b><span>A paid add-in for SSMS and Visual Studio. Styles can be saved to a file and shared with the team.<span class="whyline"><b>Why?</b> Because one shared style file makes “format the whole script” give the same answer on every machine.</span></span></div>
+            <div><b>Poor Man’s T-SQL Formatter (poorsql.com) and other online formatters.</b><span>Free and handy, but never paste company code or real data into a website. It also comes as an offline add-in for some editors.<span class="whyline"><b>Why?</b> Because code can contain table names, business rules and sometimes customer data that must not leave the company.</span></span></div>
+            <div><b>A linter in the build.</b><span>Tools such as SQLFluff (it has a T-SQL dialect) can check style automatically on every change.<span class="whyline"><b>Why?</b> Because a robot that flags style issues means human reviewers can spend their attention on logic instead.</span></span></div>
+            <div><b>Format before review, in a separate change.</b><span>Reformat old code on its own, then make the logic change.<span class="whyline"><b>Why?</b> Because a diff that mixes 300 re-indented lines with one real fix hides the fix. The reviewer can’t see what actually changed.</span></span></div>
+          </div>
+        </div>
+
+        <div class="sub">
+          <h3>Try it: spot the style issues</h3>
+          <p>This procedure runs and gives the right answer. It just isn’t easy to read or look after. Find the <b>6</b> style issues.</p>
+          <div class="bench" id="styG">
+            <div class="bench-bar">
+              <span class="bench-label">Live demo · tidy-up review</span>
+              <span class="pill mute" id="styGN"></span>
+            </div>
+            <div class="bench-bar">
+              <button type="button" class="btn" id="styGGo">Reveal answers</button>
+              <button type="button" class="btn ghost" id="styGR">Reset</button>
+            </div>
+            <div class="plain"><b>In plain English</b><p>Tap every line you think has a style issue (or Tab to it and press Enter); tap again to unmark. An issue can cover two lines: marking either one counts. Then press <b>Reveal answers</b>. You get 1 point per issue found and lose half a point per false alarm.</p></div>
+            <div class="key"><span><i class="sw sty-sw-on"></i>marked by you</span><span><i class="sw sty-sw-hit"></i>found</span><span><i class="sw sty-sw-miss"></i>missed</span><span><i class="sw sty-sw-false"></i>false alarm</span></div>
+            <div class="sty-code" id="styGL" role="group" aria-label="Procedure lines: press a line to mark it as a style issue"></div>
+            <div class="statebox kv4" id="styGT"></div>
+            <div class="verdict" id="styGV" aria-live="polite"></div>
+            <div class="sty-res" id="styGO"></div>
+            <div class="sty-fixed" id="styGF" hidden>
+              <div class="sty-cap">The same procedure, tidied</div>
+              <div class="codewrap"><pre class="code"><code>CREATE OR ALTER PROCEDURE dbo.Loan_ListArrears
+    @BrokerId INT
+AS
+-- Arrears loans for one broker, biggest balance first.
+BEGIN
+    SET NOCOUNT ON;
+
+    SELECT l.LoanId,
+           b.FullName,
+           l.Balance
+    FROM dbo.Loan AS l
+        INNER JOIN dbo.Borrower AS b
+            ON b.BorrowerId = l.BorrowerId
+    WHERE l.BrokerId = @BrokerId
+        AND l.Status = 'Arrears'
+    ORDER BY l.Balance DESC;
+END;</code></pre></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="sub">
+          <h3>Team choices at a glance</h3>
+          <div class="tbl-wrap"><table class="grid sty-tc">
+            <thead><tr><th>Choice</th><th>Options</th><th>This guide uses</th></tr></thead>
+            <tbody>
+              <tr><td>Keyword case</td><td><code>SELECT</code> or <code>select</code></td><td>UPPER keywords, names as declared</td></tr>
+              <tr><td>Commas</td><td>Trailing or leading</td><td>Trailing</td></tr>
+              <tr><td>Indent</td><td>2 or 4 spaces, or tabs</td><td>4 spaces</td></tr>
+              <tr><td>Line length</td><td>About 100 or 120</td><td>About 100</td></tr>
+              <tr><td>Table alias</td><td><code>dbo.Loan AS l</code> or <code>dbo.Loan l</code></td><td>With <code>AS</code></td></tr>
+              <tr><td>Column alias</td><td><code>SUM(x) AS Total</code> or <code>Total = SUM(x)</code></td><td><code>AS</code></td></tr>
+              <tr><td>Inner join</td><td><code>JOIN</code> or <code>INNER JOIN</code></td><td><code>INNER JOIN</code></td></tr>
+              <tr><td>Proc names</td><td><code>Loan_ApplyPayment</code> or <code>usp_ApplyPayment</code></td><td>Entity_Action</td></tr>
+              <tr><td>Comments</td><td><code>--</code> or <code>/* */</code></td><td><code>--</code></td></tr>
+              <tr><td>Table names</td><td>Singular or plural</td><td>Singular (see <a href="#modelling">Data modelling</a>)</td></tr>
+            </tbody>
+          </table></div>
+          <p class="note">Not a choice: semicolons, schema names, ANSI joins, explicit column lists, meaningful aliases and names, and comments that say why. Those are the same in every good style guide.</p>
         </div>
       </section>
 

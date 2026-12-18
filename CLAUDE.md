@@ -13,12 +13,12 @@ The access rules still apply: no git, no DB connections — sample T-SQL is teac
 ## What it is
 
 A static, single-page, interactive SQL Server learning guide for beginners / 15-year-olds
-(loan-company examples: Loan, Borrower, Broker tables). 55 topics plus a cheat sheet, case studies, a "Fix this query" challenge mode and a glossary; a quiz on every topic, animated demos, sample
+(loan-company examples: Loan, Borrower, Broker tables). 61 topics plus a cheat sheet, case studies, a "Fix this query" challenge mode and a glossary; a quiz on every topic, animated demos, sample
 T-SQL, a checklist, and green **"Why?"** lines that explain the reason behind every tip.
 No build step, no dependencies — open `index.html` in a browser.
 
 Also published as a private Claude Artifact: https://claude.ai/artifact/69BExZcdfMmarmUnoKWKp9
-(version 18). Republish to that same URL so the link keeps working: publish the three files
+(version 19). Republish to that same URL so the link keeps working: publish the three files
 from this folder with `publish_files` (`index.html`, `style.css`, `script.js`); since v15 the artifact is multi-file.
 
 ## Files
@@ -43,6 +43,8 @@ crv (code review checklist, placed after the cheat sheet), qz (quizzes + cheat s
 sop (set operators), dmd (data modelling and keys), chg (change history), sdl (soft delete and retention),
 cas (case studies), fxq (Fix this query challenges — no QZ entry), gls (glossary — no QZ entry; terms in `GLS_TERMS`).
 cas, fxq and gls sit after the code review checklist, in that order, before Five habits.
+rdb (reading a new database), dbg (debugging a wrong result), pcs (performance case studies), lup (lost updates),
+sty (T-SQL style guide, between the cheat sheet and the code review checklist), tvc (VALUES as a table).
 A new lesson gets a new unique prefix.
 Avoid the old generic classes `.tl .flow .part .msg .axis .dot .mk` — they already have styles.
 
