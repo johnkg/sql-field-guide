@@ -2446,3 +2446,78 @@ mark.sty-chg{color:inherit;border-radius:3px;padding:0 1px;background:var(--code
   .tvc-note{transition:none}
   .tvc-nt tr.tvc-new td,.grid.tvc-res tr.tvc-new td,#tvcNR tr.tvc-new td{animation:none}
 }
+
+/* A worked example, with each cost drawn on the same 100% scale. */
+.hero-plan,.bench,.gloss>div{
+  border-radius:16px;
+  box-shadow:0 3px 5px #10265005,0 10px 28px #10265008
+}
+.hero-plan{padding:20px}
+.plan-heading,.plan-route>div,.pace{display:flex;align-items:center;gap:10px}
+.plan-heading{justify-content:space-between;font:700 1.15rem var(--f-display)}
+.plan-heading span,.pace,.diagram-scale{font:600 .77rem var(--f-mono);color:var(--muted)}
+.plan-route{counter-reset:stage;margin:16px 0;display:grid;gap:12px;position:relative}
+.plan-route:before{content:"";position:absolute;inset:20px auto 20px 14px;border-left:2px dashed var(--line)}
+.plan-route>div{--share:12%;--tone:var(--accent);display:grid;grid-template-columns:30px 1fr auto;gap:2px 12px;position:relative}
+.plan-route>div:nth-child(2){--share:81%;--tone:var(--hot)}
+.plan-route>div:nth-child(3){--share:7%}
+.plan-route>div:last-child{--share:0%;--tone:var(--good)}
+.plan-route>div:before{counter-increment:stage;content:counter(stage);grid-row:1/4;background:var(--surface);color:var(--tone);border:2px solid;border-radius:50%;text-align:center;font:600 14px/26px var(--f-mono)}
+.plan-route strong{color:var(--tone);font:600 .94rem var(--f-mono)}
+.plan-route small,.plan-route>div:after{grid-column:2/-1;color:var(--muted)}
+.plan-route>div:after{content:"";height:6px;margin-top:4px;border-radius:6px;background:linear-gradient(to right,var(--tone) var(--share),var(--bg) var(--share))}
+.pace{margin-top:18px}
+.pace select,.diagram-scale{background:var(--surface);color:var(--accent);border:1px solid var(--line);border-radius:8px;padding:7px 10px;cursor:pointer}
+.gloss .t{display:flex;align-items:center;gap:10px}
+.gloss .t svg{width:38px;flex:none;stroke:var(--accent);fill:none;stroke-linejoin:round;stroke-linecap:round;stroke-width:1.8;background:var(--accent-soft);padding:6px;border-radius:10px}
+.gloss>div{gap:10px;padding:16px}
+.gloss>div:nth-child(n+7) svg{stroke:var(--good);background:var(--good-soft)}
+.bench{background:linear-gradient(var(--bg),transparent 84px),var(--surface)}
+.bench-bar{padding-bottom:12px;border-bottom:1px solid var(--line)}
+.bench-label{letter-spacing:.07em;gap:10px}
+.bench-label:before{flex:none;width:15px;height:15px;border-radius:4px;background:linear-gradient(90deg,transparent 42%,var(--surface) 42% 56%,transparent 56%),linear-gradient(transparent 42%,var(--surface) 42% 56%,transparent 56%),var(--accent);box-shadow:none}
+.bench .plain{border-inline-start:3px solid var(--accent);background:color-mix(in srgb,var(--accent-soft) 55%,var(--surface))}
+.bench .key{padding:9px 12px;background:var(--bg);border-radius:9px;gap:8px 16px}
+.bench .sw{border-radius:4px}
+.bench table.grid th{background:var(--bg);padding-block:9px}
+.bench table.grid tr.dim td{opacity:.65}
+.bench table.grid tr.is-cur td:first-child{box-shadow:inset 3px 0 var(--hot)}
+.bench .seg button[aria-pressed=true]{box-shadow:inset 0 -3px var(--accent)}
+.bench .stepmsg:not(:empty){padding:10px 14px;border-radius:10px;background:var(--bg)}
+.bench .chip,.bench .fcard,.bench .panel{box-shadow:0 2px 0 #13264a0a}
+.bench .btn,.bench .seg button{min-height:36px}
+.bench :focus-visible,.pace select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.svgwrap,.rdb-map,.venn,.sop-venn{
+  min-width:0;overflow:auto;border:1px solid var(--line);border-radius:12px;
+  background:radial-gradient(circle,var(--line) .7px,transparent 1px) 0 0/16px 16px,var(--surface)
+}
+.diagram-scale{display:block;position:sticky;left:6px;margin:6px;font-size:.7rem;z-index:1}
+.venn .region{font:700 20px var(--f-display);fill:var(--accent)}
+.venn circle.vo,.sop-vring{stroke-width:2.2}
+.venn circle.on,.sop-vc.on{fill:color-mix(in srgb,var(--accent) 22%,var(--surface))}
+.read-chart{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:4px 12px;font:600 .85rem var(--f-mono)}
+.read-chart b{grid-column:1/-1;font:600 .9rem var(--f-body)}
+.read-chart meter{width:100%;height:20px}
+.read-chart meter::-webkit-meter-optimum-value{background:var(--accent)}
+.read-chart meter:last-of-type::-webkit-meter-optimum-value{background:var(--good)}
+.book i{border-radius:3px 7px 3px 3px;box-shadow:0 3px var(--line)}
+.book i.hit{box-shadow:0 3px var(--hot)}
+@keyframes trace-cost{from{transform:scaleX(0)}}
+@keyframes turn-page{from{transform:translateY(-4px)}}
+@media(prefers-reduced-motion:no-preference){
+  .plan-route>div:after{transform-origin:left;animation:trace-cost .55s ease-out backwards}
+  .plan-route>div:nth-child(2):after{animation-delay:.35s}
+  .plan-route>div:nth-child(3):after{animation-delay:.7s}
+  .book i:is(.read,.hit){animation:turn-page .19s ease-out}
+  .bench :is(.seg button,.btn,.sw){transition:background-color .2s,box-shadow .2s}
+  .bench svg :is(rect,circle,path){transition:fill .24s,stroke .24s}
+}
+body.still *,body.still *:after,body.still *:before{animation:none!important;transition:none!important}
+@media(prefers-reduced-motion:reduce){
+  *,*:before,*:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+}
+@media(max-width:600px){
+  .bench,.hero-plan{padding:12px}
+  .bench .seg button{padding:7px 9px}
+  .book{grid-template-columns:repeat(7,minmax(0,1fr));gap:7px 4px}
+}

@@ -19,24 +19,14 @@
       <p class="lede">A hands-on guide to SQL Server: how queries really run, how to make them fast, and how to design solutions that stay correct as they grow. Every lesson has a live demo, a plain-English explanation and code you can copy.</p>
     </div>
     <figure class="hero-plan" style="margin:0">
-      <div class="svgwrap">
-      <svg viewBox="0 0 560 170" role="img" aria-label="Execution plan: Index Seek and Key Lookup feed a Nested Loops join, which feeds SELECT. The Key Lookup costs 81 percent.">
-        <path class="pipe" stroke-width="7" d="M420 40 C 370 40, 370 75, 322 75"/>
-        <path class="pipe" stroke-width="7" d="M420 130 C 370 130, 370 95, 322 95"/>
-        <path class="pipe" stroke-width="7" d="M200 85 L 142 85"/>
-        <path class="flow" d="M420 40 C 370 40, 370 75, 322 75"/>
-        <path class="flow" d="M420 130 C 370 130, 370 95, 322 95"/>
-        <path class="flow" d="M200 85 L 142 85"/>
-        <text class="rowlbl" x="342" y="30">500 rows</text>
-        <text class="rowlbl" x="342" y="152">500 rows</text>
-        <text class="rowlbl" x="148" y="76">500 rows</text>
-        <g class="op"><rect x="20" y="60" width="120" height="50" rx="6"/><text class="t1" x="32" y="81">SELECT</text><text class="cost" x="32" y="99">0%</text></g>
-        <g class="op"><rect x="200" y="60" width="120" height="50" rx="6"/><text class="t1" x="212" y="81">Nested Loops</text><text class="t2" x="212" y="98">Inner Join</text><text class="cost" x="288" y="81">7%</text></g>
-        <g class="op"><rect x="420" y="15" width="128" height="50" rx="6"/><text class="t1" x="432" y="36">Index Seek</text><text class="t2" x="432" y="53">IX_Loan_Status</text><text class="cost" x="516" y="36">12%</text></g>
-        <g class="op hotop"><rect x="420" y="105" width="128" height="50" rx="6"/><text class="t1" x="432" y="126">Key Lookup</text><text class="t2" x="432" y="143">PK_Loan</text><text class="cost" x="516" y="126">81%</text></g>
-      </svg>
+      <div class="plan-heading">Execution plan <span>500 rows</span></div>
+      <div class="plan-route">
+        <div><b>Index Seek</b><strong>12%</strong><small>Find loan IDs by status</small></div>
+        <div><b>Key Lookup</b><strong>81%</strong><small>Fetch details for each ID</small></div>
+        <div><b>Nested Loops</b><strong>7%</strong><small>Pair each ID with its details</small></div>
+        <div><b>SELECT</b><strong>0%</strong><small>Return the rows</small></div>
       </div>
-      <figcaption>This is an <b>execution plan</b>: SQL Server's step-by-step recipe for running a query. Read it right to left. Data starts at the boxes on the right and flows along the arrows into SELECT. A thicker arrow means more rows, and the % is SQL Server's estimate of each step's share of the work. The orange step does 81% of the work, and <a href="#indexing">Indexing</a> shows how to remove it.</figcaption>
+      <figcaption>Follow one loan from top to bottom. Each bar shows the step’s share of the estimated cost. The <b>Key Lookup</b> accounts for 81% because it repeats for every loan. See how a <a href="#indexing">covering index</a> can skip that step.</figcaption>
     </figure>
   </section>
 
@@ -219,6 +209,7 @@
           <div class="rowline"><span>Index tabs</span><div class="tabs" id="pbTabs"></div></div>
           <div class="rowline"><span>Pages A–Z</span><div class="book" id="pbBook"></div></div>
           <div class="key"><span><i class="sw blue"></i>page turned</span><span><i class="sw orange"></i>found it</span></div>
+          <div class="read-chart"><b>Logical reads by method</b><span>Scan</span><meter min="0" max="26" value="26"></meter>26<span>Seek</span><meter min="0" max="26" value="2"></meter>2</div>
           <div class="stat"><div><span class="k">Pages turned (logical reads)</span><b id="pbReads">26</b></div></div>
           <p class="stepmsg" id="pbMsg"></p>
         </div>
@@ -271,14 +262,15 @@
           <div class="plain"><b>In plain English</b><p>Think of students and lockers. <b>INNER</b>: only students who have a locker. <b>LEFT</b>: every student, with the locker left blank if they don't have one. <b>RIGHT</b>: every locker, with the student left blank if it's empty. <b>FULL</b>: every student and every locker. Here, loan 103 has no broker, loan 104 points at broker B9 who no longer exists, and broker Chen has no loans.</p></div>
           <div class="joins">
             <div class="tbl-wrap"><h4 class="h4">dbo.Loan (left)</h4><table class="grid" id="jL"></table></div>
-            <div class="venn"><svg viewBox="0 0 260 150" role="img" aria-label="Venn diagram of the join">
+            <div class="venn"><svg viewBox="0 0 260 150" role="img" aria-label="Result rows by match type">
               <defs><clipPath id="vclip"><circle cx="160" cy="75" r="60"/></clipPath></defs>
               <circle id="vL" cx="100" cy="75" r="60"/>
               <circle id="vR" cx="160" cy="75" r="60"/>
               <circle class="on" cx="100" cy="75" r="60" clip-path="url(#vclip)"/>
               <circle class="vo" cx="100" cy="75" r="60"/>
               <circle class="vo" cx="160" cy="75" r="60"/>
-              <text x="68" y="79">Loan</text><text x="130" y="79">match</text><text x="194" y="79">Broker</text>
+              <text x="70" y="67">Loan</text><text x="130" y="67">Match</text><text x="190" y="67">Broker</text>
+              <text class="region" x="70" y="91"></text><text class="region" x="130" y="91"></text><text class="region" x="190" y="91"></text>
             </svg></div>
             <div class="tbl-wrap"><h4 class="h4">dbo.Broker (right)</h4><table class="grid" id="jB"></table></div>
           </div>
