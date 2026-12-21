@@ -2,7 +2,8 @@
 const RM = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 const $ = (s, r) => (r || document).querySelector(s);
 const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
-const wait = ms => new Promise(res => setTimeout(res, RM ? 0 : ms));
+let pace = 1;
+const wait = ms => new Promise(res => setTimeout(res, RM ? 0 : ms * pace));
 const fmt = n => typeof n === 'number' ? n.toLocaleString('en-AU') : n;
 const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 
@@ -971,6 +972,10 @@ function jRows(mode){
 }
 function jRender(mode){
   const rows = jRows(mode);
+  const counts = [0, 0, 0];
+  rows.forEach(([loan, , broker]) => counts[loan === null ? 2 : broker === null ? 0 : 1]++);
+  $$('.venn .region').forEach((label, i) => label.textContent = counts[i]);
+  $('.venn svg').setAttribute('aria-label', counts[0] + ' loan only, ' + counts[1] + ' matched, ' + counts[2] + ' broker only');
   const inL = new Set(rows.map(r => r[0]).filter(x => x !== null));
   const inB = new Set(rows.map(r => r[2]).filter(x => x !== null));
   $('#jL').innerHTML = '<thead><tr><th class="num">LoanId</th><th>BrokerId</th></tr></thead><tbody>' + JL.map(l => '<tr class="' + (inL.has(l[0]) ? 'inres' : 'dim') + '"><td class="num">' + l[0] + '</td><td>' + nc(l[1]) + '</td></tr>').join('') + '</tbody>';
@@ -1740,7 +1745,8 @@ function rmPaint(n){
   $('#rmC').innerHTML = bars;
   const h = Math.max(1, Math.min(n, 24)), s = rmAt(h);
   const cell = (k, v, col) => '<div><div class="k">' + k + '</div><div class="v"' + (col ? ' style="color:var(--' + col + ')"' : '') + '>' + v + '</div></div>';
-  const wait = rmMode === 'full' ? 'LOG_BACKUP' : rmMode === 'fulllog' ? 'LOG_BACKUP between backups, NOTHING just after' : 'NOTHING';
+  let pace = 1;
+const wait = rmMode === 'full' ? 'LOG_BACKUP' : rmMode === 'fulllog' ? 'LOG_BACKUP between backups, NOTHING just after' : 'NOTHING';
   const pit = rmMode === 'simple' ? ['no', 'bad'] : rmMode === 'full' ? ['only once you back up the log', 'hot'] : ['yes, to any second', 'good'];
   $('#rmS').innerHTML = cell('Hour ' + h + ': log in use', s.u.toFixed(1) + ' GB', s.err ? 'bad' : '') + cell('Log file size', s.size + ' GB', s.size >= 30 ? 'bad' : '') + cell('log_reuse_wait_desc', wait, rmMode === 'simple' ? 'good' : 'hot') + cell('Point-in-time restore?', pit[0], pit[1]);
   const done = n >= 24;
@@ -9642,4 +9648,45 @@ $('#tvcNGo').addEventListener('click', () => tvcNPlay());
 $('#tvcNQ').innerHTML = hl(TVC_NQ.unpivot);
 tvcNPaint('unpivot', tvcNRun('unpivot'), TVC_NB.length * TVC_NK.length, null);
 
+// Miniatures use the same order as the introductory glossary.
+const sketches = [
+ 'M3 5H29V25H3ZM3 12H29M3 18H29M12 5V25',
+ 'M7 3H20L26 9V27H7ZM20 3V9H26M11 14H22M11 19H19',
+ 'M16 8Q9 4 3 6V24Q10 22 16 26Q22 22 29 24V6Q22 4 16 8V26M7 12L12 13M20 13L25 12',
+ 'M2 5H11V25H2ZM5 10H8M5 15H8M5 20H8M21 5H30V25H21ZM12 15H24M17 11L21 15L17 19',
+ 'M3 12H8V26H3ZM13 12H18V26H13ZM23 12H28V26H23ZM4 7Q14 -1 25 7M20 7H25V2',
+ 'M3 4H11V10H3ZM21 4H29V10H21ZM7 10V15H25V10M16 15V21M12 21H20V27H12Z',
+ 'M3 27H29M6 23V17H10V23M14 23V6H18V23M22 23V12H26V23',
+ 'M6 13H26V27H6ZM10 13V9A6 6 0 0 1 22 9V13M16 19V22',
+ 'M3 10H28L22 4M28 10L22 16M29 22H4L10 16M4 22L10 28'
+];
+$$('#start .gloss .t').forEach((title,i) => {
+  if (sketches[i]) title.insertAdjacentHTML('afterbegin','<svg viewBox="0 0 32 32" aria-hidden="true"><path d="'+sketches[i]+'"/></svg>');
+});
+
+// Keep the actual SVG in place so live highlights and event handlers survive zoom.
+$$('.svgwrap, .rdb-map, .sop-venn, .venn').forEach(frame => {
+  const diagram = $('svg', frame);
+  if (!diagram) return;
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'diagram-scale';
+  button.textContent = 'Enlarge diagram';
+  button.onclick = () => {
+    const large = frame.classList.toggle('expanded-diagram');
+    button.textContent = large ? 'Restore size' : 'Enlarge diagram';
+    diagram.style.minWidth = large ? Math.max(frame.clientWidth * 1.4, diagram.viewBox.baseVal.width * 1.6) + 'px' : '';
+  };
+  frame.prepend(button);
+});
+if (!RM) {
+  const control = document.createElement('label');
+  control.className = 'pace';
+  control.innerHTML = 'Demo steps <select><option value="1">Normal</option><option value="2">Slow</option><option value="0">Instant</option></select>';
+  control.onchange = e => {
+    pace = Number(e.target.value);
+    document.body.classList.toggle('still', !pace);
+  };
+  $('.hero .lede').after(control);
+}
 })();
