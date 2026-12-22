@@ -80,8 +80,12 @@
         <li><a href="#deadlocks">Deadlocks</a></li>
         <li><a href="#lostupdates">Lost updates</a></li>
         <li><a href="#deploy">Idempotent deploys</a></li>
+        <li><a href="#schemachange">Zero-downtime changes</a></li>
         <li><a href="#testing">Testing T-SQL</a></li>
         <li><a href="#dynamic">Dynamic SQL</a></li>
+        <li><a href="#appcode">SQL from app code</a></li>
+        <li><a href="#orm">ORM traps</a></li>
+        <li><a href="#contracts">API and DB contracts</a></li>
         <li><a href="#security">Security</a></li>
         <li><a href="#backup">Backup and recovery</a></li>
         <li><a href="#agentjobs">SQL Agent jobs</a></li>
@@ -97,6 +101,7 @@
         <li><a href="#review">Code review checklist</a></li>
         <li><a href="#cases">Case studies</a></li>
         <li><a href="#challenges">Fix this query</a></li>
+        <li><a href="#mysteries">Whodunit mysteries</a></li>
         <li><a href="#glossary">Glossary</a></li>
         <li><a href="#habits">Five habits</a></li>
       </ol>
@@ -164,6 +169,7 @@
               <li><a href="#json">JSON in T-SQL</a></li>
               <li><a href="#totals">Subtotals</a></li>
               <li><a href="#deploy">Idempotent deploys</a></li>
+              <li><a href="#schemachange">Schema changes without downtime</a></li>
               <li><a href="#testing">Testing T-SQL</a></li>
               <li><a href="#security">Security and permissions</a></li>
               <li><a href="#backup">Backup and recovery</a></li>
@@ -179,6 +185,9 @@
               <li><a href="#tempdata">#temp vs @table</a></li>
               <li><a href="#perfcases">Performance case studies</a></li>
               <li><a href="#dynamic">Dynamic SQL</a></li>
+              <li><a href="#appcode">Calling SQL from app code</a></li>
+              <li><a href="#orm">ORM traps</a></li>
+              <li><a href="#contracts">API and database contracts</a></li>
               <li><a href="#locking">Locking and isolation</a></li>
               <li><a href="#deadlocks">Deadlocks deep dive</a></li>
               <li><a href="#lostupdates">Lost updates and rowversion</a></li>
@@ -192,6 +201,7 @@
               <li><a href="#review">Code review checklist</a></li>
               <li><a href="#cases">Case studies</a></li>
               <li><a href="#challenges">Fix this query</a></li>
+              <li><a href="#mysteries">Whodunit: slow-database mysteries</a></li>
               <li><a href="#glossary">Glossary</a></li>
             </ol></div>
           </div>
@@ -8420,6 +8430,265 @@ DROP TABLE IF EXISTS #tmp;                    -- 2016+</code></pre></div>
         </div>
       </section>
 
+      <!-- SCHEMACHANGE -->
+      <section class="topic" id="schemachange">
+        <header>
+          <div class="eyebrow">Deploy</div>
+          <h2>Schema changes without downtime</h2>
+        </header>
+        <p>A city that needs a wider bridge doesn’t close the old one for a month. It builds the new lanes alongside, lets traffic use both, moves everyone across, and only then knocks the old lanes down. At every moment cars keep moving. Changing a live database works the same way: you never swap the old shape for the new one in one jump while the app is using it. You <b>add the new thing first</b>, run old and new side by side, and <b>remove the old thing last</b>.</p>
+        <div class="callout">Related lessons: <a href="#deploy">Idempotent deploys</a> (the existence guards every step below uses), <a href="#batching">Batching large deletes and updates</a> (how to backfill without filling the log), <a href="#locking">Locking and isolation</a> (lock types and <code>LOCK_TIMEOUT</code>), <a href="#triggers">Triggers</a> (the sync trigger in step 2), <a href="#ixstrategy">Index strategy</a> (online and resumable rebuilds), <a href="#partitioning">Partitioning</a> (<code>WAIT_AT_LOW_PRIORITY</code> with SWITCH), <a href="#contracts">API and database contracts</a>, <a href="#orm">ORM traps</a> and <a href="#testing">Testing T-SQL</a>.</div>
+
+        <div class="sub">
+          <h3>The rule: old and new app must both work at every step</h3>
+          <p>Most apps are deployed <b>one server at a time</b>, so for a few minutes the old version (v1) and the new version (v2) run side by side against the same database. If v2 has a bug you roll back to v1, which then meets whatever the database looks like now. So every database change has to work with <b>both</b> versions.<span class="whyline"><b>Why?</b> Because the database changes in one instant, but the app servers change one by one. Any change only one version understands is an outage for the other.</span></p>
+          <div class="tbl-wrap"><table class="grid zdc-order">
+            <thead><tr><th>Change</th><th>Ship it</th><th>Safe because</th></tr></thead>
+            <tbody>
+              <tr><td>Add a nullable column, table, index or view</td><td><b>Before</b> the app that uses it</td><td>v1 never asks for it, so it can’t notice.</td></tr>
+              <tr><td>Add an optional proc parameter (with a default)</td><td><b>Before</b> the app that passes it</td><td>v1 keeps calling without it and gets the default.</td></tr>
+              <tr><td>Drop a column, table or proc</td><td><b>After</b> the last app that uses it is gone</td><td>Nothing still running asks for it.</td></tr>
+              <tr><td>Rename or change the type of a column</td><td><b>Never in one step</b>: expand, then contract</td><td>Split into adds (before) and drops (after).</td></tr>
+            </tbody>
+          </table></div>
+          <div class="rules">
+            <div><b>Adding a column is only safe if nobody counts columns.</b><span><code>INSERT dbo.Borrower VALUES (...)</code> with no column list, or code that reads <code>SELECT *</code> by position, breaks the moment a column appears.<span class="whyline"><b>Why?</b> Because SQL Server matches values to columns by position when there is no column list, so one new column makes the counts disagree and every insert fails.</span></span></div>
+            <div><b>Schedule the drop a release later.</b><span>Deploy the app that stops using a column, wait until no server and no report still runs the old code, then drop it.<span class="whyline"><b>Why?</b> Because a rollback to v1 needs v1’s columns. Once the column is dropped, rolling back is no longer possible without restoring data.</span></span></div>
+            <div><b>Read what your migration tool generates.</b><span>ORM migrations (for example a renamed property in EF Core) can emit a one-step <code>sp_rename</code>, or a drop and add that throws the data away. See <a href="#orm">ORM traps</a>.<span class="whyline"><b>Why?</b> Because the tool only sees the old and new model. It doesn’t know two app versions will run at once, so it picks the shortest script, not the safe one.</span></span></div>
+          </div>
+        </div>
+
+        <div class="sub">
+          <h3>Expand / contract: the six safe steps</h3>
+          <p>Also called <b>parallel change</b>. Say <code>Borrower.Phone</code> should become <code>MobilePhone</code>. Instead of renaming, you <b>expand</b> (add the new shape next to the old one), move the app over, then <b>contract</b> (remove the old shape). Each step is small, can be re-run, and leaves a database that the app versions still running can use.</p>
+          <ol class="zdc-six">
+            <li><b>Add new.</b> <code>ADD MobilePhone varchar(20) NULL</code>. A nullable column with no default is a metadata-only change on every edition.<span class="whyline"><b>Why?</b> Because SQL Server only writes the new column into the table’s definition. No existing row is touched, so it takes milliseconds however big the table is.</span></li>
+            <li><b>Write both.</b> Every write lands in both columns, through the new app or, while v1 is still around, a small sync trigger.<span class="whyline"><b>Why?</b> Because v1 only knows <code>Phone</code>. Without the copy, every borrower v1 edits after the backfill would have a stale <code>MobilePhone</code>.</span></li>
+            <li><b>Backfill in batches.</b> Copy old rows a few thousand at a time (<a href="#batching">Batching</a>).<span class="whyline"><b>Why?</b> Because one huge UPDATE locks the whole table and fills the log. Small batches commit fast and let the app keep working in between.</span></li>
+            <li><b>Read new.</b> Roll out v2, which reads and writes <code>MobilePhone</code>. v1 and v2 overlap during the rollout, and both are fine.<span class="whyline"><b>Why?</b> Because the columns are already filled and kept in step, so it doesn’t matter which version answers a request.</span></li>
+            <li><b>Stop writing old.</b> Once no v1 server is left, drop the sync trigger.<span class="whyline"><b>Why?</b> Because the copy was only for v1. Leaving it costs a write on every update and keeps a column alive that nothing should use.</span></li>
+            <li><b>Drop old.</b> In a later release, <code>DROP COLUMN Phone</code>.<span class="whyline"><b>Why?</b> Because waiting a release keeps a rollback to v1 possible. Dropping is metadata-only, but the space is only given back by the next index rebuild.</span></li>
+          </ol>
+
+          <div class="bench" id="zdcE">
+            <div class="bench-bar">
+              <span class="bench-label">Live demo · rename Phone to MobilePhone</span>
+              <div class="seg zdc-seg" id="zdcEM" role="group" aria-label="How to rename">
+                <button type="button" data-v="ec" aria-pressed="true">Expand / contract</button>
+                <button type="button" data-v="bb" aria-pressed="false">Big bang (sp_rename)</button>
+              </div>
+            </div>
+            <div class="plain"><b>In plain English</b><p>Two versions of the loan app share one <code>Borrower</code> table. <b>v1</b> (the old app) reads and writes <code>Phone</code>. <b>v2</b> (the new app) reads and writes <code>MobilePhone</code>. Step through the change and watch the two app cards: green works, red breaks. The goal is simple: <b>no running app ever goes red</b>. Then try <b>Big bang</b>.</p></div>
+            <div class="zdc-steps" id="zdcEL" role="group" aria-label="Steps"></div>
+            <div class="bench-bar">
+              <button type="button" class="btn ghost" id="zdcEBack">Back</button>
+              <button type="button" class="btn" id="zdcENext">Next step</button>
+              <button type="button" class="btn ghost" id="zdcEPlay">Play all</button>
+            </div>
+            <div class="codewrap"><pre class="code"><code id="zdcEQ"></code></pre></div>
+            <div class="zdc-board">
+              <div class="tbl-wrap"><table class="grid zdc-tbl" id="zdcET"></table></div>
+              <div class="zdc-apps" id="zdcEA" aria-live="polite"></div>
+            </div>
+            <div class="key"><span><i class="sw green"></i>works</span><span><i class="sw red"></i>breaks</span><span><i class="sw dim"></i>not running (what would happen)</span><span><i class="sw blue"></i>changed this step</span><span><i class="sw orange"></i>stale</span></div>
+            <div class="statebox kv3" id="zdcES"></div>
+            <div class="verdict" id="zdcEV"></div>
+            <p class="note">A model with three borrowers, not a real deploy. Phone numbers are made up.</p>
+          </div>
+
+          <p>Here is the whole change as scripts. Each one is guarded, so the pipeline can run it twice (<a href="#deploy">Idempotent deploys</a>).</p>
+          <div class="codewrap"><pre class="code"><code>-- step 1  expand: nullable, no default = metadata-only on every edition
+IF COL_LENGTH('dbo.Borrower', 'MobilePhone') IS NULL
+    ALTER TABLE dbo.Borrower ADD MobilePhone varchar(20) NULL;
+GO
+-- step 2  write both: while v1 and v2 overlap, copy whichever column was written
+CREATE OR ALTER TRIGGER dbo.Borrower_SyncPhone ON dbo.Borrower
+AFTER INSERT, UPDATE
+AS
+BEGIN
+    SET NOCOUNT ON;
+    UPDATE b
+    SET    Phone = v.NewPhone, MobilePhone = v.NewPhone
+    FROM   dbo.Borrower AS b
+    JOIN   inserted AS i ON i.BorrowerId = b.BorrowerId
+    LEFT JOIN deleted AS d ON d.BorrowerId = i.BorrowerId
+    CROSS APPLY (SELECT CASE
+        WHEN d.BorrowerId IS NULL THEN COALESCE(i.MobilePhone, i.Phone)   -- insert
+        WHEN EXISTS (SELECT i.MobilePhone EXCEPT SELECT d.MobilePhone)
+             THEN i.MobilePhone                                           -- v2 changed it
+        ELSE i.Phone END) AS v (NewPhone)                                 -- v1 changed it
+    WHERE  EXISTS (SELECT i.Phone EXCEPT SELECT i.MobilePhone);           -- only rows that differ
+END;
+GO
+-- step 3  backfill in small batches
+WHILE 1 = 1
+BEGIN
+    UPDATE TOP (4000) dbo.Borrower
+    SET    MobilePhone = Phone
+    WHERE  MobilePhone IS NULL AND Phone IS NOT NULL;
+    IF @@ROWCOUNT = 0 BREAK;
+END
+GO
+-- step 4  read new: roll out app v2 (no database change)
+-- step 5  stop writing old, once no v1 server is left
+DROP TRIGGER IF EXISTS dbo.Borrower_SyncPhone;   -- 2016+
+GO
+-- step 6  contract, in a later release
+IF COL_LENGTH('dbo.Borrower', 'Phone') IS NOT NULL
+    ALTER TABLE dbo.Borrower DROP COLUMN Phone;</code></pre></div>
+          <p><code>EXISTS (SELECT a EXCEPT SELECT b)</code> is a NULL-safe "a and b are different": <code>EXCEPT</code> treats two NULLs as equal, so NULL versus a number counts as different and NULL versus NULL doesn’t.<span class="whyline"><b>Why?</b> Because a plain <code>a &lt;&gt; b</code> is UNKNOWN when either side is NULL, so the trigger would skip exactly the rows that were never backfilled. See <a href="#nulls">NULL traps</a>.</span></p>
+          <div class="callout">If the old column is <code>NOT NULL</code>, v2’s inserts (which only fill <code>MobilePhone</code>) fail before the trigger can copy anything. Give the old column a default, or make it nullable, in step 1.<span class="whyline"><b>Why?</b> Because an AFTER trigger only runs once the row is in, and a NOT NULL check rejects the row first.</span></div>
+        </div>
+
+        <div class="sub">
+          <h3>Renaming: why sp_rename is a trap</h3>
+          <p><code>EXEC sp_rename 'dbo.Borrower.Phone', 'MobilePhone', 'COLUMN';</code> finishes in a blink and SQL Server even warns you that changing an object name can break scripts and stored procedures. It doesn’t update a single proc, view or app query. Every one that still says <code>Phone</code> fails with <b>Invalid column name 'Phone'</b> (error 207) the next time it runs, all at the same moment.<span class="whyline"><b>Why?</b> Because names are only looked up when a query is compiled. Nothing tracks who uses a column, so nothing can warn the callers or fix them.</span></p>
+          <div class="rules">
+            <div><b>Column rename: add, copy, switch.</b><span>The six steps above. It takes two or three releases instead of one statement.<span class="whyline"><b>Why?</b> Because at no point is there a version of the app that can’t find its column, and every step can be rolled back on its own.</span></span></div>
+            <div><b>Table rename: rename plus a synonym, in one transaction.</b><span><code>sp_rename</code> the table, then <code>CREATE SYNONYM</code> with the old name pointing at the new one. Drop the synonym once nothing uses the old name.<span class="whyline"><b>Why?</b> Because a synonym is just a second name for the same table, so old code keeps working while you change callers one by one. Synonyms work for tables, views and procs, not columns.</span></span></div>
+            <div><b>Old readers only? A computed column can stand in.</b><span>After the switch, <code>ADD Phone AS MobilePhone</code> keeps reports that read <code>Phone</code> working. Writes to it fail.<span class="whyline"><b>Why?</b> Because a non-persisted computed column is only a formula, so adding it is metadata-only. It is a bridge for readers, not a way to keep old writers alive.</span></span></div>
+            <div><b>Or give old callers a view.</b><span>A view with the old name and old column names over the new table lets a report you can’t change keep running.<span class="whyline"><b>Why?</b> Because callers only see the name and columns they select from. What sits underneath can change, as long as the view still answers the old question.</span></span></div>
+          </div>
+          <div class="codewrap"><pre class="code"><code>-- table rename that old code doesn't notice (Client -&gt; Borrower)
+SET XACT_ABORT ON;
+BEGIN TRAN;
+    EXEC sp_rename 'dbo.Client', 'Borrower';
+    CREATE SYNONYM dbo.Client FOR dbo.Borrower;   -- old name still works
+COMMIT;</code></pre></div>
+        </div>
+
+        <div class="sub">
+          <h3>Adding a NOT NULL column: the edition trap</h3>
+          <p>Adding a <code>NOT NULL</code> column needs a value for every existing row. How SQL Server gets that value depends on your <b>edition</b>, and that is where the surprise lives.</p>
+          <div class="tbl-wrap"><table class="grid zdc-ed">
+            <thead><tr><th>Statement</th><th>Enterprise, Developer, Azure SQL</th><th>Standard, Web, Express</th></tr></thead>
+            <tbody>
+              <tr><td><code>ADD Channel varchar(20) NULL</code></td><td class="zdc-ok">metadata-only, instant</td><td class="zdc-ok">metadata-only, instant</td></tr>
+              <tr><td><code>ADD Channel varchar(20) NOT NULL DEFAULT ('Web')</code></td><td class="zdc-ok">metadata-only, instant (SQL Server 2012+)</td><td class="zdc-no">updates every row</td></tr>
+              <tr><td><code>ADD Ref uniqueidentifier NOT NULL DEFAULT (NEWID())</code></td><td class="zdc-no">updates every row</td><td class="zdc-no">updates every row</td></tr>
+              <tr><td><code>ADD Notes nvarchar(max) NOT NULL DEFAULT (N'')</code></td><td class="zdc-no">updates every row</td><td class="zdc-no">updates every row</td></tr>
+            </tbody>
+          </table></div>
+          <p>Since <b>SQL Server 2012, Enterprise edition</b> (and Azure SQL) stores a <em>runtime-constant</em> default (a literal, or something like <code>SYSDATETIME()</code> worked out once) only in the table’s metadata. Old rows aren’t touched; SQL Server hands out the default when they are read. On <b>Standard</b> the same statement writes the value into every row while holding a lock that blocks everyone.<span class="whyline"><b>Why?</b> Because writing 50 million rows means hours of log and a table nobody can touch, while a metadata change takes milliseconds.</span></p>
+          <p>The exceptions, even on Enterprise: defaults that change per row (<code>NEWID()</code>, <code>NEWSEQUENTIALID()</code>) and large types such as <code>varchar(max)</code>, <code>nvarchar(max)</code>, <code>varbinary(max)</code> and <code>xml</code>. Check the <code>ALTER TABLE</code> docs for the full list on your version.<span class="whyline"><b>Why?</b> Because a single stored default can only work if every old row gets the very same value, and big types are stored differently.</span></p>
+          <div class="callout bad"><b>Your laptop is lying to you.</b> Developer edition has every Enterprise feature, so the <code>ALTER</code> that took 40 ms on your machine can take an hour on a Standard production server. Check what production runs, and time big changes on a restored copy with the same edition.<span class="whyline"><b>Why?</b> Because the statement is identical, so code review and every test pass. Only the edition, which nobody looks at, changes how it runs.</span></div>
+          <div class="codewrap"><pre class="code"><code>SELECT SERVERPROPERTY('Edition')       AS Edition,
+       SERVERPROPERTY('EngineEdition') AS EngineEdition;
+-- EngineEdition: 2 = Standard (and Web), 3 = Enterprise (and Developer, Evaluation),
+--                4 = Express, 5 = Azure SQL Database, 8 = Azure SQL Managed Instance
+
+-- Standard edition: expand / contract instead of one big ALTER
+IF COL_LENGTH('dbo.Loan', 'Channel') IS NULL
+    ALTER TABLE dbo.Loan ADD Channel varchar(20) NULL
+        CONSTRAINT DF_Loan_Channel DEFAULT ('Web');   -- new rows get 'Web', old rows stay NULL
+-- then backfill old rows in batches of 4,000 (see Batching),
+-- and only then make it NOT NULL in a quiet window: that step still checks every row</code></pre></div>
+        </div>
+
+        <div class="sub">
+          <h3>Changing a column’s type</h3>
+          <p><code>ALTER TABLE dbo.Payment ALTER COLUMN PaymentId bigint NOT NULL;</code> looks like a one-liner. Going from <code>int</code> (4 bytes) to <code>bigint</code> (8 bytes) is a <b>size-of-data</b> operation: SQL Server rewrites every row, and holds a schema lock that blocks every reader and writer until it finishes.<span class="whyline"><b>Why?</b> Because each row physically grows by 4 bytes, so every page has to be rewritten and logged. The bigger the table, the longer everybody waits.</span></p>
+          <div class="rules">
+            <div><b>It often fails first.</b><span>If the column is in the primary key, an index or a foreign key, the ALTER stops with error 5074 (an object is dependent on the column). You must drop and re-create those too.<span class="whyline"><b>Why?</b> Because every index storing the column would also need rewriting, and SQL Server won’t do that silently for you.</span></span></div>
+            <div><b>Safer: new column, backfill, switch.</b><span>Add <code>PaymentId_New bigint NULL</code>, keep it in step, backfill in batches, move readers over, then drop the old one: the six steps again.<span class="whyline"><b>Why?</b> Because each step is either metadata-only or a small batch, so no single statement holds a big lock for long.</span></span></div>
+            <div><b>Enterprise: ALTER COLUMN can run online.</b><span><code>ALTER COLUMN ... WITH (ONLINE = ON)</code> (SQL Server 2016+, Enterprise edition or Azure SQL) lets users keep working while it copies every row.<span class="whyline"><b>Why?</b> Because it builds the new version in the background. It still needs room and log for a full copy, and a short lock at the end.</span></span></div>
+            <div><b>Some changes are cheap.</b><span>Making a <code>varchar</code> longer (<code>varchar(20)</code> to <code>varchar(50)</code>) changes only metadata.<span class="whyline"><b>Why?</b> Because variable-length values are stored at their real length, so no existing row needs to move. Shrinking or changing the type is the expensive direction.</span></span></div>
+          </div>
+        </div>
+
+        <div class="sub">
+          <h3>The lock queue: how a one-second ALTER causes an outage</h3>
+          <p>Every query, even with <code>NOLOCK</code> or under RCSI, takes a <b>schema stability (Sch-S)</b> lock on each table it uses, which says "don’t change this table’s shape while I’m running". Any <code>ALTER TABLE</code>, <code>sp_rename</code>, <code>DROP</code> or <code>SWITCH</code> needs a <b>schema modification (Sch-M)</b> lock, which gets along with nobody. So the ALTER waits for every running query to finish.<span class="whyline"><b>Why?</b> Because a query halfway through reading a column must not have that column disappear underneath it. Sch-M is the "everyone out" lock.</span></p>
+          <p>The nasty part is the <b>queue</b>. Lock requests wait in line, first come first served. Once the ALTER is waiting for its Sch-M, every new query has to wait <em>behind the ALTER</em>, even though it would get along fine with the report that is actually running.<span class="whyline"><b>Why?</b> Because otherwise a steady stream of small queries could keep the ALTER waiting forever. The price is that one slow report plus one quick ALTER freezes the whole table.</span></p>
+
+          <div class="bench" id="zdcL">
+            <div class="bench-bar">
+              <span class="bench-label">Live demo · ALTER TABLE dbo.Loan behind a 30-second report</span>
+              <div class="seg zdc-seg" id="zdcLM" role="group" aria-label="How the ALTER waits">
+                <button type="button" data-v="wait" aria-pressed="true">Plain ALTER</button>
+                <button type="button" data-v="timeout" aria-pressed="false">SET LOCK_TIMEOUT 5000 + retry</button>
+              </div>
+              <button type="button" class="btn" id="zdcLPlay">Play</button>
+            </div>
+            <div class="plain"><b>In plain English</b><p>A month-end report reads <code>dbo.Loan</code> for 30 seconds. At 10 seconds, a deploy runs a quick <code>ALTER TABLE dbo.Loan ADD ...</code>. Meanwhile the app sends 2 small SELECTs a second, which normally finish instantly. Press <b>Play</b> and watch the queue of waiting SELECTs. Then switch to the timeout version, where the ALTER gives up after 5 seconds and tries again later.</p></div>
+            <div class="zdc-tl" id="zdcLT"></div>
+            <div class="key"><span><i class="sw blue"></i>report holds Sch-S</span><span><i class="sw red"></i>ALTER waiting for Sch-M</span><span><i class="sw solidg"></i>ALTER got Sch-M</span><span><i class="sw solido"></i>SELECTs stuck in the queue</span></div>
+            <div class="statebox kv4" id="zdcLS"></div>
+            <ol class="zdc-log" id="zdcLG" aria-live="polite"></ol>
+            <div class="verdict" id="zdcLV"></div>
+            <p class="note">A model in whole seconds, not a measurement. Real apps also give up: most .NET drivers stop waiting after a 30-second command timeout, so a longer report would turn the queue into user-facing errors.</p>
+          </div>
+
+          <div class="rules">
+            <div><b>Set a lock timeout and retry.</b><span><code>SET LOCK_TIMEOUT 5000</code> before the DDL. If the lock doesn’t come within 5 seconds, the statement fails with error 1222; catch it, wait, try again.<span class="whyline"><b>Why?</b> Because a short, failed attempt only holds the queue for 5 seconds. Waiting forever holds it for as long as the slowest query runs.</span></span></div>
+            <div><b>Keep DDL transactions tiny.</b><span>Never put a backfill or a long check in the same transaction as an ALTER.<span class="whyline"><b>Why?</b> Because the Sch-M lock is held until COMMIT, so everything else in that transaction runs with the whole table frozen.</span></span></div>
+            <div><b>Look before you leap.</b><span>Check for long-running queries on the table before the deploy, and run schema changes when reports and jobs aren’t.<span class="whyline"><b>Why?</b> Because the outage needs two things at once: a long query and your ALTER. Remove the long query and the ALTER is instant again.</span></span></div>
+            <div><b>Index rebuilds and SWITCH can wait politely.</b><span><code>WAIT_AT_LOW_PRIORITY</code> (SQL Server 2014+, Azure SQL) for online index rebuilds and partition SWITCH.<span class="whyline"><b>Why?</b> Because a low-priority request waits in a side queue, so new queries go past it instead of piling up behind it.</span></span></div>
+          </div>
+          <div class="codewrap"><pre class="code"><code>-- retry a schema change instead of letting it block the table
+SET LOCK_TIMEOUT 5000;                      -- give up on any lock after 5 s (Msg 1222)
+DECLARE @try int = 1;
+WHILE COL_LENGTH('dbo.Loan', 'Channel') IS NULL
+BEGIN
+    BEGIN TRY
+        ALTER TABLE dbo.Loan ADD Channel varchar(20) NULL;   -- needs Sch-M for a moment
+    END TRY
+    BEGIN CATCH
+        IF ERROR_NUMBER() &lt;&gt; 1222 OR @try &gt;= 5 THROW;     -- other error, or out of tries
+        SET @try += 1;
+        WAITFOR DELAY '00:00:10';           -- let the queue drain, then try again
+    END CATCH
+END
+SET LOCK_TIMEOUT -1;                        -- back to "wait forever" (the default)
+
+-- who is waiting for a schema lock on dbo.Loan right now?
+SELECT request_session_id, request_mode, request_status   -- Sch-S, Sch-M, GRANT / WAIT
+FROM   sys.dm_tran_locks
+WHERE  resource_type = 'OBJECT'
+  AND  resource_database_id = DB_ID()
+  AND  resource_associated_entity_id = OBJECT_ID('dbo.Loan');
+
+-- online rebuild that steps aside: SQL Server 2014+, ONLINE needs Enterprise or Azure SQL
+ALTER INDEX IX_Loan_Status ON dbo.Loan
+REBUILD WITH (ONLINE = ON (WAIT_AT_LOW_PRIORITY (MAX_DURATION = 1 MINUTES, ABORT_AFTER_WAIT = SELF)));
+-- ABORT_AFTER_WAIT: SELF = give up, NONE = keep waiting normally,
+--                   BLOCKERS = kill the blocking sessions (needs ALTER ANY CONNECTION)</code></pre></div>
+        </div>
+
+        <div class="sub">
+          <h3>Online and resumable index operations</h3>
+          <p>An ordinary (offline) index build locks the table while it runs: <code>CREATE INDEX</code> for a nonclustered index blocks writers, and rebuilding an index or building a clustered one takes Sch-M and blocks everyone. With <code>ONLINE = ON</code> users keep reading and writing during the build.<span class="whyline"><b>Why?</b> Because an online build makes a new copy of the index in the background and keeps it in step with ongoing changes, instead of freezing the table to copy it.</span></p>
+          <div class="rules">
+            <div><b><code>ONLINE = ON</code> is an Enterprise feature.</b><span>Enterprise edition (Developer and Evaluation too), Azure SQL Database and Managed Instance. On Standard it is an error, so plan a quiet window.<span class="whyline"><b>Why?</b> Because the deploy script that worked on Developer edition fails on a Standard server, often in the middle of the night.</span></span></div>
+            <div><b>Online still needs two short locks.</b><span>A brief lock at the start and a Sch-M at the very end to swap the new index in.<span class="whyline"><b>Why?</b> Because that final Sch-M can queue behind a long report exactly like the demo above. Add <code>WAIT_AT_LOW_PRIORITY</code>.</span></span></div>
+            <div><b><code>RESUMABLE = ON</code>: pause and carry on later.</b><span>Rebuild: SQL Server 2017+. Create: SQL Server 2019+. Both need <code>ONLINE = ON</code>, and also work in Azure SQL.<span class="whyline"><b>Why?</b> Because a four-hour build no longer has to fit one maintenance window, and a failover or error doesn’t throw away the hours already done.</span></span></div>
+            <div><b>Room for two copies.</b><span>A rebuild needs space and log for a second copy of the index until it finishes.<span class="whyline"><b>Why?</b> Because the old index keeps serving queries until the new one is complete, so both exist at once.</span></span></div>
+          </div>
+          <div class="codewrap"><pre class="code"><code>CREATE INDEX IX_Payment_PaidOn ON dbo.Payment (PaidOn)
+WITH (ONLINE = ON, RESUMABLE = ON, MAX_DURATION = 60 MINUTES);   -- resumable create: 2019+
+
+ALTER INDEX IX_Payment_PaidOn ON dbo.Payment PAUSE;    -- stop for now, keep the work done
+ALTER INDEX IX_Payment_PaidOn ON dbo.Payment RESUME;   -- carry on where it stopped
+ALTER INDEX IX_Payment_PaidOn ON dbo.Payment ABORT;    -- give up and throw the work away
+
+SELECT name, state_desc, percent_complete
+FROM   sys.index_resumable_operations;                  -- what is paused or running</code></pre></div>
+          <p class="note">More on rebuild versus reorganize and when to bother at all: <a href="#ixstrategy">Index strategy</a>.</p>
+        </div>
+
+        <div class="sub">
+          <h3>Rules of thumb for live schema changes</h3>
+          <div class="rules">
+            <div><b>Add before, drop after.</b><span>Database additions ship before the app that needs them; removals ship after the last app that used them.<span class="whyline"><b>Why?</b> Because then every app version that is running, or that you might roll back to, finds the columns it expects.</span></span></div>
+            <div><b>Never rename in one step.</b><span>Expand, write both, backfill, read new, stop writing old, drop old.<span class="whyline"><b>Why?</b> Because <code>sp_rename</code> breaks every caller at the same moment, and undoing it means another rename that breaks the new ones.</span></span></div>
+            <div><b>Know the edition.</b><span>A NOT NULL column with a default is instant on Enterprise (2012+) and a full table rewrite on Standard.<span class="whyline"><b>Why?</b> Because the same script can take 40 ms on your Developer laptop and an hour in production.</span></span></div>
+            <div><b>Type changes are big moves.</b><span><code>int</code> to <code>bigint</code> rewrites every row under a schema lock. Use a new column and a backfill.<span class="whyline"><b>Why?</b> Because small batches let everyone else keep working; one huge ALTER doesn’t.</span></span></div>
+            <div><b>Every DDL gets a lock timeout.</b><span><code>SET LOCK_TIMEOUT</code> plus retry, or <code>WAIT_AT_LOW_PRIORITY</code> where it exists.<span class="whyline"><b>Why?</b> Because a waiting Sch-M request makes every new query queue behind it. A timeout caps how long that can last.</span></span></div>
+            <div><b>Rehearse on a copy.</b><span>Restore production to a test server with the same edition and time the scripts.<span class="whyline"><b>Why?</b> Because size and edition decide whether a change takes milliseconds or hours, and neither shows up on a small dev database.</span></span></div>
+          </div>
+        </div>
+      </section>
+
       <!-- TESTING -->
       <section class="topic" id="testing">
         <header>
@@ -8712,6 +8981,821 @@ EXEC sp_executesql @sql, N'@s VARCHAR(20)', @s = @State;</code></pre></div>
             <div><div class="lbl good pair-lbl">Parameterised · sp_executesql</div><div class="sqlout" id="dyB"></div><div id="dyBr"></div></div>
           </div>
           <div class="panel" id="dyParts"></div>
+        </div>
+      </section>
+
+      <!-- APPCODE -->
+      <section class="topic" id="appcode">
+        <header>
+          <div class="eyebrow">App side</div>
+          <h2>Calling SQL from app code</h2>
+        </header>
+        <p>Think of the taxi rank outside a busy station. Taxis wait in a line; you hop in, ride, get out, and the taxi goes straight back to the rank for the next person. Nobody buys a new car for every trip, and nobody keeps a taxi parked outside their house all day. A <b>connection pool</b> is that taxi rank for database connections. Many "the database is down!" panics are really a rank with no taxis left, because some code took one and never gave it back. This lesson is the app side of SQL Server: how C# code (ASP.NET with <code>Microsoft.Data.SqlClient</code>) should borrow connections, pass values, wait for answers and group work into transactions.</p>
+        <div class="callout">Related lessons: <a href="#dynamic">Dynamic SQL done safely</a> (injection inside a proc), <a href="#sniffing">Parameter sniffing</a> (one plan, slow for some values), <a href="#types">Data types that bite</a> (the VARCHAR vs NVARCHAR demo), <a href="#transactions">Transactions</a> and <a href="#errors">Error handling deep dive</a> (XACT_ABORT, and what a timeout leaves behind), <a href="#deadlocks">Deadlocks deep dive</a> (retrying 1205), <a href="#orm">ORM traps</a> and <a href="#security">Security and permissions</a>.</div>
+
+        <div class="sub">
+          <h3>The connection pool: open late, close early</h3>
+          <p>Opening a brand-new connection to SQL Server is slow: a network handshake, encryption set-up and a login. So SqlClient keeps a <b>pool</b> of connections that are already open. <code>Open()</code> borrows one from the pool, and <code>Close()</code> or <code>Dispose()</code> hands it back, still open, for the next request. Pooling is on by default. You get it for free, as long as you give connections back.</p>
+          <div class="codewrap"><pre class="apc-cs"><code>// ASP.NET Core: one web request, one short borrow
+public async Task&lt;decimal?&gt; GetBalanceAsync(int loanId, CancellationToken ct)
+{
+    await using var conn = new SqlConnection(_connString);   // C# 8+: disposed when the method ends
+    await using var cmd  = new SqlCommand("dbo.Loan_GetBalance", conn)
+    {
+        CommandType = CommandType.StoredProcedure
+    };
+    cmd.Parameters.Add("@LoanId", SqlDbType.Int).Value = loanId;
+
+    await conn.OpenAsync(ct);                       // open late: right before the call
+    var result = await cmd.ExecuteScalarAsync(ct);
+    return result is null or DBNull ? null : (decimal)result;
+}                                                    // close early: back to the pool here, even after an exception</code></pre></div>
+          <div class="rules">
+            <div><b>Always <code>using</code> or <code>await using</code>.</b><span>On every SqlConnection, SqlCommand and reader.<span class="whyline"><b>Why?</b> Because it gives the connection back even when an exception or an early <code>return</code> skips your <code>Close()</code> line, which is exactly where leaks come from.</span></span></div>
+            <div><b>Open late, close early.</b><span>Open right before the first command, dispose right after the last.<span class="whyline"><b>Why?</b> Because a connection held while you call a web service or build a PDF is a taxi parked with the meter running. Nobody else can use it.</span></span></div>
+            <div><b>Never share one connection between requests.</b><span>No <code>static SqlConnection</code>, no singleton.<span class="whyline"><b>Why?</b> Because a SqlConnection is not thread-safe, so two requests on one connection collide. The pool already makes <code>Open()</code> cheap, so there is nothing to save.</span></span></div>
+            <div><b>One connection string, from config.</b><span>Built once, used everywhere, byte for byte the same.<span class="whyline"><b>Why?</b> Because there is one pool per distinct connection string. A different keyword order or Application Name makes a second pool, each with its own limit.</span></span></div>
+          </div>
+          <div class="tbl-wrap"><table class="grid apc-kv">
+            <thead><tr><th>Setting</th><th>Default</th><th>What it does</th></tr></thead>
+            <tbody>
+              <tr><td>Pooling</td><td>true</td><td>Use the pool. Leave it on.</td></tr>
+              <tr><td>Max Pool Size</td><td>100</td><td>Most connections this pool will ever open. Request 101 waits for one to come back.</td></tr>
+              <tr><td>Min Pool Size</td><td>0</td><td>Connections kept open even when nobody needs them.</td></tr>
+              <tr><td>Connect Timeout</td><td>15 (seconds)</td><td>How long <code>Open()</code> waits: for the server to answer, <b>or</b> for a free connection from a full pool.</td></tr>
+              <tr><td>Application Name</td><td>a generic driver name</td><td>Shows up as <code>program_name</code> on the server. Set it, so a DBA can tell which app owns a session.</td></tr>
+              <tr><td>Encrypt</td><td>true in Microsoft.Data.SqlClient 4.0+</td><td>Encrypts the connection. <code>TrustServerCertificate=True</code> skips checking the server’s certificate: fine on a dev box, not in production.</td></tr>
+            </tbody>
+          </table></div>
+          <div class="callout bad"><b>The leak symptom.</b> Everything works for hours, then under load every page fails with: <code>Timeout expired. The timeout period elapsed prior to obtaining a connection from the pool. This may have occurred because all pooled connections were in use and max pool size was reached.</code> The database is usually fine and nearly idle. The pool is empty because connections were borrowed and never returned.<span class="whyline"><b>Why?</b> Because a connection that is never closed only goes back if the garbage collector happens to clean it up, which can be long after the pool has run dry.</span></div>
+          <p>Don’t “fix” it with <code>Max Pool Size=1000</code>.<span class="whyline"><b>Why?</b> Because a leak fills 1,000 seats as surely as 100, just later. Meanwhile every idle connection still costs the server memory and a session.</span></p>
+          <p>You can see a leak from the server side: lots of <b>sleeping</b> sessions from one app, idle for ages.</p>
+          <div class="codewrap"><pre class="code"><code>-- sessions per app and machine; a leak shows up as a big "sleeping" count
+SELECT  s.program_name, s.host_name, s.status,
+        COUNT(*)                      AS Sessions,
+        MIN(s.last_request_end_time)  AS OldestLastRequest
+FROM    sys.dm_exec_sessions AS s
+WHERE   s.is_user_process = 1
+GROUP BY s.program_name, s.host_name, s.status
+ORDER BY Sessions DESC;</code></pre></div>
+
+          <div class="bench" id="apcP">
+            <div class="bench-bar">
+              <span class="bench-label">Live demo · 120 requests, pool of 100</span>
+              <div class="seg" id="apcPM" role="group" aria-label="Which code the app runs">
+                <button type="button" data-v="leak" aria-pressed="true">Leaky code</button>
+                <button type="button" data-v="fixed" aria-pressed="false">Fixed with using</button>
+              </div>
+              <button type="button" class="btn" id="apcPGo">Play</button>
+            </div>
+            <div class="plain"><b>In plain English</b><p>120 web requests arrive, one every 0.05 s. Each needs a connection for 0.2 s of work. In the leaky version nobody hands their connection back, so the 100 seats fill up and request 101 has to wait. In the fixed version <code>using</code> gives each connection back the moment the work is done, so a handful of connections serve everyone.</p></div>
+            <div class="codewrap"><pre class="apc-cs"><code id="apcPC"></code></pre></div>
+            <div class="apc-pool">
+              <div class="apc-cap">Connection pool · Max Pool Size = 100</div>
+              <div class="apc-grid" id="apcPG" aria-hidden="true"></div>
+              <div class="apc-key"><span><i class="apc-c apc-off"></i>not opened</span><span><i class="apc-c apc-busy"></i>running a query</span><span><i class="apc-c apc-idle"></i>back in the pool</span><span><i class="apc-c apc-leak"></i>leaked: done, never returned</span></div>
+            </div>
+            <div class="apc-q"><span class="apc-cap">Queue for a connection</span><div class="apc-dots" id="apcPQ"></div></div>
+            <div class="statebox apc-st" id="apcPS"></div>
+            <div class="verdict" id="apcPV" aria-live="polite"></div>
+            <p class="note">A model of documented SqlClient behaviour with round numbers, not a measurement.</p>
+          </div>
+        </div>
+
+        <div class="sub">
+          <h3>Parameters, always</h3>
+          <p>There are three ways to put a borrower’s surname into a query. Only one is right.</p>
+          <div class="codewrap"><pre class="apc-cs"><code>// 1. NEVER: the value is glued into the SQL text
+var sql = "SELECT BorrowerId, FirstName, Surname FROM dbo.Borrower " +
+          "WHERE Surname = '" + surname + "'";
+
+// 2. RISKY: a parameter, but SqlClient has to guess its type from the value
+cmd.Parameters.AddWithValue("@Surname", surname);          // "Smith" goes as nvarchar(5)
+
+// 3. RIGHT: a parameter with the column's real type and size
+cmd.Parameters.Add("@Surname", SqlDbType.VarChar, 50).Value = surname;   // varchar(50), like the column</code></pre></div>
+          <p><b>Concatenation</b> lets the value become code. That is SQL injection, and it is still one of the most common security holes on the web. It also breaks on honest data: a borrower called O’Brien has an apostrophe, which ends the string early. The same problem inside a stored procedure, and how <code>sp_executesql</code> fixes it there, is in <a href="#dynamic">Dynamic SQL</a>.<span class="whyline"><b>Why?</b> Because a parameter travels to the server separately from the SQL text, as a typed value. Nothing typed into it can ever be read as SQL.</span></p>
+
+          <div class="bench" id="apcI">
+            <div class="bench-bar">
+              <span class="bench-label">Live demo · search borrowers by surname</span>
+              <div class="seg" id="apcIM" role="group" aria-label="How the app builds the query">
+                <button type="button" data-v="concat" aria-pressed="true">String concatenation</button>
+                <button type="button" data-v="param" aria-pressed="false">Parameter</button>
+              </div>
+            </div>
+            <div class="plain"><b>In plain English</b><p>The search box goes straight into the query. With concatenation, your text is pasted between two quote marks inside the SQL, so a quote mark in your text ends the string early and whatever follows runs as code (red). With a parameter, your text is a sealed value (green) that is only ever compared with Surname. Try the three buttons in both modes, or type your own.</p></div>
+            <div class="field">
+              <input id="apcIIn" type="text" value="Smith" maxlength="50" aria-label="Surname to search for" spellcheck="false" autocomplete="off">
+              <button type="button" class="btn ghost" data-p="Smith">Smith</button>
+              <button type="button" class="btn ghost" data-p="O'Brien">O’Brien</button>
+              <button type="button" class="btn ghost" data-p="' OR 1=1 --">' OR 1=1 --</button>
+            </div>
+            <div class="apc-cap">What SQL Server receives</div>
+            <div class="apc-sql" id="apcIS"></div>
+            <p class="note" id="apcIH"></p>
+            <div class="tbl-wrap"><table class="grid apc-bt" id="apcIT"></table></div>
+            <div class="statebox kv3" id="apcIX"></div>
+            <div class="verdict" id="apcIV" aria-live="polite"></div>
+          </div>
+
+          <p><b>AddWithValue</b> is safe from injection, but it guesses the type from the .NET value, and the guess is often wrong for the column.</p>
+          <div class="tbl-wrap"><table class="grid apc-kv">
+            <thead><tr><th>.NET value</th><th>AddWithValue sends</th><th>The trouble</th></tr></thead>
+            <tbody>
+              <tr><td>string "Smith"</td><td>nvarchar(5)</td><td>Against a <b>varchar</b> column, SQL Server converts the column on every row, which can turn an index seek into a scan. See <a href="#types">Data types that bite</a>.</td></tr>
+              <tr><td>string "O'Brien"</td><td>nvarchar(7)</td><td>A different length is a different parameter list, so a different cached plan. One busy search box can fill the plan cache with near-copies.</td></tr>
+              <tr><td>DateTime</td><td>datetime</td><td>Against a <b>date</b> or <b>datetime2</b> column it needs a conversion, and datetime only keeps time to about 1/300 of a second.</td></tr>
+              <tr><td>null</td><td>nothing at all</td><td>A C# <code>null</code> means “parameter not supplied”, so you get an error that the parameter was expected. Send <code>DBNull.Value</code> for a SQL NULL.</td></tr>
+            </tbody>
+          </table></div>
+          <div class="rules">
+            <div><b>Use <code>Parameters.Add(name, SqlDbType, size)</code>.</b><span>Type and size copied from the column, every time.<span class="whyline"><b>Why?</b> Because then the parameter matches the column exactly: no hidden conversion, and one cached plan no matter how long the value is.</span></span></div>
+            <div><b>Set Precision and Scale on decimals.</b><span>For <code>DECIMAL(19,4)</code>: <code>p.Precision = 19; p.Scale = 4;</code><span class="whyline"><b>Why?</b> Because money must arrive with the same number of decimal places the column stores, not whatever the C# value happened to have.</span></span></div>
+            <div><b>Parameters can’t be table or column names.</b><span>For a sort column or table name, pick from a fixed list in code.<span class="whyline"><b>Why?</b> Because a parameter is only ever a value. Names from user input need an allow-list (or <code>QUOTENAME</code> in T-SQL), never concatenation.</span></span></div>
+            <div><b>Least privilege for the app login.</b><span>EXECUTE on its procs, not <code>db_owner</code>. See <a href="#security">Security</a>.<span class="whyline"><b>Why?</b> Because if one query is ever injectable, the attacker can only do what the login is allowed to. Small rights mean a small disaster.</span></span></div>
+          </div>
+        </div>
+
+        <div class="sub">
+          <h3>Calling a stored procedure properly</h3>
+          <div class="codewrap"><pre class="apc-cs"><code>await using var cmd = new SqlCommand("dbo.Loan_Create", conn)
+{
+    CommandType = CommandType.StoredProcedure          // a direct call, not "EXEC ..." text
+};
+cmd.Parameters.Add("@BorrowerId", SqlDbType.Int).Value = borrowerId;
+
+var amt = cmd.Parameters.Add("@Amount", SqlDbType.Decimal);
+amt.Precision = 19; amt.Scale = 4; amt.Value = amount;
+
+cmd.Parameters.Add("@BrokerId", SqlDbType.Int).Value = (object?)brokerId ?? DBNull.Value;
+
+var newId = cmd.Parameters.Add("@LoanId", SqlDbType.Int);
+newId.Direction = ParameterDirection.Output;
+
+await cmd.ExecuteNonQueryAsync(ct);
+var loanId = (int)newId.Value;                        // OUTPUT values are filled in after the call</code></pre></div>
+          <div class="rules">
+            <div><b>Use <code>CommandType.StoredProcedure</code>.</b><span>Give the proc name, then the parameters.<span class="whyline"><b>Why?</b> Because SqlClient then calls the procedure directly with typed parameters, instead of sending a text batch that has to be parsed first.</span></span></div>
+            <div><b>Optional values: <code>?? DBNull.Value</code>.</b><span>Never leave a parameter as C# <code>null</code>.<span class="whyline"><b>Why?</b> Because C# null means “not supplied”: the proc quietly uses its default, or fails if it has none. DBNull.Value really sends NULL.</span></span></div>
+            <div><b>With SET NOCOUNT ON, ExecuteNonQuery returns -1.</b><span>Need a count? Return it in an OUTPUT parameter.<span class="whyline"><b>Why?</b> Because the "rows affected" number comes from the same messages NOCOUNT switches off. Every proc should still use NOCOUNT ON, so don’t rely on that number.</span></span></div>
+            <div><b>Read OUTPUT values after the reader is closed.</b><span>With ExecuteReader, finish reading every row first.<span class="whyline"><b>Why?</b> Because SQL Server sends output parameters at the very end of the response, after all the result rows.</span></span></div>
+          </div>
+        </div>
+
+        <div class="sub">
+          <h3>Timeouts: two different clocks</h3>
+          <div class="tbl-wrap"><table class="grid apc-kv">
+            <thead><tr><th>Clock</th><th>Default</th><th>Starts at</th><th>When it runs out</th></tr></thead>
+            <tbody>
+              <tr><td>Connect Timeout</td><td>15 s (connection string)</td><td><code>Open()</code></td><td>Server unreachable or login too slow, or no free connection in a full pool (the leak message above).</td></tr>
+              <tr><td>CommandTimeout</td><td>30 s (per SqlCommand)</td><td><code>Execute…()</code></td><td>The app tells SQL Server to stop (an “attention”), and throws a SqlException with <code>Number == -2</code>: “Execution Timeout Expired”.</td></tr>
+            </tbody>
+          </table></div>
+          <p>A command timeout is the <b>app</b> giving up, not SQL Server failing. The batch stops wherever it was, no CATCH block runs, and an open transaction can stay open, holding its locks, unless the proc uses <code>SET XACT_ABORT ON</code>. That whole story is in <a href="#errors">Error handling deep dive</a>.</p>
+          <div class="rules">
+            <div><b>Don’t fix a timeout by raising it.</b><span>Find out why the query is slow: <a href="#triage">Finding slow queries</a>, <a href="#sniffing">Parameter sniffing</a>.<span class="whyline"><b>Why?</b> Because a 30-second query is a problem whether the app waits or not. A bigger timeout just makes users wait longer while it holds locks longer.</span></span></div>
+            <div><b>Never <code>CommandTimeout = 0</code> in web code.</b><span>0 means wait forever.<span class="whyline"><b>Why?</b> Because one stuck query then holds a thread, a pooled connection and its locks until someone kills it by hand.</span></span></div>
+            <div><b>Raise it only for a known long job.</b><span>The nightly report or the big import, on that one command.<span class="whyline"><b>Why?</b> Because a per-command value says “this call is expected to be slow” out loud, instead of hiding slowness everywhere.</span></span></div>
+            <div><b>Pass a CancellationToken to every Async call.</b><span>In ASP.NET Core, <code>HttpContext.RequestAborted</code>.<span class="whyline"><b>Why?</b> Because when the user closes the page, the query is cancelled instead of finishing for nobody and keeping the server busy.</span></span></div>
+            <div><b>Log timeouts by number.</b><span><code>catch (SqlException ex) when (ex.Number == -2)</code><span class="whyline"><b>Why?</b> Because -2 is raised by the client, not by SQL Server, so server-side error logs never see it. The app’s log is the only record.</span></span></div>
+          </div>
+        </div>
+
+        <div class="sub">
+          <h3>“Fast in SSMS, slow in the app”</h3>
+          <p>The classic ticket: the page takes 40 seconds, you paste the same proc call into SSMS and it answers in half a second. The app isn’t slower at talking to SQL Server. The two are running <b>different plans</b>.</p>
+          <ol class="apc-steps">
+            <li>SQL Server files each cached plan under the code <b>plus</b> a handful of SET options that can change results. <code>ARITHABORT</code> is one of them.</li>
+            <li>SSMS switches <code>ARITHABORT ON</code> for its connections by default. SqlClient doesn’t set it, so app connections run with it <b>OFF</b>.</li>
+            <li>So your SSMS call can’t reuse the app’s plan. It compiles a fresh one, sniffed for the value you typed. The app keeps reusing an older plan, sniffed for whatever value happened to come first: see <a href="#sniffing">Parameter sniffing</a>.</li>
+            <li>ARITHABORT itself almost never changes speed. With database compatibility level 90 or higher, <code>ANSI_WARNINGS ON</code> (which both SSMS and SqlClient use) already makes it behave as ON. It is only a different label on the drawer.</li>
+          </ol>
+          <p>So it is nearly always parameter sniffing, not the setting.<span class="whyline"><b>Why?</b> Because blaming ARITHABORT leads to the wrong fix. The real problem is a plan built for an unusual value, and it comes back whenever such a value compiles first.</span></p>
+          <div class="codewrap"><pre class="code"><code>-- the cached plans for one proc, with the SET options they were filed under
+SELECT  ps.execution_count,
+        ps.last_elapsed_time / 1000                       AS LastMs,
+        CAST(pa.value AS INT) &amp; 4096                      AS ArithAbortOn,   -- 4096 = ON (SSMS), 0 = OFF (app)
+        qp.query_plan
+FROM    sys.dm_exec_procedure_stats AS ps
+CROSS APPLY sys.dm_exec_plan_attributes(ps.plan_handle) AS pa
+CROSS APPLY sys.dm_exec_query_plan(ps.plan_handle)      AS qp
+WHERE   ps.database_id = DB_ID()
+  AND   ps.object_id   = OBJECT_ID('dbo.Borrower_Search')
+  AND   pa.attribute   = 'set_options';</code></pre></div>
+          <div class="rules">
+            <div><b>Reproduce the app’s plan in SSMS.</b><span>Run <code>SET ARITHABORT OFF;</code> in your query window first, then the same <code>EXEC</code> with the same values.<span class="whyline"><b>Why?</b> Because your session now matches the app’s cache key, so you reuse its slow plan and can see what is really wrong.</span></span></div>
+            <div><b>Test with parameters, not local variables.</b><span><code>DECLARE @s VARCHAR(50) = 'Smith'; … WHERE Surname = @s</code> is a different query.<span class="whyline"><b>Why?</b> Because a local variable’s value isn’t known when the plan is built, so SQL Server guesses from averages. That is a third plan, unlike both the app’s and the proc’s.</span></span></div>
+            <div><b>Fix it like any sniffing problem.</b><span>RECOMPILE, OPTIMIZE FOR UNKNOWN or Query Store hints: see <a href="#sniffing">Parameter sniffing</a> and <a href="#querystore">Query Store</a>.<span class="whyline"><b>Why?</b> Because those change how the plan is chosen, which is the actual cause.</span></span></div>
+            <div><b>ARITHABORT ON in the app is not the fix.</b><span>It is harmless and lets app and SSMS share plans, which helps testing.<span class="whyline"><b>Why?</b> Because it only moves the app onto a newly compiled plan. The next time a rare value compiles first, both get the slow plan.</span></span></div>
+          </div>
+        </div>
+
+        <div class="sub">
+          <h3>Transactions from code</h3>
+          <p>If all the work is in one proc, let the proc own the transaction (the template in <a href="#errors">Error handling</a>). When the app must call several procs as one unit, use a <b>SqlTransaction</b> on one connection.</p>
+          <div class="codewrap"><pre class="apc-cs"><code>await using var conn = new SqlConnection(_connString);
+await conn.OpenAsync(ct);
+using var tx = conn.BeginTransaction();                 // no level given: the session’s current one, normally READ COMMITTED
+
+await using var pay = new SqlCommand("dbo.Payment_Insert", conn, tx) { CommandType = CommandType.StoredProcedure };
+pay.Parameters.Add("@LoanId", SqlDbType.Int).Value = loanId;
+var a = pay.Parameters.Add("@Amount", SqlDbType.Decimal);
+a.Precision = 19; a.Scale = 4; a.Value = amount;
+
+await using var bal = new SqlCommand("dbo.Loan_ReduceBalance", conn, tx) { CommandType = CommandType.StoredProcedure };
+bal.Parameters.Add("@LoanId", SqlDbType.Int).Value = loanId;
+var b = bal.Parameters.Add("@Amount", SqlDbType.Decimal);
+b.Precision = 19; b.Scale = 4; b.Value = amount;
+
+await pay.ExecuteNonQueryAsync(ct);
+await bal.ExecuteNonQueryAsync(ct);
+tx.Commit();                                             // an exception before this line = rolled back on dispose</code></pre></div>
+          <div class="rules">
+            <div><b>Every command needs the transaction.</b><span>Pass <code>tx</code> to the SqlCommand, or set <code>cmd.Transaction</code>.<span class="whyline"><b>Why?</b> Because SqlClient refuses to run a command without it on a connection that has a pending local transaction, and throws an InvalidOperationException.</span></span></div>
+            <div><b>No Commit means rollback.</b><span>Disposing an uncommitted SqlTransaction rolls it back.<span class="whyline"><b>Why?</b> Because an exception skips <code>Commit()</code>, <code>using</code> disposes the transaction, and nothing half-done is saved.</span></span></div>
+            <div><b>Nothing slow inside.</b><span>No HTTP calls, emails or waiting for the user between Begin and Commit.<span class="whyline"><b>Why?</b> Because locks are held until commit. A two-second web call inside a transaction makes everyone who needs those rows wait two seconds too. See <a href="#locking">Locking</a>.</span></span></div>
+          </div>
+          <p><b>TransactionScope</b> (<code>System.Transactions</code>) wraps a block of code in an “ambient” transaction that connections join automatically. It is handy, and it has traps:</p>
+          <div class="tbl-wrap"><table class="grid apc-kv">
+            <thead><tr><th>Trap</th><th>What happens</th><th>Do this</th></tr></thead>
+            <tbody>
+              <tr><td>Serializable by default</td><td><code>new TransactionScope()</code> uses SERIALIZABLE: range locks held to the end, more blocking and deadlocks (<a href="#deadlocks">Deadlocks</a>).</td><td>Pass <code>IsolationLevel.ReadCommitted</code> in TransactionOptions.</td></tr>
+              <tr><td>Second connection</td><td>Opening a second connection while the first is still open (or one with a different connection string) promotes it to a <b>distributed</b> transaction: slower, and it needs MSDTC. On modern .NET it throws unless distributed transactions were deliberately switched on (Windows, .NET 7+).</td><td>One connection, or open and close them one after another with the same connection string.</td></tr>
+              <tr><td>await inside the scope</td><td>Without async flow the transaction doesn’t follow the code across an <code>await</code>, and disposing fails: “A TransactionScope must be disposed on the same thread that it was created.”</td><td><code>TransactionScopeAsyncFlowOption.Enabled</code></td></tr>
+              <tr><td>Forgot Complete()</td><td>Everything is rolled back when the scope is disposed, with no error.</td><td><code>scope.Complete()</code> as the last line inside.</td></tr>
+              <tr><td>1-minute default timeout</td><td>A longer scope is aborted; the next command fails.</td><td>Keep it short. Set <code>Timeout</code> only if you must.</td></tr>
+            </tbody>
+          </table></div>
+          <div class="codewrap"><pre class="apc-cs"><code>var opts = new TransactionOptions { IsolationLevel = IsolationLevel.ReadCommitted };
+using var scope = new TransactionScope(TransactionScopeOption.Required, opts,
+                                       TransactionScopeAsyncFlowOption.Enabled);
+
+await using (var conn = new SqlConnection(_connString))   // one connection: no escalation
+{
+    await conn.OpenAsync(ct);                              // joins the scope automatically
+    // ... commands ...
+}
+scope.Complete();                                          // without this, everything rolls back</code></pre></div>
+        </div>
+
+        <div class="sub">
+          <h3>Transient errors and safe retries</h3>
+          <p>Some failures fix themselves in seconds. On <b>Azure SQL Database</b> a database is sometimes moved or reconfigured, and connections drop briefly. During an on-premises failover (see <a href="#ha">High availability</a>) the same happens. These are <b>transient</b> errors: the same call a moment later works.</p>
+          <div class="tbl-wrap"><table class="grid apc-kv">
+            <thead><tr><th>Number</th><th>Meaning</th><th>Retry?</th></tr></thead>
+            <tbody>
+              <tr><td>40613</td><td>Azure SQL: database is not currently available</td><td>yes, after a pause</td></tr>
+              <tr><td>40501</td><td>Azure SQL: the service is busy</td><td>yes, after a longer pause</td></tr>
+              <tr><td>40197</td><td>Azure SQL: the service hit an error processing the request</td><td>yes</td></tr>
+              <tr><td>1205</td><td>deadlock victim (<a href="#deadlocks">Deadlocks</a>)</td><td>yes, the whole transaction</td></tr>
+              <tr><td>-2</td><td>client command timeout</td><td>only if the work is safe to repeat</td></tr>
+              <tr><td>547, 2627, 515…</td><td>broken rule, duplicate key, NULL in a NOT NULL column</td><td>never: it fails the same way every time</td></tr>
+            </tbody>
+          </table></div>
+          <div class="codewrap"><pre class="apc-cs"><code>static readonly int[] Transient = { 40613, 40501, 40197, 1205, -2 };
+
+for (var attempt = 1; ; attempt++)
+{
+    try
+    {
+        await ApplyPaymentAsync(requestId, loanId, amount, ct);   // open, run, commit: the WHOLE unit
+        return;
+    }
+    catch (SqlException ex) when (attempt &lt; 4 &amp;&amp; Transient.Contains(ex.Number))
+    {
+        var ms = 200 * (1 &lt;&lt; attempt) + Random.Shared.Next(0, 100);   // 400, 800, 1600 ms + jitter
+        await Task.Delay(ms, ct);
+    }
+}</code></pre></div>
+          <div class="rules">
+            <div><b>Retry only transient errors.</b><span>A few times, with a growing pause plus a little randomness.<span class="whyline"><b>Why?</b> Because a broken rule fails identically every time. The randomness stops a thousand clients from all retrying in the same millisecond.</span></span></div>
+            <div><b>Retry the whole unit of work.</b><span>From opening the connection to the commit.<span class="whyline"><b>Why?</b> Because after a deadlock or a failover the transaction is gone. Re-running only the last command would save half the work.</span></span></div>
+            <div><b>Only retry what is safe to run twice.</b><span>Give each payment a RequestId and let the proc ignore repeats.<span class="whyline"><b>Why?</b> Because a timeout can happen after the server already committed. A blind retry would then charge the borrower twice.</span></span></div>
+            <div><b>Prefer a ready-made policy.</b><span>EF Core’s <code>EnableRetryOnFailure</code>, a library such as Polly, or the configurable retry logic in Microsoft.Data.SqlClient 3.0+ (early versions needed an opt-in switch).<span class="whyline"><b>Why?</b> Because they already know the transient error list and back-off rules, and they are tested. Hand-rolled loops tend to retry the wrong things.</span></span></div>
+          </div>
+          <div class="codewrap"><pre class="code"><code>-- the app makes one RequestId per button press and resends the same one on every retry
+ALTER TABLE dbo.Payment ADD RequestId UNIQUEIDENTIFIER NULL;
+CREATE UNIQUE INDEX UX_Payment_RequestId ON dbo.Payment (RequestId) WHERE RequestId IS NOT NULL;
+
+-- inside dbo.Payment_Apply, before any work:
+IF EXISTS (SELECT 1 FROM dbo.Payment WHERE RequestId = @RequestId)
+    RETURN 0;   -- an earlier try already did it: report success, change nothing
+-- two retries at the same moment? the unique index stops the second one (error 2601)</code></pre></div>
+        </div>
+      </section>
+
+      <!-- ORM -->
+      <section class="topic" id="orm">
+        <header>
+          <div class="eyebrow">App side</div>
+          <h2>ORM traps (Entity Framework)</h2>
+        </header>
+        <p>Imagine sending a helper to the shop for 100 things, and they come back home after <em>each one</em>: 100 trips. Or they carry the whole shop home so you can pick out 12 apples. An <b>ORM</b> (object-relational mapper) like <b>Entity Framework Core</b> is that helper. You write C# (LINQ), it writes the SQL and turns the rows back into objects. It saves a lot of typing, but because you never see the SQL, it can do something silly over and over without anyone noticing. This lesson shows the classic slip-ups, how to spot them, and when to write the SQL yourself.</p>
+        <div class="callout">Related lessons: <a href="#appcode">Calling SQL from app code</a> (connection pooling, parameters and timeouts, which this lesson doesn’t repeat), <a href="#sargable">Sargability</a> (why a function on a column stops a seek), <a href="#indexing">Indexing</a> (covering indexes for narrow queries), <a href="#procs">Stored procedure craft</a>, <a href="#security">Security</a> (SQL injection), <a href="#lostupdates">Lost updates</a> (EF Core concurrency tokens), <a href="#querystore">Query Store</a> and <a href="#xevents">Extended Events</a> (catching the SQL on the server).</div>
+
+        <div class="sub">
+          <h3>How EF Core turns C# into SQL</h3>
+          <p>A <code>DbContext</code> (here called <code>db</code>) has one <code>DbSet</code> per table, like <code>db.Loans</code>. A LINQ query on it is an <code>IQueryable</code>: a <b>recipe</b>, not the food. Nothing is sent to SQL Server while you add <code>Where</code>, <code>OrderBy</code> or <code>Select</code>. The SQL is written and run only when you ask for results: <code>ToList</code>, <code>First</code>, <code>Count</code>, <code>Any</code> or a <code>foreach</code>.</p>
+          <div class="codewrap"><pre class="orm-cs"><code>var query = db.Loans
+    .Where(l =&gt; l.Status == "Arrears")    // nothing sent yet
+    .OrderBy(l =&gt; l.LoanId);              // still nothing
+
+var late = await query.ToListAsync();     // NOW: one SELECT ... WHERE ... ORDER BY</code></pre></div>
+          <p>Everything you chain <b>before</b> that point becomes part of the SQL. Everything <b>after</b> it runs in your app, on rows that have already crossed the network.<span class="whyline"><b>Why?</b> Because almost every ORM trap is the same mistake: work that SQL Server could do with an index ends up happening in C#, or one job gets split into many trips.</span></p>
+          <p class="note">The C# samples assume EF Core with the SQL Server provider, a <code>Loan</code> entity mapped to <code>dbo.Loan</code> with a required <code>Borrower</code> navigation, and <code>async</code> code. The SQL shown is shortened: real EF Core output lists every column by name and its parameter names differ by version.</p>
+        </div>
+
+        <div class="sub">
+          <h3>Trap 1: N+1 queries</h3>
+          <p>The loan list page shows 100 loans with the borrower’s name. The code loads the loans, then loops over them and reads <code>loan.Borrower.FullName</code>. If borrowers are <b>lazy loaded</b>, each time the loop touches a borrower that isn’t loaded yet, EF Core quietly runs another query: <b>1 query for the loans + N queries for the borrowers</b>.</p>
+          <div class="codewrap"><pre class="orm-cs"><code>// N+1: 1 query for the loans, then 1 more per loan
+var loans = await db.Loans.OrderBy(l =&gt; l.LoanId).Take(100).ToListAsync();
+foreach (var loan in loans)
+    Console.WriteLine(loan.Borrower.FullName);   // lazy load: a query each time
+
+// the same N+1, written by hand
+foreach (var loan in loans)
+{
+    var b = await db.Borrowers.FirstAsync(x =&gt; x.BorrowerId == loan.BorrowerId);
+    Console.WriteLine(b.FullName);
+}</code></pre></div>
+          <ul class="orm-list">
+            <li><b>Lazy loading is opt-in in EF Core</b> (2.1+): you must add the <code>Microsoft.EntityFrameworkCore.Proxies</code> package, call <code>UseLazyLoadingProxies()</code> and make navigation properties <code>virtual</code>. Classic Entity Framework 6 had it on by default.<span class="whyline"><b>Why?</b> Because lazy loading makes database trips invisible. If your project turned it on, every <code>loan.Borrower</code> inside a loop is a possible query.</span></li>
+            <li><b>Fix 1: eager loading with <code>Include</code>.</b> <code>db.Loans.Include(l =&gt; l.Borrower)</code> fetches loans and borrowers in one query with a JOIN.<span class="whyline"><b>Why?</b> Because one round trip that brings back 100 joined rows is far cheaper than 101 round trips that bring back the same data in pieces.</span></li>
+            <li><b>Fix 2, usually best: a projection with <code>Select</code>.</b> Ask only for what the page shows. EF Core writes the JOIN for you, and you get 3 columns instead of all of both tables.<span class="whyline"><b>Why?</b> Because the page shows a loan number and a name. Fetching 24 columns to show 3 wastes network, memory and the chance to use a narrow index.</span></li>
+            <li><b>Watch for a query inside any loop</b>, including <code>SaveChanges()</code> called once per row.<span class="whyline"><b>Why?</b> Because the cost then grows with the data: fine with 10 test rows, painful with 10,000 real ones. Call <code>SaveChanges()</code> once after the loop and EF Core batches the statements.</span></li>
+          </ul>
+
+          <div class="bench" id="ormN">
+            <div class="bench-bar">
+              <span class="bench-label">Live demo · loan list page, 100 loans with borrower names</span>
+            </div>
+            <div class="bench-bar">
+              <div class="seg orm-seg" id="ormNB" role="group" aria-label="How the page loads borrowers">
+                <button type="button" data-v="lazy" aria-pressed="true">Loop / lazy load</button>
+                <button type="button" data-v="incl" aria-pressed="false">Include</button>
+                <button type="button" data-v="proj" aria-pressed="false">Select projection</button>
+              </div>
+              <button type="button" class="btn" id="ormNGo">Play</button>
+            </div>
+            <div class="plain"><b>In plain English</b><p>The page needs 100 loans, each with its borrower’s name (all 100 borrowers are different people). Pick how the C# asks for them and press <b>Play</b>. Each square is one query: one trip from the app to SQL Server and back. Watch how many trips each version makes and how much data comes back.</p></div>
+            <div class="orm-cap">The C#</div>
+            <div class="codewrap"><pre class="orm-cs"><code id="ormNC"></code></pre></div>
+            <div class="orm-cap">The SQL EF Core sends</div>
+            <div class="codewrap"><pre class="code"><code id="ormNQ"></code></pre></div>
+            <div class="key"><span><i class="sw blue"></i>Loan query</span><span><i class="sw orange"></i>Borrower query</span><span><i class="sw dim"></i>trip never needed</span></div>
+            <div class="orm-grid" id="ormNG" aria-hidden="true"></div>
+            <div class="statebox kv4" id="ormNS" aria-live="polite"></div>
+            <div class="verdict" id="ormNV"></div>
+            <p class="note">A model, not a measurement: a full Loan row is taken as 240 bytes (14 columns), a full Borrower row 180 bytes (10 columns), the 3-column row 38 bytes, and a round trip about 1 ms inside one data centre.</p>
+          </div>
+        </div>
+
+        <div class="sub">
+          <h3>Trap 2: fetching more than the page shows</h3>
+          <p>Loading <b>whole entities</b> (<code>db.Loans.ToListAsync()</code>) brings back every column, including big ones like <code>Notes</code>, and EF Core then <b>tracks</b> each object: it keeps a copy of the original values so <code>SaveChanges</code> can work out what you changed later.</p>
+          <div class="codewrap"><pre class="orm-cs"><code>// read-only page: only the columns it shows, nothing tracked
+var rows = await db.Loans
+    .Where(l =&gt; l.BrokerId == brokerId)
+    .Select(l =&gt; new { l.LoanId, l.Ref, Borrower = l.Borrower.FullName })
+    .ToListAsync();
+
+// you need whole entities but won't save them
+var loans = await db.Loans
+    .AsNoTracking()
+    .Where(l =&gt; l.BrokerId == brokerId)
+    .ToListAsync();</code></pre></div>
+          <ul class="orm-list">
+            <li><b>Project into a small type for lists, grids and APIs.</b> Results of a <code>Select</code> into an anonymous type or DTO are not tracked at all.<span class="whyline"><b>Why?</b> Because fewer columns means less data on the wire, less memory, and a query that an index with just those columns can answer. See <a href="#indexing">Covering indexes</a>.</span></li>
+            <li><b>Use <code>AsNoTracking()</code> for read-only queries that return entities.</b><span class="whyline"><b>Why?</b> Because tracking costs time and memory for every row, and a read-only page never calls <code>SaveChanges</code>, so all that bookkeeping is thrown away.</span></li>
+            <li><b>Keep tracking when you will edit and save.</b> Load the one loan, change it, <code>SaveChanges()</code>.<span class="whyline"><b>Why?</b> Because tracking is how EF Core knows which columns changed, so it can write a small UPDATE and check concurrency tokens (see <a href="#lostupdates">Lost updates</a>).</span></li>
+          </ul>
+        </div>
+
+        <div class="sub">
+          <h3>Trap 3: several collection Includes multiply rows</h3>
+          <p>A loan has many <code>Payments</code> and many <code>Documents</code>. Including <b>both</b> in one query makes SQL Server join them side by side, so every payment is paired with every document. This is called <b>cartesian explosion</b>.</p>
+          <div class="codewrap"><pre class="orm-cs"><code>var loan = await db.Loans
+    .Include(l =&gt; l.Payments)     // 10 payments
+    .Include(l =&gt; l.Documents)    // 5 documents
+    .AsSplitQuery()               // EF Core 5+: one query per collection
+    .SingleAsync(l =&gt; l.LoanId == loanId);</code></pre></div>
+          <div class="tbl-wrap"><table class="grid orm-tbl">
+            <thead><tr><th>One loan, 10 payments, 5 documents</th><th class="num">Queries</th><th class="num">Rows back</th></tr></thead>
+            <tbody>
+              <tr><td>Single query (the default)</td><td class="num">1</td><td class="num">50 (10 × 5), loan columns repeated on each</td></tr>
+              <tr><td><code>AsSplitQuery()</code></td><td class="num">3</td><td class="num">16 (1 + 10 + 5)</td></tr>
+            </tbody>
+          </table></div>
+          <p>With 100 payments and 40 documents the single query returns 4,000 rows for one loan. Split, it returns 141.<span class="whyline"><b>Why?</b> Because sibling collections multiply, and the loan’s own columns are copied onto every one of those rows. The growth is hidden until a busy loan arrives.</span></p>
+          <ul class="orm-list">
+            <li><b><code>AsSplitQuery()</code> (EF Core 5+)</b> sends one query per collection. You can make it the default with <code>UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery)</code> and switch single queries back on with <code>AsSingleQuery()</code>. EF Core logs a warning when one query loads several collections and you haven’t chosen.<span class="whyline"><b>Why?</b> Because neither choice is always right, so EF Core makes you pick on purpose.</span></li>
+            <li><b>Split queries have costs too:</b> more round trips, and the queries can see different data if someone saves between them (wrap them in a snapshot or serializable transaction if that matters). With <code>Skip</code>/<code>Take</code>, older versions need a fully unique <code>OrderBy</code>, for example date then <code>LoanId</code>.<span class="whyline"><b>Why?</b> Because each split query runs on its own, so the second can pick a different page of rows unless the order has no ties.</span></li>
+            <li><b>Often the best fix is a projection</b> that asks for counts or the latest few rows instead of every child row.<span class="whyline"><b>Why?</b> Because a summary screen rarely needs all 100 payments. <code>l.Payments.Count()</code> inside a <code>Select</code> becomes a subquery, and only one number comes back.</span></li>
+          </ul>
+        </div>
+
+        <div class="sub">
+          <h3>Trap 4: where does the filter run?</h3>
+          <p><code>ToList()</code> (or <code>AsEnumerable()</code>) is the line where SQL stops and C# starts. A <code>Where</code> written <b>after</b> it is ordinary C# working on objects in memory, an <code>IEnumerable</code>. SQL Server has to send every row first.</p>
+          <div class="pair">
+            <div><div class="lbl bad">Every row crosses the network</div><div class="codewrap"><pre class="orm-cs"><code>db.Loans.ToList()
+  .Where(l =&gt; l.Status == "Arrears")</code></pre></div></div>
+            <div><div class="lbl good">SQL Server filters</div><div class="codewrap"><pre class="orm-cs"><code>db.Loans
+  .Where(l =&gt; l.Status == "Arrears")
+  .ToList()</code></pre></div></div>
+          </div>
+
+          <div class="bench" id="ormW">
+            <div class="bench-bar">
+              <span class="bench-label">Live demo · where does the filter run?</span>
+            </div>
+            <div class="bench-bar">
+              <div class="seg orm-seg" id="ormWB" role="group" aria-label="Order of Where and ToList">
+                <button type="button" data-v="db" aria-pressed="true">Where then ToList</button>
+                <button type="button" data-v="app" aria-pressed="false">ToList then Where</button>
+              </div>
+              <button type="button" class="btn" id="ormWGo">Run</button>
+            </div>
+            <div class="plain"><b>In plain English</b><p>The Loan table has 50,000 rows and 12 of them are in arrears. The page wants those 12. Swap the order of two words and see what SQL Server is asked for, how many rows travel to the app, and how much memory the app uses to hold them.</p></div>
+            <div class="orm-cap">The C#</div>
+            <div class="codewrap"><pre class="orm-cs"><code id="ormWC"></code></pre></div>
+            <div class="orm-cap">The SQL EF Core sends</div>
+            <div class="codewrap"><pre class="code"><code id="ormWQ"></code></pre></div>
+            <div class="orm-meters">
+              <div class="orm-mrow"><span class="orm-mk">Rows over the network</span><div class="orm-meter"><i id="ormWR"></i><span id="ormWRt">0</span></div></div>
+              <div class="orm-mrow"><span class="orm-mk">App memory</span><div class="orm-meter"><i id="ormWM"></i><span id="ormWMt">0</span></div></div>
+            </div>
+            <p class="orm-step" id="ormWP"></p>
+            <div class="statebox kv4" id="ormWS" aria-live="polite"></div>
+            <div class="verdict" id="ormWV"></div>
+            <p class="note">A model, not a measurement: 240 bytes per Loan row on the wire and about 1 KB of app memory per tracked Loan object. Both bars are scaled to the whole 50,000-row table.</p>
+          </div>
+
+          <ul class="orm-list">
+            <li><b>Keep it <code>IQueryable</code> until the last line.</b> A helper method that takes <code>IEnumerable&lt;Loan&gt;</code> and adds a <code>Where</code> pulls the whole table, even if you pass it <code>db.Loans</code>.<span class="whyline"><b>Why?</b> Because <code>IEnumerable</code> only knows how to loop over objects. <code>IQueryable</code> carries the recipe, so the next <code>Where</code> can still become SQL.</span></li>
+            <li><b>Count and check on the server.</b> Use <code>CountAsync()</code> and <code>AnyAsync()</code>, never <code>ToList().Count</code>.<span class="whyline"><b>Why?</b> Because <code>COUNT(*)</code> and <code>EXISTS</code> send back one value. <code>ToList().Count</code> downloads every row just to count them.</span></li>
+            <li><b>EF Core 3.0+ refuses a <code>Where</code> it can’t translate</b> (for example one that calls your own C# method) and throws an error. EF Core 1.x and 2.x quietly ran it in memory with only a log warning.<span class="whyline"><b>Why?</b> Because silent in-memory filtering hid huge downloads. If you do need C# for the last step, filter in SQL first, then call <code>AsEnumerable()</code> on purpose.</span></li>
+          </ul>
+          <div class="codewrap"><pre class="orm-cs"><code>// takes IEnumerable: the Where runs in C#, after SELECT ... FROM [Loan] with no WHERE
+List&lt;Loan&gt; Late(IEnumerable&lt;Loan&gt; loans) =&gt; loans.Where(l =&gt; l.Status == "Arrears").ToList();
+
+// takes IQueryable: the Where becomes part of the SQL
+List&lt;Loan&gt; Late(IQueryable&lt;Loan&gt; loans) =&gt; loans.Where(l =&gt; l.Status == "Arrears").ToList();</code></pre></div>
+        </div>
+
+        <div class="sub">
+          <h3>Trap 5: LINQ that translates into a scan</h3>
+          <p>EF Core translates C# methods into SQL functions. When the method is called <b>on the column</b>, the SQL wraps the column in a function, which is exactly the non-sargable pattern from <a href="#sargable">Sargability</a>: SQL Server can’t seek the index and reads every row instead.</p>
+          <div class="tbl-wrap"><table class="grid orm-tbl">
+            <thead><tr><th>LINQ</th><th>SQL it becomes</th><th>Write instead</th></tr></thead>
+            <tbody>
+              <tr><td><code>l.Ref.ToLower() == reference</code></td><td><code>LOWER([l].[Ref]) = @reference</code></td><td><code>l.Ref == reference</code> when the column’s collation is case-insensitive (see <a href="#strings">Strings and collations</a>)</td></tr>
+              <tr><td><code>l.CreatedDate.Year == 2026</code></td><td><code>DATEPART(year, [l].[CreatedDate]) = 2026</code></td><td><code>l.CreatedDate &gt;= from &amp;&amp; l.CreatedDate &lt; to</code></td></tr>
+              <tr><td><code>l.Ref.Contains(text)</code></td><td>a search anywhere inside the text</td><td><code>l.Ref.StartsWith(text)</code> if a prefix is enough</td></tr>
+            </tbody>
+          </table></div>
+          <div class="codewrap"><pre class="code"><code>-- .Where(l =&gt; l.Ref.ToLower() == reference)
+SELECT [l].[LoanId], [l].[Ref], [l].[Status]
+FROM [Loan] AS [l]
+WHERE LOWER([l].[Ref]) = @reference      -- function on the column: scan
+
+-- .Where(l =&gt; l.Ref == reference)
+SELECT [l].[LoanId], [l].[Ref], [l].[Status]
+FROM [Loan] AS [l]
+WHERE [l].[Ref] = @reference             -- bare column: index seek</code></pre></div>
+          <p>Put the work on the <b>value</b> side, never the column side: lower-case or trim the search text in C#, then compare it to the bare column.<span class="whyline"><b>Why?</b> Because the index is sorted by the stored values. A function on the value runs once; a function on the column runs for every row.</span></p>
+          <p><b>The hidden one: string types.</b> If <code>Ref</code> is <code>VARCHAR(12)</code> in the database but the C# model doesn’t say so, EF Core assumes strings are Unicode and sends the parameter as <code>NVARCHAR</code>. SQL Server then converts the column on every row (see the callout in <a href="#sargable">Sargability</a> and <a href="#types">Data types that bite</a>). Tell EF Core the real type: <code>.Property(l =&gt; l.Ref).IsUnicode(false).HasMaxLength(12)</code>, or <code>HasColumnType("varchar(12)")</code>.<span class="whyline"><b>Why?</b> Because EF Core builds parameter types from its model, not from the database. A model that matches the table sends a matching parameter, and the seek comes back.</span></p>
+        </div>
+
+        <div class="sub">
+          <h3>See the SQL it really sends</h3>
+          <p>You can’t fix a query you can’t see. Look at the SQL during development, not after a slow page reaches production.</p>
+          <div class="codewrap"><pre class="orm-cs"><code>// EF Core 5+: the SQL for one query, without running it
+var q = db.Loans.Where(l =&gt; l.Status == "Arrears").Select(l =&gt; new { l.LoanId, l.Ref });
+Console.WriteLine(q.ToQueryString());
+
+// EF Core 5+: log every command EF Core runs
+options.UseSqlServer(connectionString)
+       .LogTo(Console.WriteLine, LogLevel.Information)
+       .EnableSensitiveDataLogging();    // DEV ONLY: also logs parameter values
+
+// EF Core 2.2+: a comment at the top of the SQL, so you can find it on the server
+var page = await db.Loans.TagWith("Loan list page").Take(100).ToListAsync();</code></pre></div>
+          <ul class="orm-list">
+            <li><b>Count the queries per page.</b> In the log, one page view should send a small, fixed number of queries, whatever the number of rows.<span class="whyline"><b>Why?</b> Because a query count that rises with the row count is an N+1, and it is easy to see in a log long before it is slow.</span></li>
+            <li><b>Read the SELECT list and the WHERE.</b> Look for columns the page never uses, a missing <code>WHERE</code>, and functions around columns.<span class="whyline"><b>Why?</b> Because those three cover traps 2, 4 and 5. They take seconds to spot in SQL and are almost invisible in C#.</span></li>
+            <li><b>Never log parameter values in production.</b><span class="whyline"><b>Why?</b> Because <code>EnableSensitiveDataLogging</code> writes real values, such as borrower names and account details, into log files that many people can read.</span></li>
+            <li><b>On the server side</b>, EF Core queries arrive as parameterised <code>sp_executesql</code> calls. <a href="#querystore">Query Store</a> ranks them by total cost, and an <a href="#xevents">Extended Events</a> session shows the exact text, including the <code>TagWith</code> comment.<span class="whyline"><b>Why?</b> Because the slowest page is often not the slowest single query but a cheap one run thousands of times, which only server-side totals reveal.</span></li>
+          </ul>
+        </div>
+
+        <div class="sub">
+          <h3>When to drop down to SQL</h3>
+          <p>EF Core is great for loading and saving a few entities. Some jobs are clearer, faster or only possible in SQL. You can still use EF Core to run them, <b>with parameters</b>.</p>
+          <div class="codewrap"><pre class="orm-cs"><code>// EF Core 7+: FromSql turns each {value} into a real parameter
+var open = await db.Loans
+    .FromSql($"SELECT * FROM dbo.Loan WHERE BrokerId = {brokerId}")
+    .Where(l =&gt; l.Status == "Open")        // composed on top, still SQL
+    .ToListAsync();
+// EF Core 3.0 to 6: FromSqlInterpolated does the same
+
+// EF Core 8+: a proc's result into any class (needs a property per column)
+var rows = await db.Database
+    .SqlQuery&lt;BrokerLoan&gt;($"EXEC dbo.Loan_ListForBroker @BrokerId = {brokerId}")
+    .ToListAsync();                        // no Where after an EXEC
+
+// EF Core 7+: one UPDATE on the server, no rows loaded
+int changed = await db.Loans
+    .Where(l =&gt; l.Status == "Arrears" &amp;&amp; l.ArrearsDays &gt; 90)
+    .ExecuteUpdateAsync(s =&gt; s.SetProperty(l =&gt; l.Status, "Default"));
+
+// NEVER: user text glued into the SQL string
+db.Loans.FromSqlRaw("SELECT * FROM dbo.Loan WHERE Ref = '" + userText + "'");</code></pre></div>
+          <ul class="orm-list">
+            <li><b>Raw SQL: <code>FromSql</code> (EF Core 7+) or <code>FromSqlInterpolated</code> (3.0+).</b> <code>FromSqlRaw</code> is only for SQL you build yourself, with values still passed as parameters. Whichever you use, the SQL must return every column of the entity.<span class="whyline"><b>Why?</b> Because the interpolated forms send each value as a parameter, but <code>FromSqlRaw</code> with <code>+</code> pastes user text into the SQL: classic SQL injection. See <a href="#security">Security</a> and <a href="#dynamic">Dynamic SQL</a>.</span></li>
+            <li><b>Stored procedures: call them with <code>FromSql</code> or <code>SqlQuery</code>, and don’t add LINQ after the <code>EXEC</code>.</b> Microsoft suggests <code>AsEnumerable()</code> straight after it if you need more C# steps.<span class="whyline"><b>Why?</b> Because SQL Server can’t use an <code>EXEC</code> as a subquery, so a <code>Where</code> EF Core tries to wrap around it fails. See <a href="#procs">Stored procedure craft</a>.</span></li>
+            <li><b>Bulk changes: <code>ExecuteUpdate</code> / <code>ExecuteDelete</code> (EF Core 7+)</b> send one UPDATE or DELETE instead of loading, changing and saving each row.<span class="whyline"><b>Why?</b> Because changing 5,000 loans the tracked way loads 5,000 rows and sends 5,000 UPDATE statements. One set-based statement does it in a single trip.</span></li>
+            <li><b>They skip the change tracker.</b> They run immediately, aren’t part of <code>SaveChanges</code>, don’t check concurrency tokens, and objects you already loaded keep their old values. Each call is its own transaction unless you start one.<span class="whyline"><b>Why?</b> Because mixing them with tracked edits can quietly overwrite the bulk change on the next <code>SaveChanges</code>. Keep the two styles apart.</span></li>
+            <li><b>Very large changes still need batching.</b> Update in chunks of a few thousand rows, as in <a href="#batching">Batching large deletes and updates</a>.<span class="whyline"><b>Why?</b> Because one UPDATE over a million rows holds its locks and transaction log space until it finishes, blocking everyone else in the meantime.</span></li>
+          </ul>
+        </div>
+
+        <div class="sub">
+          <h3>Rules of thumb for EF Core</h3>
+          <div class="rules">
+            <div><b>Queries per page must not grow with rows.</b><span>1 + N is a bug. Use <code>Include</code> or, better, <code>Select</code>.<span class="whyline"><b>Why?</b> Because each extra query is another round trip, and their number grows with every loan the page lists.</span></span></div>
+            <div><b>Select only what the screen shows.</b><span>Project into a DTO or anonymous type.<span class="whyline"><b>Why?</b> Because 3 columns travel faster than 24, aren’t tracked, and can be served by a narrow covering index.</span></span></div>
+            <div><b>Read-only? <code>AsNoTracking()</code>.</b><span>Keep tracking for load, change, save.<span class="whyline"><b>Why?</b> Because tracking snapshots every row for a <code>SaveChanges</code> that a read-only page never calls.</span></span></div>
+            <div><b>Filter before <code>ToList</code>.</b><span>Stay <code>IQueryable</code>; count with <code>CountAsync</code>, check with <code>AnyAsync</code>.<span class="whyline"><b>Why?</b> Because anything after <code>ToList</code> runs in C#, after every row has already crossed the network.</span></span></div>
+            <div><b>Bare columns in <code>Where</code>.</b><span>No <code>ToLower()</code>, <code>.Year</code> or type mismatches on the column side.<span class="whyline"><b>Why?</b> Because a function or conversion on the column turns an index seek into a scan of every row.</span></span></div>
+            <div><b>Two collection Includes? Choose.</b><span><code>AsSplitQuery()</code> (EF Core 5+) or a projection.<span class="whyline"><b>Why?</b> Because sibling collections multiply rows: 10 payments × 5 documents is 50 rows for one loan.</span></span></div>
+            <div><b>Look at the SQL.</b><span><code>ToQueryString()</code>, <code>LogTo</code>, <code>TagWith</code>, then Query Store.<span class="whyline"><b>Why?</b> Because every trap here is obvious in the SQL and invisible in the C#.</span></span></div>
+            <div><b>Drop down safely.</b><span><code>FromSql</code>, procs and <code>ExecuteUpdate</code>, always with parameters.<span class="whyline"><b>Why?</b> Because SQL is the right tool for set-based work, and parameters keep it safe from injection.</span></span></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- CONTRACTS -->
+      <section class="topic" id="contracts">
+        <header>
+          <div class="eyebrow">App side</div>
+          <h2>API and database contracts</h2>
+        </header>
+        <p>Picture a parcel passed through three couriers on its way to a customer. The first weighs it in grams on a lab scale. The second rounds to the nearest 10 grams. The third writes the weight on the label in kilos with one decimal place. Nobody made a mistake on their own, yet the customer gets a label that doesn't match what was sent. A value going from <b>SQL Server</b> to a <b>C# API</b>, through <b>JSON</b>, into a <b>TypeScript or JavaScript</b> front end makes the same trip: four type systems, each with its own idea of a number, a date and "nothing". A <b>contract</b> is the written agreement about how each value travels, so it arrives exactly as it left.</p>
+        <div class="callout">Related lessons: <a href="#types">Data types that bite</a> (FLOAT money, DATETIME rounding), <a href="#dates">Dates and times done right</a> (UTC and <code>AT TIME ZONE</code> basics), <a href="#json">JSON in T-SQL</a> (<code>FOR JSON</code> and its options), <a href="#nulls">NULL traps</a>, <a href="#appcode">Calling SQL from app code</a>, <a href="#orm">ORM traps</a>, <a href="#schemachange">Schema changes without downtime</a> and <a href="#testing">Testing T-SQL</a>. This lesson is about the hand-overs between them.</div>
+
+        <div class="sub">
+          <h3>One value, four type systems</h3>
+          <p>Every column type has a C# type, a JSON shape and a TypeScript type it becomes. Most pairs are safe. A few quietly change the value on the way. The JSON column shows what <b>System.Text.Json</b> writes with ASP.NET Core's default settings (property names in camelCase).</p>
+          <div class="tbl-wrap"><table class="grid akt-map">
+            <thead><tr><th>SQL Server</th><th>C#</th><th>JSON on the wire</th><th>TypeScript</th><th>Watch out</th></tr></thead>
+            <tbody>
+              <tr><td>INT</td><td>int</td><td>1042</td><td>number</td><td>Safe. Every INT fits exactly in a JS number.</td></tr>
+              <tr class="akt-hot"><td>BIGINT</td><td>long</td><td>9007199254740993</td><td>string</td><td>JS numbers are exact only up to 9,007,199,254,740,991 (2<sup>53</sup> − 1). Bigger ids get rounded. Send them as strings.</td></tr>
+              <tr class="akt-hot"><td>DECIMAL(18,2)</td><td>decimal</td><td>0.10</td><td>string</td><td>C# <code>decimal</code> is exact, but a JS number is binary floating point: <code>0.1 + 0.2</code> gives <code>0.30000000000000004</code>. Send as a string or as whole cents.</td></tr>
+              <tr class="akt-hot"><td>MONEY</td><td>decimal</td><td>1234.5000</td><td>string</td><td>Same problem as DECIMAL. MONEY always has exactly 4 decimal places.</td></tr>
+              <tr><td>BIT</td><td>bool</td><td>true</td><td>boolean</td><td>A nullable BIT has three states: <code>bool?</code> and <code>boolean | null</code>.</td></tr>
+              <tr class="akt-hot"><td>DATE</td><td>DateTime, or DateOnly (.NET 6+)</td><td>"2026-03-31"</td><td>string</td><td><code>new Date("2026-03-31")</code> is midnight UTC, which is still 30 March in New York. Keep calendar dates as strings.</td></tr>
+              <tr class="akt-hot"><td>DATETIME2</td><td>DateTime (Kind = Unspecified)</td><td>"2026-03-31T23:30:00"</td><td>string</td><td>No offset, so nobody can tell which zone it is in. A browser reads it as its <em>own</em> local time.</td></tr>
+              <tr><td>DATETIMEOFFSET</td><td>DateTimeOffset</td><td>"2026-03-31T23:30:00+11:00"</td><td>string</td><td>One exact moment. An offset is not a zone, though: it doesn't know when daylight saving changes.</td></tr>
+              <tr><td>UNIQUEIDENTIFIER</td><td>Guid</td><td>"3f2504e0-4f89-…"</td><td>string</td><td>.NET writes lower case, SSMS shows upper case. Compare ids without caring about case.</td></tr>
+              <tr><td>NVARCHAR / VARCHAR</td><td>string</td><td>"Nguyễn"</td><td>string</td><td>JSON is Unicode. A VARCHAR column without a UTF-8 collation (2019+) can't hold every character.</td></tr>
+              <tr><td>VARBINARY</td><td>byte[]</td><td>"AQID/w=="</td><td>string</td><td>Bytes travel as Base64 text, about a third bigger. A <code>ROWVERSION</code> too (<a href="#lostupdates">Lost updates</a>).</td></tr>
+              <tr><td>NULL</td><td>null (<code>int?</code>, <code>string?</code>)</td><td>null, or left out</td><td>null | undefined</td><td>JSON has two ways to say "nothing". See the next part.</td></tr>
+            </tbody>
+          </table></div>
+          <p class="note"><code>FOR JSON</code> (<a href="#json">JSON in T-SQL</a>) makes the same choices: BIGINT and DECIMAL become JSON numbers, VARBINARY becomes Base64, and DATETIME2 comes out with no offset.</p>
+          <div class="rules">
+            <div><b>Ids above 2<sup>53</sup> − 1 travel as strings.</b><span>In C#, <code>[JsonNumberHandling(JsonNumberHandling.WriteAsString)]</code> on the property (.NET 5+), or a <code>string</code> in the DTO.<span class="whyline"><b>Why?</b> Because <code>JSON.parse</code> turns 9007199254740993 into 9007199254740992 without any error, and the page then loads or updates the wrong loan.</span></span></div>
+            <div><b>Money travels as a string or as whole cents.</b><span><code>"balance": "1000.00"</code> or <code>"balanceCents": 100000</code>, and format it only for the screen.<span class="whyline"><b>Why?</b> Because binary floating point can't hold 0.10 exactly. Adding a few thousand amounts in JS drifts by cents that no longer match the database.</span></span></div>
+            <div><b>Calendar dates stay strings.</b><span><code>DateOnly</code> in C# (System.Text.Json writes it as <code>"2026-03-31"</code> from .NET 7; EF Core 8+ maps it to DATE), <code>string</code> in TypeScript.<span class="whyline"><b>Why?</b> Because a due date or a birthday is a day, not a moment. Turning it into a JS Date adds a time and a zone, and it can slide back a day.</span></span></div>
+            <div><b>Moments always carry an offset.</b><span>UTC with a <code>Z</code>, or a DATETIMEOFFSET with its <code>+11:00</code>. Never a bare <code>"2026-03-31T23:30:00"</code>.<span class="whyline"><b>Why?</b> Because a time with no offset means a different moment in every browser that reads it. More on this below.</span></span></div>
+          </div>
+
+          <div class="bench" id="aktR">
+            <div class="bench-bar">
+              <span class="bench-label">Live demo · one value, four stations</span>
+            </div>
+            <div class="bench-bar">
+              <div class="seg akt-seg" id="aktRC" role="group" aria-label="Value to send">
+                <button type="button" data-v="id" aria-pressed="true">Loan id 9007199254740993 (bigint)</button>
+                <button type="button" data-v="rate" aria-pressed="false">Interest 0.1 + 0.2</button>
+                <button type="button" data-v="due" aria-pressed="false">Due 2026-03-31 23:30 Sydney (datetime2)</button>
+                <button type="button" data-v="mid" aria-pressed="false">Middle name NULL</button>
+              </div>
+            </div>
+            <div class="bench-bar">
+              <div class="seg mono" id="aktRM" role="group" aria-label="Contract">
+                <button type="button" data-v="bad" aria-pressed="true">Today’s contract</button>
+                <button type="button" data-v="fix" aria-pressed="false">Fixed contract</button>
+              </div>
+              <button type="button" class="btn" id="aktRGo">Play</button>
+            </div>
+            <div class="plain"><b>In plain English</b><p>Pick a value and press <b>Play</b>. It leaves SQL Server, is read by the C# API, written out as JSON and read again by the JavaScript in the browser. Each station shows what it holds. The station where the value is lost or changed turns red; orange stations carry the damage on. Switch to <b>Fixed contract</b> to send the same value the safe way.</p></div>
+            <div class="key"><span><i class="sw green"></i>value intact</span><span><i class="sw red"></i>lost or changed here</span><span><i class="sw orange"></i>carries the wrong value</span></div>
+            <div class="akt-line" id="aktRL" aria-live="polite"></div>
+            <div class="statebox kv3" id="aktRS"></div>
+            <div class="verdict" id="aktRW"></div>
+            <p class="note">The JavaScript results are worked out live in your browser (<code>JSON.parse</code>, real number maths). The London browser is a model: the date is read the way <code>new Date()</code> does in a browser set to London time, where 31 March 2026 is BST, UTC+1.</p>
+          </div>
+        </div>
+
+        <div class="sub">
+          <h3>NULL, missing and empty are three different things</h3>
+          <p>SQL Server has one "nothing": <code>NULL</code>. JSON has two: a property set to <code>null</code>, and a property that isn't there at all. TypeScript has two as well, <code>null</code> and <code>undefined</code>. And an empty string <code>''</code> is not nothing anywhere: it's a value with no letters.</p>
+          <div class="tbl-wrap"><table class="grid akt-nul">
+            <thead><tr><th>Meaning</th><th>SQL Server</th><th>C#</th><th>JSON</th><th>TypeScript</th></tr></thead>
+            <tbody>
+              <tr><td>Known to have none</td><td>NULL</td><td>null (<code>string?</code>)</td><td>"middleName": null</td><td>null</td></tr>
+              <tr><td>Not sent</td><td>(no such thing)</td><td>property keeps its default</td><td>property left out</td><td>undefined</td></tr>
+              <tr><td>Empty text</td><td>''</td><td>""</td><td>"middleName": ""</td><td>""</td></tr>
+            </tbody>
+          </table></div>
+          <div class="pair">
+            <div><div class="lbl good">C# DTO</div><div class="codewrap"><pre class="akt-cs"><code>// nullable reference types on (the default in .NET 6+ templates)
+public sealed record BorrowerDto(
+    string   LoanId,         // BIGINT, sent as a string
+    string   FirstName,
+    string?  MiddleName,     // null = has none; always sent
+    string   LastName,
+    DateOnly DateOfBirth);   // "1990-07-14"</code></pre></div></div>
+            <div><div class="lbl good">The same contract in TypeScript</div><div class="codewrap"><pre class="akt-cs"><code>interface BorrowerDto {
+  loanId: string;
+  firstName: string;
+  middleName: string | null;  // present, may be null
+  lastName: string;
+  dateOfBirth: string;        // "YYYY-MM-DD", not a Date
+}</code></pre></div></div>
+          </div>
+          <ul class="akt-list">
+            <li><b>Pick one rule per API and write it down</b>: "every property is always sent; <code>null</code> means none". Don't switch on <code>DefaultIgnoreCondition = WhenWritingNull</code> in one service and not another.<span class="whyline"><b>Why?</b> Because front-end code written for <code>null</code> gets <code>undefined</code> instead, and a check like <code>!== null</code> lets it through, so the page prints "Ana undefined Reyes".</span></li>
+            <li><b>In TypeScript, <code>middleName?: string</code> and <code>middleName: string | null</code> are different promises.</b> If you can't be sure, test with <code>== null</code> or <code>??</code>, which catch both.<span class="whyline"><b>Why?</b> Because <code>=== null</code> is false for <code>undefined</code>. A loose check or <code>??</code> treats "missing" and "null" the same, which is usually what the screen wants.</span></li>
+            <li><b>C# <code>string?</code> is a compile-time promise only.</b> System.Text.Json will still put a JSON <code>null</code> into a plain <code>string</code> property unless you turn on <code>RespectNullableAnnotations</code> (.NET 9+). Validate input DTOs.<span class="whyline"><b>Why?</b> Because nullable reference types only produce compiler warnings. At run time a null slips in and fails later, far from the cause.</span></li>
+            <li><b>For updates, missing and null mean different things.</b> In a PATCH, a property left out means "don't change it"; <code>"middleName": null</code> means "clear it".<span class="whyline"><b>Why?</b> Because if the API treats both as null, a client that only sent a new phone number wipes the middle name it never mentioned.</span></li>
+            <li><b>Decide whether <code>''</code> is allowed</b>, and turn blanks into NULL at the edge with <code>NULLIF(@MiddleName, '')</code> if it isn't (see <a href="#nulls">NULL traps</a>).<span class="whyline"><b>Why?</b> Because a table holding both <code>''</code> and NULL for "no middle name" needs two checks in every query, and someone always forgets one.</span></li>
+          </ul>
+          <p>Building the JSON in SQL? <code>FOR JSON</code> leaves out NULL columns by default, which is the "left out" style. Add <code>INCLUDE_NULL_VALUES</code> to keep them (see <a href="#json">JSON in T-SQL</a>):</p>
+          <div class="codewrap"><pre class="code"><code>SELECT CAST(b.LoanId AS VARCHAR(20))    AS loanId,       -- BIGINT as a string
+       b.FirstName                      AS firstName,
+       b.MiddleName                     AS middleName,   -- NULL stays as "middleName":null
+       b.LastName                       AS lastName,
+       CONVERT(VARCHAR(40), l.Balance)  AS balance       -- DECIMAL(18,2) as "1000.00"
+FROM dbo.Borrower AS b
+JOIN dbo.Loan     AS l ON l.LoanId = b.LoanId
+WHERE b.BorrowerId = @BorrowerId
+FOR JSON PATH, WITHOUT_ARRAY_WRAPPER, INCLUDE_NULL_VALUES;   -- 2016+</code></pre></div>
+        </div>
+
+        <div class="sub">
+          <h3>Time zones: store UTC, convert at the edge</h3>
+          <p><a href="#dates">Dates and times done right</a> covers storing UTC and <code>AT TIME ZONE</code> inside SQL Server. Across an API there are two more traps. First, <b>SqlClient hands back every DATETIME2 as a <code>DateTime</code> with <code>Kind = Unspecified</code></b>, even when you know the column holds UTC, and System.Text.Json then writes it with no <code>Z</code>. Second, browsers name zones the IANA way (<code>Australia/Sydney</code>), while SQL Server's <code>AT TIME ZONE</code> (2016+) uses Windows names (<code>'AUS Eastern Standard Time'</code>).</p>
+          <div class="tbl-wrap"><table class="grid akt-tz">
+            <thead><tr><th>City</th><th>SQL Server / Windows name</th><th>Browser / IANA name</th><th>31 Mar 2026</th><th>Daylight saving in 2026</th></tr></thead>
+            <tbody>
+              <tr><td>Sydney</td><td>AUS Eastern Standard Time</td><td>Australia/Sydney</td><td>UTC+11 (AEDT)</td><td>Ends Sun 5 Apr, 3:00 → 2:00 (UTC+10). Starts Sun 4 Oct, 2:00 → 3:00.</td></tr>
+              <tr><td>Manila</td><td>Singapore Standard Time</td><td>Asia/Manila</td><td>UTC+8</td><td>None. UTC+8 all year.</td></tr>
+              <tr><td>London</td><td>GMT Standard Time</td><td>Europe/London</td><td>UTC+1 (BST)</td><td>Starts Sun 29 Mar, 1:00 → 2:00. Ends Sun 25 Oct, 2:00 → 1:00.</td></tr>
+            </tbody>
+          </table></div>
+          <div class="codewrap"><pre class="code"><code>-- the business says "due 9 am Sydney time on 31 March": convert ONCE, on the way in (2016+)
+INSERT dbo.Repayment (LoanId, DueUtc, Amount)
+VALUES (5521,
+        CAST(CAST('2026-03-31T09:00:00' AS DATETIME2(0))
+             AT TIME ZONE 'AUS Eastern Standard Time'      -- "this is Sydney time" (+11:00)
+             AT TIME ZONE 'UTC' AS DATETIME2(0)),          -- 2026-03-30 22:00:00
+        2950.00);
+
+-- hand the API a value that says it is UTC: a DATETIMEOFFSET at +00:00
+SELECT RepaymentId, DueUtc AT TIME ZONE 'UTC' AS DueAt
+FROM dbo.Repayment
+WHERE LoanId = 5521;</code></pre></div>
+          <div class="codewrap"><pre class="akt-cs"><code>// C#: SqlClient returns Kind = Unspecified, so say what it really is
+var dueUtc = DateTime.SpecifyKind(reader.GetDateTime(1), DateTimeKind.Utc);
+// System.Text.Json now writes "2026-03-30T22:00:00Z" (with Unspecified: no Z at all)
+
+// TypeScript: one exact moment, shown in the zone the business rule is in
+const due = new Date(dto.dueAt);
+new Intl.DateTimeFormat('en-AU', { timeZone: 'Australia/Sydney',
+  dateStyle: 'medium', timeStyle: 'short' }).format(due);   // 31 Mar 2026, 9:00 am</code></pre></div>
+          <ul class="akt-list">
+            <li><b>Store moments in UTC</b> (<code>DATETIME2</code> filled by <code>SYSUTCDATETIME()</code>, named <code>...Utc</code>) or as <code>DATETIMEOFFSET</code>. Convert to local time only at the edge: in the browser, a report, an email.<span class="whyline"><b>Why?</b> Because UTC never jumps for daylight saving, and one stored moment can then be shown correctly to a borrower in Sydney and a broker in Manila.</span></li>
+            <li><b>Put the offset on the wire.</b> A DATETIME2 that holds UTC needs <code>DateTime.SpecifyKind(..., DateTimeKind.Utc)</code> or a <code>DateTimeOffset</code> before it is serialised. With EF Core, add a value converter that does the same.<span class="whyline"><b>Why?</b> Because without the <code>Z</code>, JavaScript's <code>new Date()</code> reads the text as the browser's local time and moves the deadline by hours.</span></li>
+            <li><b>Never guess the zone from the text.</b> Code that "fixes" times by adding a <code>Z</code> to a local DATETIME2 makes everyone wrong.<span class="whyline"><b>Why?</b> Because 09:00 Sydney with a Z stuck on is 09:00 UTC, eleven hours later in March. Try "API adds Z" in the clock demo below.</span></li>
+            <li><b>Translate zone names in .NET, not by hand.</b> From .NET 6, <code>TimeZoneInfo.FindSystemTimeZoneById</code> accepts both kinds of name, and <code>TryConvertIanaIdToWindowsId</code> maps <code>"Asia/Manila"</code> to <code>"Singapore Standard Time"</code>.<span class="whyline"><b>Why?</b> Because SQL Server only knows the Windows names (list them in <code>sys.time_zone_info</code>) and a hand-written mapping table goes stale.</span></li>
+            <li><b>Keep calendar dates out of time zone maths.</b> A due <em>day</em> is a <code>DATE</code> and travels as <code>"2026-03-31"</code>; only a due <em>moment</em> (9 am Sydney) is converted.<span class="whyline"><b>Why?</b> Because converting a plain date as if it were midnight UTC shows the day before to everyone west of Greenwich.</span></li>
+          </ul>
+
+          <div class="bench" id="aktZ">
+            <div class="bench-bar">
+              <span class="bench-label">Live demo · repayment due 9:00 am Sydney, Tue 31 March 2026</span>
+            </div>
+            <div class="bench-bar">
+              <div class="seg mono akt-seg" id="aktZS" role="group" aria-label="How the due time is stored and sent">
+                <button type="button" data-v="local" aria-pressed="true">Local DATETIME2, no offset</button>
+                <button type="button" data-v="localz" aria-pressed="false">Local DATETIME2, API adds Z</button>
+                <button type="button" data-v="utc" aria-pressed="false">UTC DATETIME2 + Z</button>
+                <button type="button" data-v="dto" aria-pressed="false">DATETIMEOFFSET</button>
+              </div>
+              <button type="button" class="btn" id="aktZGo">Play</button>
+            </div>
+            <div class="plain"><b>In plain English</b><p>The repayment is due at 9 am in Sydney. That one moment is 6 am in Manila and still 11 pm the night before in London. Pick how the time is stored and sent, then press <b>Play</b> to watch it reach three borrowers’ browsers. Each clock shows what that person is told; a red card means they were told the wrong time.</p></div>
+            <div class="akt-pipe">
+              <div><div class="akt-cap">Stored in SQL Server</div><code class="akt-pv" id="aktZD"></code></div>
+              <div><div class="akt-cap">Sent as JSON</div><code class="akt-pv" id="aktZJ"></code></div>
+            </div>
+            <div class="akt-views" id="aktZV" aria-live="polite"></div>
+            <div class="statebox kv3" id="aktZT"></div>
+            <div class="verdict" id="aktZW"></div>
+            <p class="note">A model with the offsets for that day built in: Sydney UTC+11 (daylight saving until 5 April), Manila UTC+8, London UTC+1 (BST from 29 March). A date-time with no offset is read as each browser’s own local time, which is what <code>new Date()</code> does.</p>
+          </div>
+        </div>
+
+        <div class="sub">
+          <h3>Don't leak your table shape</h3>
+          <p>The easiest API returns the database entity as it is: <code>return db.Loans.Find(id);</code>. Now the table <b>is</b> the contract. Every column goes out, including ones the client should never see. Navigation properties drag in related rows, or stop the request with <code>JsonException: A possible object cycle was detected</code>. And the day a DBA renames a column, every client breaks.</p>
+          <div class="codewrap"><pre class="akt-cs"><code>public enum LoanStatus { Current = 1, Arrears = 2, Closed = 3 }   // explicit numbers
+
+public sealed record LoanDto(string LoanId, string Balance, string Status,
+                             DateTimeOffset NextDueAt);
+
+var row = await db.Loans
+    .Where(l =&gt; l.LoanId == id)
+    .Select(l =&gt; new { l.LoanId, l.Balance, l.Status, l.NextDueUtc })   // 4 columns, not *
+    .SingleAsync();
+
+return new LoanDto(
+    LoanId:    row.LoanId.ToString(),                                  // BIGINT as a string
+    Balance:   row.Balance.ToString("0.00", CultureInfo.InvariantCulture),
+    Status:    row.Status.ToString(),                                  // "Arrears"
+    NextDueAt: new DateTimeOffset(DateTime.SpecifyKind(row.NextDueUtc, DateTimeKind.Utc)));</code></pre></div>
+          <ul class="akt-list">
+            <li><b>Return DTOs, never entities.</b> A DTO (data transfer object) lists exactly the fields the client gets, in the shape and types the contract promises.<span class="whyline"><b>Why?</b> Because a new column such as <code>InternalRiskNote</code> then stays private until someone deliberately adds it to the DTO, instead of leaking out on the next deploy.</span></li>
+            <li><b>Renaming a column must not rename the API.</b> Change one line in the mapping, or alias it in the view or proc (<code>SELECT InterestRatePct AS rate</code>), and roll the column change out in steps (<a href="#schemachange">Schema changes without downtime</a>).<span class="whyline"><b>Why?</b> Because the database and the mobile app ship on different days. An app installed last month still asks for <code>rate</code>.</span></li>
+            <li><b>Add, don't change.</b> A new optional field is safe; removing, renaming or changing a field’s type is a breaking change that needs a new version.<span class="whyline"><b>Why?</b> Because System.Text.Json and JavaScript both ignore properties they don't know, so old clients keep working when you add one, but break when one they use disappears.</span></li>
+            <li><b>Choose one style for enums, and document it.</b> See the table below. Whatever you pick, give C# enum members explicit numbers and make clients handle a value they don't know.<span class="whyline"><b>Why?</b> Because without explicit numbers, inserting a member in the middle renumbers the rest, and old rows suddenly mean a different status.</span></li>
+          </ul>
+          <div class="tbl-wrap"><table class="grid akt-enum">
+            <thead><tr><th>Style</th><th>On the wire</th><th>Good</th><th>Watch out</th></tr></thead>
+            <tbody>
+              <tr><td>Int codes</td><td>"status": 2</td><td>Small, and System.Text.Json’s default for enums</td><td>Meaningless in logs and to other teams. Needs a code list somewhere.</td></tr>
+              <tr><td>Strings</td><td>"status": "Arrears"</td><td>Readable; reordering members can't change the meaning</td><td>Needs <code>JsonStringEnumConverter</code>. Renaming a member is a breaking change.</td></tr>
+              <tr><td>Lookup table</td><td>"statusCode": "ARR"</td><td>A foreign key keeps the data valid; display names can change without a deploy</td><td>Code can't branch on a value someone adds next week. Cache the table in the app.</td></tr>
+            </tbody>
+          </table></div>
+        </div>
+
+        <div class="sub">
+          <h3>Contract tests: round-trip the edge values</h3>
+          <p>Unit tests check one side at a time. A <b>contract test</b> checks the hand-over: it puts awkward values in at one end and checks they come out unchanged at the other. One test with a handful of edge values catches almost every bug in this lesson. Run it in the build, against a test database (see <a href="#testing">Testing T-SQL</a>).</p>
+          <div class="tbl-wrap"><table class="grid akt-edge">
+            <thead><tr><th>Edge value</th><th>Catches</th></tr></thead>
+            <tbody>
+              <tr><td>LoanId 9007199254740993</td><td>BIGINT sent as a JSON number (JS reads 9007199254740992)</td></tr>
+              <tr><td>9223372036854775807</td><td>The biggest BIGINT. As a JS number it becomes 9223372036854776000.</td></tr>
+              <tr><td>0.10 + 0.20 = 0.30</td><td>Money maths done in JS numbers</td></tr>
+              <tr><td>9999999999999999.99</td><td>The biggest DECIMAL(18,2). As a JS number it becomes 10000000000000000.</td></tr>
+              <tr><td>MiddleName NULL and ''</td><td>Nulls left out of the JSON; blanks and NULLs mixed up</td></tr>
+              <tr><td>00:30 on 1 Apr 2026, Sydney</td><td>A missing offset: it is still 31 March in UTC and in London</td></tr>
+              <tr><td>DateOfBirth 1990-07-14</td><td>A calendar date turned into a moment and shifted a day</td></tr>
+              <tr><td>N'Zoë Nguyễn'</td><td>A VARCHAR column or a wrong encoding somewhere</td></tr>
+            </tbody>
+          </table></div>
+          <div class="codewrap"><pre class="code"><code>-- seed one row of edge values in the TEST database
+INSERT dbo.Loan (LoanId, Balance, NextDueUtc)
+VALUES (9007199254740993, 0.30, '2026-03-31T13:30:00');   -- = 00:30 on 1 April in Sydney
+INSERT dbo.Borrower (LoanId, FirstName, MiddleName, LastName, DateOfBirth)
+VALUES (9007199254740993, N'Zoë', NULL, N'Nguyễn', '19900714');</code></pre></div>
+          <div class="codewrap"><pre class="akt-cs"><code>// contract.test.ts: runs in the build against the test API
+const raw = await (await fetch(`${api}/loans/9007199254740993`)).text();
+
+// check the raw text FIRST: JSON.parse would already have rounded a bad number
+expect(raw).toContain('"loanId":"9007199254740993"');
+
+const dto = JSON.parse(raw);
+expect(dto.balance).toBe('0.30');
+expect('middleName' in dto).toBe(true);           // sent ...
+expect(dto.middleName).toBeNull();                // ... and null
+expect(dto.lastName).toBe('Nguyễn');
+expect(dto.dateOfBirth).toBe('1990-07-14');
+expect(new Date(dto.nextDueAt).toISOString()).toBe('2026-03-31T13:30:00.000Z');</code></pre></div>
+          <p>Check the <b>raw text</b> as well as the parsed object.<span class="whyline"><b>Why?</b> Because once <code>JSON.parse</code> has rounded 9007199254740993, the parsed value can't tell you it was ever different. Only the text still shows what the server sent.</span></p>
+          <p>Run the test in <b>both directions</b>: send the edge values in through the API, then read them back through the API and straight from the table.<span class="whyline"><b>Why?</b> Because some bugs only happen on the way in, like a client sending a rounded id or a local time with no offset, and the database then stores the wrong thing for good.</span></p>
+        </div>
+
+        <div class="sub">
+          <h3>Rules of thumb</h3>
+          <div class="rules">
+            <div><b>Write the contract down.</b><span>Each field: type on the wire, can it be null, is it always sent.<span class="whyline"><b>Why?</b> Because four teams and four type systems will each guess differently, and the bugs show up as quietly wrong values, not errors.</span></span></div>
+            <div><b>BIGINT ids and money travel as strings.</b><span>Or money as whole cents. Do money maths on the server.<span class="whyline"><b>Why?</b> Because JS numbers round whole numbers past 2<sup>53</sup> − 1 and can't hold 0.10 exactly.</span></span></div>
+            <div><b>Every moment carries an offset.</b><span>UTC with <code>Z</code>, or DATETIMEOFFSET. Convert to local time at the edge.<span class="whyline"><b>Why?</b> Because a time with no offset becomes a different moment in each browser that reads it.</span></span></div>
+            <div><b>Calendar dates are strings.</b><span><code>"2026-03-31"</code>, <code>DateOnly</code> in C#, never <code>new Date()</code>.<span class="whyline"><b>Why?</b> Because a JS Date turns a day into midnight UTC, which is the day before for anyone west of Greenwich.</span></span></div>
+            <div><b>Always send nulls.</b><span><code>"middleName": null</code>, not a missing property; <code>INCLUDE_NULL_VALUES</code> in FOR JSON.<span class="whyline"><b>Why?</b> Because missing becomes <code>undefined</code> in JS, and code checking <code>=== null</code> then prints "undefined".</span></span></div>
+            <div><b>DTOs, not entities.</b><span>Project the columns you need into a DTO; never serialise the table.<span class="whyline"><b>Why?</b> Because then renaming or adding a column changes one mapping line instead of every client.</span></span></div>
+            <div><b>Add fields; don't rename or retype them.</b><span>Breaking changes get a new version.<span class="whyline"><b>Why?</b> Because clients ignore new fields but break when one they read changes or disappears.</span></span></div>
+            <div><b>One contract test with edge values.</b><span>Max BIGINT, 0.1 + 0.2, NULL, a time near midnight, a non-English name.<span class="whyline"><b>Why?</b> Because these few values hit every hand-over bug at once, and the test keeps catching them after every change.</span></span></div>
+          </div>
         </div>
       </section>
 
@@ -11925,6 +13009,73 @@ END;</code></pre></div>
             <div><b>Aggregate first, then join.</b><span>Sum the "many" side per key before joining it.<span class="whyline"><b>Why?</b> Because a JOIN repeats each row once per match, so a SUM on the "one" side gets multiplied.</span></span></div>
             <div><b>Every TOP gets an ORDER BY.</b><span>And row filters go in WHERE, group filters in HAVING.<span class="whyline"><b>Why?</b> Because tables have no built-in order, and each clause can only see the data that exists at its step.</span></span></div>
             <div><b>Match types on both sides.</b><span>Text to text, number to number; <code>SCOPE_IDENTITY()</code>, never <code>@@IDENTITY</code>.<span class="whyline"><b>Why?</b> Because SQL Server converts the lower-ranked side, often the column. And @@IDENTITY can return an id a trigger made.</span></span></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- MYSTERIES -->
+      <section class="topic" id="mysteries">
+        <header>
+          <div class="eyebrow">Practice</div>
+          <h2>Whodunit: slow-database mysteries</h2>
+        </header>
+        <p>A good detective never arrests the first person who looks guilty. They visit the scene, collect clues, check each suspect’s alibi, and only then name the culprit, with the evidence to prove it. A slow database is a crime scene too. "It’s slow" has a handful of usual suspects: blocking, a bad plan, a missing index, the disk, tempdb. Each one leaves different fingerprints in the wait stats, the plans, the job history and the error log. In these five cases from a loan company you open clues one at a time, decide who did it, and see how the evidence proves it.</p>
+        <div class="callout">Related lessons: <a href="#debugging">Debugging a wrong result</a> uses the same "prove it before you fix it" method, <a href="#triage">Finding slow queries</a> shows where these clues come from, <a href="#perfcases">Performance case studies</a> walks through more solved cases, and <a href="#challenges">Fix this query</a> is the sister game for bugs you can see in the code.</div>
+
+        <div class="sub">
+          <h3>The detective’s method</h3>
+          <ol class="wdn-how">
+            <li><b>Read the symptom and its timing.</b> Who is slow, since when, all the time or only at 02:00? "Since Monday" and "only big brokers" are clues already.<span class="whyline"><b>Why?</b> Because each suspect has a pattern: blocking comes and goes with one job, a bad plan starts at a recompile, a missing index is slow from day one.</span></li>
+            <li><b>Check the waits.</b> What are the slow sessions waiting for: locks, disk, CPU, the log? Look at <code>sys.dm_exec_requests</code> now and <code>sys.dm_os_wait_stats</code> over time.<span class="whyline"><b>Why?</b> Because SQL Server records why every session is stuck. One look at the waits clears half the suspects in seconds.</span></li>
+            <li><b>Ask what changed.</b> Deploys, statistics updates, index jobs, new data volumes, a new app version.<span class="whyline"><b>Why?</b> Because a system that was fast yesterday was made slow by something that happened in between. Find the change and you usually find the culprit.</span></li>
+            <li><b>Look at the plan.</b> Compare estimated and actual rows, look for warnings, scans and key lookups, and compare with the old plan in Query Store.<span class="whyline"><b>Why?</b> Because the plan shows exactly how SQL Server did the work, so it explains the slowness instead of just measuring it.</span></li>
+            <li><b>Prove it before you fix it.</b> Make the culprit explain every clue, and check that each other suspect really has an alibi.<span class="whyline"><b>Why?</b> Because a fix built on a guess can hide the symptom for a week, and then the real culprit strikes again with nobody watching.</span></li>
+          </ol>
+        </div>
+
+        <div class="sub">
+          <h3>The case files</h3>
+          <p>Every clue you open costs 1 point, and so does every wrong accusation. Solve with 2 points or fewer for ★★★, 3–4 points for ★★, more for ★. A wrong suspect shows its alibi so you can try again. Your progress is saved in this browser.</p>
+          <div class="bench" id="wdn">
+            <div class="bench-bar">
+              <span class="bench-label">Practice · 5 mysteries</span>
+              <span class="pill" id="wdnProg">0 / 5 solved</span>
+              <span class="pill hot" id="wdnStarTot">★ 0 / 15</span>
+              <button type="button" class="btn ghost" id="wdnReset">Reset progress</button>
+            </div>
+            <div class="wdn-chips" id="wdnChips" role="group" aria-label="Pick a case"></div>
+            <div class="wdn-card">
+              <div class="wdn-head">
+                <div class="wdn-ttl"><span class="wdn-num" id="wdnNum"></span><h4 id="wdnTitle"></h4></div>
+                <span class="pill" id="wdnState"></span>
+              </div>
+              <div class="wdn-story"><b>The report</b><p id="wdnStory"></p></div>
+              <div class="wdn-lbl">The evidence board <span class="wdn-pts" id="wdnCost"></span></div>
+              <div class="wdn-clues" id="wdnClues"></div>
+              <div class="wdn-lbl">The suspects: who did it?</div>
+              <div class="wdn-suss" id="wdnSus"></div>
+              <div class="verdict" id="wdnFb" aria-live="polite"></div>
+              <div class="wdn-sol" id="wdnSol" hidden></div>
+            </div>
+            <div class="bench-bar wdn-nav">
+              <button type="button" class="btn ghost" id="wdnPrev">← Previous</button>
+              <button type="button" class="btn ghost" id="wdnNext">Next →</button>
+              <button type="button" class="btn" id="wdnOpen">Next unsolved</button>
+            </div>
+          </div>
+          <p class="note">The tables, numbers, sessions and log lines are made-up models of what these DMVs, Query Store and the error log really show. None of the queries were run.</p>
+        </div>
+
+        <div class="sub">
+          <h3>Alibis worth knowing</h3>
+          <p>The same innocent suspects get blamed again and again. Each one has a quick check that clears it, or convicts it.</p>
+          <div class="rules">
+            <div><b>Blocking?</b><span>Look for a non-zero <code>blocking_session_id</code> and <code>LCK_M_*</code> waits. The head blocker is often <code>sleeping</code> with an open transaction.<span class="whyline"><b>Why?</b> Because a blocked session is not working, only waiting. If nobody is waiting on a lock, blocking is innocent.</span></span></div>
+            <div><b>Deadlocks?</b><span>A deadlock ends within seconds with error 1205 and shows up in the <code>system_health</code> session.<span class="whyline"><b>Why?</b> Because SQL Server checks for deadlocks every few seconds and kills one victim. Long waits that end in a timeout are blocking, not deadlocks.</span></span></div>
+            <div><b>A bad plan?</b><span>Query Store shows a new plan for the same query, and the plan has estimates far from the actual rows.<span class="whyline"><b>Why?</b> Because the same query going slow overnight with no code change usually means the plan changed, and Query Store keeps the old one to compare.</span></span></div>
+            <div><b>The disk?</b><span>High <code>PAGEIOLATCH_*</code> or <code>WRITELOG</code> waits, and read or write latency well above normal.<span class="whyline"><b>Why?</b> Because a slow disk makes sessions wait for pages and log writes. If those waits are small, the disk has an alibi.</span></span></div>
+            <div><b>CPU?</b><span>High <code>SOS_SCHEDULER_YIELD</code> and high CPU, often caused by a plan reading far too many pages.<span class="whyline"><b>Why?</b> Because busy CPU is often a symptom, not the culprit. Ask which query is burning it and why it reads so much.</span></span></div>
+            <div><b>tempdb?</b><span><code>PAGELATCH_*</code> waits on tempdb pages, spill warnings in plans, or tempdb filling up.<span class="whyline"><b>Why?</b> Because tempdb trouble leaves its own marks. Without them, blaming tempdb just delays finding the real cause.</span></span></div>
           </div>
         </div>
       </section>
