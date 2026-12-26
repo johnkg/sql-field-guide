@@ -13,12 +13,12 @@ The access rules still apply: no git, no DB connections — sample T-SQL is teac
 ## What it is
 
 A static, single-page, interactive SQL Server learning guide for beginners / 15-year-olds
-(loan-company examples: Loan, Borrower, Broker tables). 65 topics plus a cheat sheet, case studies, a "Fix this query" challenge mode, Whodunit mysteries and a glossary; a quiz on every topic, animated demos, sample
+(loan-company examples: Loan, Borrower, Broker tables). 70 topics plus a cheat sheet, case studies, a "Fix this query" challenge mode, a Speed lab, Whodunit mysteries, a capstone project, flashcards, interview practice, a glossary and a SQL Server timeline; a quiz on every topic, animated demos, sample
 T-SQL, a checklist, and green **"Why?"** lines that explain the reason behind every tip.
 No build step, no dependencies — open `index.html` in a browser.
 
 Also published as a private Claude Artifact: https://claude.ai/artifact/69BExZcdfMmarmUnoKWKp9
-(version 21). Republish to that same URL so the link keeps working: publish the three files
+(version 31). Republish to that same URL so the link keeps working: publish the three files
 from this folder with `publish_files` (`index.html`, `style.css`, `script.js`); since v15 the artifact is multi-file.
 
 ## Files
@@ -41,13 +41,17 @@ procedures), stc (strings and collations), xmx (XML), jsn (JSON), tcx (error han
 dlk (deadlocks), xev (Extended Events and waits), tqa (testing T-SQL — `tst` is taken), agt (SQL Agent jobs),
 crv (code review checklist, placed after the cheat sheet), qz (quizzes + cheat sheet),
 sop (set operators), dmd (data modelling and keys), chg (change history), sdl (soft delete and retention),
-cas (case studies), fxq (Fix this query challenges — no QZ entry), gls (glossary — no QZ entry; terms in `GLS_TERMS`).
-cas, fxq, wdn and gls sit after the code review checklist, in that order, before Five habits.
+cas (case studies), fxq (Fix this query: 24 challenges in `FXQ_C`, first 12 ids fixed — no QZ entry), gls (glossary — no QZ entry; terms in `GLS_TERMS`).
+cas, fxq, spd, wdn, cap, flc, ivw, gls and tml sit after the code review checklist, in that order, before Five habits.
 rdb (reading a new database), dbg (debugging a wrong result), pcs (performance case studies), lup (lost updates),
 sty (T-SQL style guide, between the cheat sheet and the code review checklist), tvc (VALUES as a table).
 apc (SQL from app code), orm (ORM traps), akt (API and database contracts; id `contracts`) sit in that order after Dynamic SQL;
 zdc (schema changes without downtime; id `schemachange`) sits after Idempotent deploys. C#/TS samples use `pre.PFX-cs`, not `pre.code`.
 wdn (Whodunit mysteries; id `mysteries`, no QZ entry; cases in `WDN_C`).
+obx (outbox pattern; id `outbox`) sits after API and database contracts; cde (cardinality estimation; id `cardinality`) sits after Statistics, then rgl (row goals and TOP; id `rowgoals`); upg (upgrading SQL Server safely; id `upgrade`) sits after Query Store, then plc (plan control toolbox; id `plancontrol`).
+tml (SQL Server through time; id `timeline`, no QZ entry; version and feature data in `tml.js`, checker `#tmlK`).
+spd (Speed lab; id `speedlab`, 10 scenarios with stackable fixes, pure model `spdState` in `spd.js`, no QZ entry), cap (capstone; id `capstone`), flc (flashcards; id `flashcards`, deck built at runtime from `GLS_TERMS` and `QZ_DATA` cheat lines) and ivw (interview practice; id `interview`, 50 questions in `IVW_Q` in `ivw.js`, plus a 5-question mock interview with a scorecard) have no QZ entry.
+Page-wide polish (not lessons): pol (Mark as done, TOC progress bar, role learning paths `#polPaths` in Start here, a Print button per lesson) and ally (skip link, focus rings, aria-live, table scopes, reduced motion), srh (whole-guide search box in the TOC, index built from the DOM on first focus) and pxo (export/import every `sqlguide-` key as one JSON file), plus "Where next:" cross-links at the end of older lessons. Keep these working when adding lessons; add new lessons to the role paths where they fit.
 A new lesson gets a new unique prefix.
 Avoid the old generic classes `.tl .flow .part .msg .axis .dot .mk` — they already have styles.
 
@@ -84,7 +88,7 @@ Avoid the old generic classes `.tl .flow .part .msg .axis .dot .mk` — they alr
 - Phone width 375px with no page scroll: `min-width:0`, stacking grids, `select{max-width:100%}`.
   Wide tables/code may scroll inside `.tbl-wrap` / `.codewrap` — that's fine.
 - Animations use `wait()` (respects reduced motion) and a generation counter so a new click cancels the old run.
-- `localStorage` only for the checklist (`sqlguide-checklist`), quiz answers (`sqlguide-quiz`) and challenge progress (`sqlguide-fix`), mystery progress (`sqlguide-mystery`), always in try/catch.
+- `localStorage` only for the checklist (`sqlguide-checklist`), quiz answers (`sqlguide-quiz`) and challenge progress (`sqlguide-fix`), mystery progress (`sqlguide-mystery`), speed lab stars (`sqlguide-speedlab`), lessons marked done (`sqlguide-done`) the chosen learning path (`sqlguide-path`), capstone ticks (`sqlguide-capstone`), flashcard boxes (`sqlguide-cards`) and interview self-grades (`sqlguide-interview`), always in try/catch.
 - No raw apostrophe inside a single-quoted JS string — use `\x27` or a curly `’`.
 - Strings passed through `esc()` can't hold HTML.
 - Every tip/rule gets a why-line: `<span class="whyline"><b>Why?</b> Because …</span>` inside the

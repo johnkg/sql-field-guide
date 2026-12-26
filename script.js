@@ -2,14 +2,13 @@
 const RM = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 const $ = (s, r) => (r || document).querySelector(s);
 const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
-let pace = 1;
-const wait = ms => new Promise(res => setTimeout(res, RM ? 0 : ms * pace));
+const wait = ms => new Promise(res => setTimeout(res, RM ? 0 : ms));
 const fmt = n => typeof n === 'number' ? n.toLocaleString('en-AU') : n;
 const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 
 /* ---------- syntax highlight + copy ---------- */
-const KW = new Set(('SELECT FROM WHERE AND OR NOT IN EXISTS JOIN LEFT INNER ON AS GROUP BY ORDER DESC ASC TOP INSERT INTO VALUES UPDATE SET DELETE OUTPUT CREATE ALTER DROP TABLE INDEX NONCLUSTERED CLUSTERED COLUMNSTORE INCLUDE PROCEDURE IF ELSE BEGIN END TRY CATCH TRAN COMMIT ROLLBACK THROW DECLARE EXEC WHILE BREAK OVER PARTITION ROWS UNBOUNDED PRECEDING CROSS OUTER APPLY WITH OPTION RECOMPILE OPTIMIZE FOR UNKNOWN NULL IS CASE WHEN THEN ADD NOCOUNT XACT_ABORT DATABASE CURRENT OF WITHIN LIKE ALL PERSISTED STATISTICS IO TIME OFF SEQUENCE NEXT VALUE START PATH JSON PRIMARY KEY INT CHAR VARCHAR NVARCHAR DECIMAL MAX IMMEDIATE READ_COMMITTED_SNAPSHOT QUERY_STORE UPDLOCK HOLDLOCK WAITFOR DELAY DELETED INSERTED FUNCTION RETURNS RETURN UNION CURSOR LOCAL FAST_FORWARD FETCH OPEN CLOSE DEALLOCATE FULLSCAN OFFSET ONLY EXCEPT INTERSECT TIES ROWVERSION BETWEEN MAXRECURSION RECONFIGURE FILE FILENAME SIZE FILEGROWTH DISTINCT HAVING FULL RIGHT ROLLUP CUBE SETS UNIQUEIDENTIFIER IDENTITY NEWSEQUENTIALID FILLFACTOR REBUILD FLOAT DATETIME DATETIME2 DEFAULT CONSTRAINT REFERENCES CHECK UNIQUE TRANSACTION ISOLATION LEVEL SNAPSHOT SERIALIZABLE REPEATABLE COMMITTED UNCOMMITTED ALLOW_SNAPSHOT_ISOLATION READPAST ROWLOCK NOLOCK TABLOCK XLOCK LOCK_ESCALATION LOCK_TIMEOUT AUTO GRANT DENY REVOKE TO ROLE LOGIN USER SCHEMA MEMBER WINDOWS EXECUTE CERTIFICATE SIGNATURE ENCRYPTION PASSWORD SUBJECT MASKED SCHEMABINDING SECURITY POLICY FILTER BLOCK PREDICATE AFTER STATE GO AUDIT SPECIFICATION ALGORITHM SERVER BACKUP PRIVATE REVERT USE WITHOUT UNMASK RESTORE DISK DIFFERENTIAL COMPRESSION CHECKSUM STATS COPY_ONLY NORECOVERY RECOVERY NO_TRUNCATE REPLACE MOVE STOPAT VERIFYONLY SIMPLE BULK_LOGGED PAGE PAGE_VERIFY DBCC CHECKDB NO_INFOMSGS ALL_ERRORMSGS LOG AVAILABILITY GROUP REPLICA ENDPOINT_URL AVAILABILITY_MODE SYNCHRONOUS_COMMIT ASYNCHRONOUS_COMMIT FAILOVER_MODE AUTOMATIC MANUAL SECONDARY_ROLE PRIMARY_ROLE ALLOW_CONNECTIONS READ_ONLY AUTOMATED_BACKUP_PREFERENCE SECONDARY LISTENER IP PORT MODIFY READ_ONLY_ROUTING_LIST READ_ONLY_ROUTING_URL FAILOVER FORCE_FAILOVER_ALLOW_DATA_LOSS OPERATION_MODE READ_WRITE QUERY_CAPTURE_MODE MAX_STORAGE_SIZE_MB INTERVAL_LENGTH_MINUTES CLEANUP_POLICY STALE_QUERY_THRESHOLD_DAYS SIZE_BASED_CLEANUP_MODE WAIT_STATS_CAPTURE_MODE AUTOMATIC_TUNING FORCE_LAST_GOOD_PLAN COMPATIBILITY_LEVEL MAXDOP RANGE SCHEME SWITCH MERGE SPLIT USED TRUNCATE PARTITIONS DATA_COMPRESSION INCREMENTAL BIGINT DATE COLUMNSTORE_ARCHIVE COMPRESS_ALL_ROW_GROUPS COMPRESSION_DELAY REORGANIZE DROP_EXISTING ONLINE XML SHOWPLAN_XML SCOPED CONFIGURATION LAST_QUERY_PLAN_STATS HINT SAMPLE PERCENT RESAMPLE NORECOMPUTE PERSIST_SAMPLE_PERCENT AUTO_CREATE_STATISTICS AUTO_UPDATE_STATISTICS AUTO_UPDATE_STATISTICS_ASYNC LEGACY_CARDINALITY_ESTIMATION SHOW_STATISTICS HISTOGRAM DISABLE SHRINKDATABASE RESUMABLE MAX_DURATION MINUTES ANSI_NULLS QUOTED_IDENTIFIER OPTIMIZE_FOR_SEQUENTIAL_KEY FOREIGN CASCADE ACTION NO VIEW BULK CHECK_CONSTRAINTS CHECKCONSTRAINTS FOLLOWING ROW WINDOW VIEW NOEXPAND COLUMN LANGUAGE DATEFORMAT DATEFIRST AT ZONE SMALLDATETIME DATETIMEOFFSET TINYINT SMALLINT BIT ROW PRINT TRIGGER INSTEAD RECURSIVE_TRIGGERS FIRE_TRIGGERS COLLATE ESCAPE DATABASE_DEFAULT XMLNAMESPACES ROOT ELEMENTS XSINIL ROOT INCLUDE_NULL_VALUES WITHOUT_ARRAY_WRAPPER RAISERROR SAVE NOWAIT DEADLOCK_PRIORITY LOW NORMAL HIGH EVENT SESSION TARGET STOP STARTUP_STATE MAX_DISPATCH_LATENCY EVENT_RETENTION_MODE ALLOW_SINGLE_EVENT_LOSS NO_EVENT_LOSS SECONDS KB MAX_MEMORY SQLPERF CLEAR USING OWNER INCREMENT CACHE GENERATED ALWAYS HIDDEN PERIOD SYSTEM_TIME SYSTEM_VERSIONING HISTORY_TABLE HISTORY_RETENTION_PERIOD YEARS CONTAINED CHANGE_TRACKING CHANGE_RETENTION DAYS AUTO_CLEANUP ENABLE CHANGES LEDGER APPEND_ONLY BINARY SYSTEM_VERSIONING HISTORY_TABLE IDENTITY_INSERT SYSTEM_TIME MINUTE UNPIVOT MATCHED WAIT_AT_LOW_PRIORITY ABORT_AFTER_WAIT SELF BLOCKERS NONE SYNONYM PAUSE RESUME ABORT').split(' '));
-const FN = new Set(('SUM COUNT ROW_NUMBER LAG LEAD STRING_AGG STRING_SPLIT GREATEST LEAST TRY_CAST TRY_CONVERT OPENJSON OBJECT_ID COL_LENGTH QUOTENAME GETDATE YEAR SUBSTRING DATALENGTH OBJECT_NAME OBJECT_SCHEMA_NAME GENERATE_SERIES DB_ID sp_executesql sp_query_store_force_plan MIN MAX DATEDIFF DATEADD APPROX_COUNT_DISTINCT HASHBYTES FORMAT ISNULL COALESCE CONCAT CONVERT CAST ERROR_NUMBER sp_configure NEWID GROUPING IIF SYSUTCDATETIME IS_MEMBER SESSION_CONTEXT sp_set_session_context fn_my_permissions HAS_PERMS_BY_NAME sp_getapplock USER_NAME DB_NAME xp_cmdshell JSON_VALUE sp_query_store_unforce_plan sp_query_store_set_hints sp_query_store_clear_hints STUFF OBJECTPROPERTY NULLIF sp_updatestats AVG CONCAT_WS RANK DENSE_RANK NTILE FIRST_VALUE LAST_VALUE AVG sp_refreshview COUNT_BIG AVG MONTH EOMONTH DATEFROMPARTS DATETRUNC DATEPART DATENAME MONTH DATEDIFF_BIG SYSDATETIME COLUMNS_UPDATED TRIGGER_NESTLEVEL ORIGINAL_LOGIN sp_settriggerorder SCOPE_IDENTITY ERROR_MESSAGE LEN TRIM LTRIM RTRIM SERVERPROPERTY DATABASEPROPERTYEX nodes exist query modify JSON_QUERY ISJSON JSON_MODIFY JSON_PATH_EXISTS JSON_OBJECT JSON_ARRAY ERROR_LINE ERROR_PROCEDURE ERROR_SEVERITY ERROR_STATE XACT_STATE XACT_STATE fn_xe_file_target_read_file fn_xe_file_target_read_file NewTestClass FakeTable SpyProcedure AssertEquals AssertEqualsTable ExpectException RunAll XmlResultFormatter ApplyConstraint sp_add_job sp_add_jobstep sp_add_schedule sp_attach_schedule sp_add_jobserver sp_delete_job sp_add_operator sp_add_alert sp_add_notification sp_send_dbmail agent_datetime sp_releaseapplock sp_cdc_enable_db sp_cdc_enable_table fn_cdc_increment_lsn fn_cdc_get_max_lsn CHANGE_TRACKING_CURRENT_VERSION CHANGE_TRACKING_MIN_VALID_VERSION CHANGETABLE DAY ROUND POWER DAY IDENT_CURRENT sp_help sp_columns sp_helptext OBJECT_DEFINITION TYPE_NAME COL_NAME COLUMNPROPERTY SYSDATETIMEOFFSET LOWER sp_rename').split(' '));
+const KW = new Set(('SELECT FROM WHERE AND OR NOT IN EXISTS JOIN LEFT INNER ON AS GROUP BY ORDER DESC ASC TOP INSERT INTO VALUES UPDATE SET DELETE OUTPUT CREATE ALTER DROP TABLE INDEX NONCLUSTERED CLUSTERED COLUMNSTORE INCLUDE PROCEDURE IF ELSE BEGIN END TRY CATCH TRAN COMMIT ROLLBACK THROW DECLARE EXEC WHILE BREAK OVER PARTITION ROWS UNBOUNDED PRECEDING CROSS OUTER APPLY WITH OPTION RECOMPILE OPTIMIZE FOR UNKNOWN NULL IS CASE WHEN THEN ADD NOCOUNT XACT_ABORT DATABASE CURRENT OF WITHIN LIKE ALL PERSISTED STATISTICS IO TIME OFF SEQUENCE NEXT VALUE START PATH JSON PRIMARY KEY INT CHAR VARCHAR NVARCHAR DECIMAL MAX IMMEDIATE READ_COMMITTED_SNAPSHOT QUERY_STORE UPDLOCK HOLDLOCK WAITFOR DELAY DELETED INSERTED FUNCTION RETURNS RETURN UNION CURSOR LOCAL FAST_FORWARD FETCH OPEN CLOSE DEALLOCATE FULLSCAN OFFSET ONLY EXCEPT INTERSECT TIES ROWVERSION BETWEEN MAXRECURSION RECONFIGURE FILE FILENAME SIZE FILEGROWTH DISTINCT HAVING FULL RIGHT ROLLUP CUBE SETS UNIQUEIDENTIFIER IDENTITY NEWSEQUENTIALID FILLFACTOR REBUILD FLOAT DATETIME DATETIME2 DEFAULT CONSTRAINT REFERENCES CHECK UNIQUE TRANSACTION ISOLATION LEVEL SNAPSHOT SERIALIZABLE REPEATABLE COMMITTED UNCOMMITTED ALLOW_SNAPSHOT_ISOLATION READPAST ROWLOCK NOLOCK TABLOCK XLOCK LOCK_ESCALATION LOCK_TIMEOUT AUTO GRANT DENY REVOKE TO ROLE LOGIN USER SCHEMA MEMBER WINDOWS EXECUTE CERTIFICATE SIGNATURE ENCRYPTION PASSWORD SUBJECT MASKED SCHEMABINDING SECURITY POLICY FILTER BLOCK PREDICATE AFTER STATE GO AUDIT SPECIFICATION ALGORITHM SERVER BACKUP PRIVATE REVERT USE WITHOUT UNMASK RESTORE DISK DIFFERENTIAL COMPRESSION CHECKSUM STATS COPY_ONLY NORECOVERY RECOVERY NO_TRUNCATE REPLACE MOVE STOPAT VERIFYONLY SIMPLE BULK_LOGGED PAGE PAGE_VERIFY DBCC CHECKDB NO_INFOMSGS ALL_ERRORMSGS LOG AVAILABILITY GROUP REPLICA ENDPOINT_URL AVAILABILITY_MODE SYNCHRONOUS_COMMIT ASYNCHRONOUS_COMMIT FAILOVER_MODE AUTOMATIC MANUAL SECONDARY_ROLE PRIMARY_ROLE ALLOW_CONNECTIONS READ_ONLY AUTOMATED_BACKUP_PREFERENCE SECONDARY LISTENER IP PORT MODIFY READ_ONLY_ROUTING_LIST READ_ONLY_ROUTING_URL FAILOVER FORCE_FAILOVER_ALLOW_DATA_LOSS OPERATION_MODE READ_WRITE QUERY_CAPTURE_MODE MAX_STORAGE_SIZE_MB INTERVAL_LENGTH_MINUTES CLEANUP_POLICY STALE_QUERY_THRESHOLD_DAYS SIZE_BASED_CLEANUP_MODE WAIT_STATS_CAPTURE_MODE AUTOMATIC_TUNING FORCE_LAST_GOOD_PLAN COMPATIBILITY_LEVEL MAXDOP RANGE SCHEME SWITCH MERGE SPLIT USED TRUNCATE PARTITIONS DATA_COMPRESSION INCREMENTAL BIGINT DATE COLUMNSTORE_ARCHIVE COMPRESS_ALL_ROW_GROUPS COMPRESSION_DELAY REORGANIZE DROP_EXISTING ONLINE XML SHOWPLAN_XML SCOPED CONFIGURATION LAST_QUERY_PLAN_STATS HINT SAMPLE PERCENT RESAMPLE NORECOMPUTE PERSIST_SAMPLE_PERCENT AUTO_CREATE_STATISTICS AUTO_UPDATE_STATISTICS AUTO_UPDATE_STATISTICS_ASYNC LEGACY_CARDINALITY_ESTIMATION SHOW_STATISTICS HISTOGRAM DISABLE SHRINKDATABASE RESUMABLE MAX_DURATION MINUTES ANSI_NULLS QUOTED_IDENTIFIER OPTIMIZE_FOR_SEQUENTIAL_KEY FOREIGN CASCADE ACTION NO VIEW BULK CHECK_CONSTRAINTS CHECKCONSTRAINTS FOLLOWING ROW WINDOW VIEW NOEXPAND COLUMN LANGUAGE DATEFORMAT DATEFIRST AT ZONE SMALLDATETIME DATETIMEOFFSET TINYINT SMALLINT BIT ROW PRINT TRIGGER INSTEAD RECURSIVE_TRIGGERS FIRE_TRIGGERS COLLATE ESCAPE DATABASE_DEFAULT XMLNAMESPACES ROOT ELEMENTS XSINIL ROOT INCLUDE_NULL_VALUES WITHOUT_ARRAY_WRAPPER RAISERROR SAVE NOWAIT DEADLOCK_PRIORITY LOW NORMAL HIGH EVENT SESSION TARGET STOP STARTUP_STATE MAX_DISPATCH_LATENCY EVENT_RETENTION_MODE ALLOW_SINGLE_EVENT_LOSS NO_EVENT_LOSS SECONDS KB MAX_MEMORY SQLPERF CLEAR USING OWNER INCREMENT CACHE GENERATED ALWAYS HIDDEN PERIOD SYSTEM_TIME SYSTEM_VERSIONING HISTORY_TABLE HISTORY_RETENTION_PERIOD YEARS CONTAINED CHANGE_TRACKING CHANGE_RETENTION DAYS AUTO_CLEANUP ENABLE CHANGES LEDGER APPEND_ONLY BINARY SYSTEM_VERSIONING HISTORY_TABLE IDENTITY_INSERT SYSTEM_TIME MINUTE UNPIVOT MATCHED WAIT_AT_LOW_PRIORITY ABORT_AFTER_WAIT SELF BLOCKERS NONE SYNONYM PAUSE RESUME ABORT TRACESTATUS LOOP HASH FORCE QUERYTRACEON FAST ROWCOUNT READONLY TYPE AUTHORIZATION OBJECT').split(' '));
+const FN = new Set(('SUM COUNT ROW_NUMBER LAG LEAD STRING_AGG STRING_SPLIT GREATEST LEAST TRY_CAST TRY_CONVERT OPENJSON OBJECT_ID COL_LENGTH QUOTENAME GETDATE YEAR SUBSTRING DATALENGTH OBJECT_NAME OBJECT_SCHEMA_NAME GENERATE_SERIES DB_ID sp_executesql sp_query_store_force_plan MIN MAX DATEDIFF DATEADD APPROX_COUNT_DISTINCT HASHBYTES FORMAT ISNULL COALESCE CONCAT CONVERT CAST ERROR_NUMBER sp_configure NEWID GROUPING IIF SYSUTCDATETIME IS_MEMBER SESSION_CONTEXT sp_set_session_context fn_my_permissions HAS_PERMS_BY_NAME sp_getapplock USER_NAME DB_NAME xp_cmdshell JSON_VALUE sp_query_store_unforce_plan sp_query_store_set_hints sp_query_store_clear_hints STUFF OBJECTPROPERTY NULLIF sp_updatestats AVG CONCAT_WS RANK DENSE_RANK NTILE FIRST_VALUE LAST_VALUE AVG sp_refreshview COUNT_BIG AVG MONTH EOMONTH DATEFROMPARTS DATETRUNC DATEPART DATENAME MONTH DATEDIFF_BIG SYSDATETIME COLUMNS_UPDATED TRIGGER_NESTLEVEL ORIGINAL_LOGIN sp_settriggerorder SCOPE_IDENTITY ERROR_MESSAGE LEN TRIM LTRIM RTRIM SERVERPROPERTY DATABASEPROPERTYEX nodes exist query modify JSON_QUERY ISJSON JSON_MODIFY JSON_PATH_EXISTS JSON_OBJECT JSON_ARRAY ERROR_LINE ERROR_PROCEDURE ERROR_SEVERITY ERROR_STATE XACT_STATE XACT_STATE fn_xe_file_target_read_file fn_xe_file_target_read_file NewTestClass FakeTable SpyProcedure AssertEquals AssertEqualsTable ExpectException RunAll XmlResultFormatter ApplyConstraint sp_add_job sp_add_jobstep sp_add_schedule sp_attach_schedule sp_add_jobserver sp_delete_job sp_add_operator sp_add_alert sp_add_notification sp_send_dbmail agent_datetime sp_releaseapplock sp_cdc_enable_db sp_cdc_enable_table fn_cdc_increment_lsn fn_cdc_get_max_lsn CHANGE_TRACKING_CURRENT_VERSION CHANGE_TRACKING_MIN_VALID_VERSION CHANGETABLE DAY ROUND POWER DAY IDENT_CURRENT sp_help sp_columns sp_helptext OBJECT_DEFINITION TYPE_NAME COL_NAME COLUMNPROPERTY SYSDATETIMEOFFSET LOWER sp_rename DATABASE_PRINCIPAL_ID Run').split(' '));
 function hl(src){
   return esc(src).replace(/(--[^\n]*)|(N?'(?:[^'\n]|'')*')|(@@?\w+|#\w+)|(\b\d+(?:\.\d+)?\b)|\b([A-Za-z_][A-Za-z0-9_]*)\b/g,
     (m, com, str, v, num, w) => {
@@ -972,10 +971,6 @@ function jRows(mode){
 }
 function jRender(mode){
   const rows = jRows(mode);
-  const counts = [0, 0, 0];
-  rows.forEach(([loan, , broker]) => counts[loan === null ? 2 : broker === null ? 0 : 1]++);
-  $$('.venn .region').forEach((label, i) => label.textContent = counts[i]);
-  $('.venn svg').setAttribute('aria-label', counts[0] + ' loan only, ' + counts[1] + ' matched, ' + counts[2] + ' broker only');
   const inL = new Set(rows.map(r => r[0]).filter(x => x !== null));
   const inB = new Set(rows.map(r => r[2]).filter(x => x !== null));
   $('#jL').innerHTML = '<thead><tr><th class="num">LoanId</th><th>BrokerId</th></tr></thead><tbody>' + JL.map(l => '<tr class="' + (inL.has(l[0]) ? 'inres' : 'dim') + '"><td class="num">' + l[0] + '</td><td>' + nc(l[1]) + '</td></tr>').join('') + '</tbody>';
@@ -1745,8 +1740,7 @@ function rmPaint(n){
   $('#rmC').innerHTML = bars;
   const h = Math.max(1, Math.min(n, 24)), s = rmAt(h);
   const cell = (k, v, col) => '<div><div class="k">' + k + '</div><div class="v"' + (col ? ' style="color:var(--' + col + ')"' : '') + '>' + v + '</div></div>';
-  let pace = 1;
-const wait = rmMode === 'full' ? 'LOG_BACKUP' : rmMode === 'fulllog' ? 'LOG_BACKUP between backups, NOTHING just after' : 'NOTHING';
+  const wait = rmMode === 'full' ? 'LOG_BACKUP' : rmMode === 'fulllog' ? 'LOG_BACKUP between backups, NOTHING just after' : 'NOTHING';
   const pit = rmMode === 'simple' ? ['no', 'bad'] : rmMode === 'full' ? ['only once you back up the log', 'hot'] : ['yes, to any second', 'good'];
   $('#rmS').innerHTML = cell('Hour ' + h + ': log in use', s.u.toFixed(1) + ' GB', s.err ? 'bad' : '') + cell('Log file size', s.size + ' GB', s.size >= 30 ? 'bad' : '') + cell('log_reuse_wait_desc', wait, rmMode === 'simple' ? 'good' : 'hot') + cell('Point-in-time restore?', pit[0], pit[1]);
   const done = n >= 24;
@@ -3065,7 +3059,7 @@ const NUL_PV = [
   'IS NULL is the one test that asks “is this value missing?” and gets a real TRUE or FALSE back. Use it, and IS NOT NULL, every time.',
   'Nothing comes back. NSW and VIC rows are FALSE, and every other row hits “<> NULL”, which is UNKNOWN. One NULL in a NOT IN list empties the result (see Query patterns).',
   'All 5 borrowers outside NSW, including the 2 with no state. Each part of the OR is a normal test, so an index on State can still be used.',
-  'SQL Server 2022+ (compatibility level 160): never UNKNOWN. A NULL is “distinct from” any real value, and two NULLs are not distinct from each other. Same 5 rows as the OR version, in one step.',
+  'SQL Server 2022+ (any compatibility level): never UNKNOWN. A NULL is “distinct from” any real value, and two NULLs are not distinct from each other. Same 5 rows as the OR version, in one step.',
   'Right answer (5 rows): the blanks become empty strings before the test. But wrapping the column in a function usually stops SQL Server seeking an index on State.',
   'Four borrowers earn more than $60,000. Dev and Finn have no income on file, so the test is UNKNOWN and they’re dropped.',
   'NOT flips TRUE and FALSE, but NOT UNKNOWN is still UNKNOWN. So only 2 rows come back, and 4 + 2 is 6, not 8. Dev and Finn are in neither list.'];
@@ -6376,7 +6370,7 @@ agtHRender();
 
 
 /* ---------- quizzes + cheat sheet ---------- */
-const QZ_DATA = {"start":{"quiz":[{"q":"A query on `dbo.Loan` reads every page of the table from start to finish. Which word describes this?","options":["Seek","Scan","Lock","Transaction"],"answer":1,"why":"A scan reads every page cover to cover. A seek uses an index to jump straight to the right page, like using the tabs on a phone book."},{"q":"Why does a table have at most one clustered index?","options":["The clustered index is the table itself, stored in one sorted order","SQL Server charges per clustered index","Nonclustered indexes must be created first","Only the primary key column can be sorted"],"answer":0,"why":"The clustered index is the book kept in order, and data can only be physically sorted one way. Nonclustered indexes are separate lists pointing back to it."},{"q":"The optimiser picks a poor plan because it thought a table had almost no rows, but it has millions. What is the most likely cause?","options":["A lock is blocking the query","Stale statistics","The table has too many pages","The transaction was committed too early"],"answer":1,"why":"Statistics are the notes the optimiser uses to guess row counts. Stale notes give a bad route, like a sat-nav with an old traffic report."},{"q":"A transfer moves money out of account A and into account B. Why wrap both steps in a transaction?","options":["So other users cannot read either account","So both changes happen or neither does","So the query runs faster","So SQL Server skips the locks"],"answer":1,"why":"A transaction is all-or-nothing. Without it, a failure between the two steps could remove money from A and never add it to B."}],"cheat":[{"rule":"Think seek, not scan: let an index jump to the rows.","why":"Fewer pages read means a faster query, and the gap grows as the table grows."},{"rule":"Remember: one clustered index per table, many nonclustered ones.","why":"The clustered index is the table in sorted order; nonclustered ones are extra lookup lists."},{"rule":"Blame stale statistics when a plan looks wildly wrong.","why":"The optimiser plans from row-count estimates, so old notes lead to a bad route."},{"rule":"Group related changes in a transaction.","why":"Either all the changes succeed or none do, so data is never left half-done."}]},"order":{"quiz":[{"q":"You write `SELECT COUNT(*) AS Loans ... WHERE Loans >= 2`. What happens and why?","options":["It works; SELECT runs first","It returns zero rows","Msg 207, invalid column name, because WHERE runs before the alias exists","It works but is slow"],"answer":2,"why":"WHERE runs at step 2 and the alias is only created at SELECT (step 5). ORDER BY can use the alias because it runs after SELECT."},{"q":"You want only brokers with at least 2 settled loans. Where does the count condition go?","options":["`WHERE COUNT(*) >= 2`","`HAVING COUNT(*) >= 2`","`ORDER BY COUNT(*) >= 2`","The `FROM` clause"],"answer":1,"why":"HAVING filters groups after GROUP BY. WHERE filters individual rows before grouping, so it cannot see group counts."},{"q":"Which is the correct logical order SQL Server follows?","options":["SELECT, FROM, WHERE, GROUP BY","FROM, WHERE, GROUP BY, HAVING, SELECT, ORDER BY","FROM, SELECT, WHERE, ORDER BY","WHERE, FROM, GROUP BY, SELECT"],"answer":1,"why":"SQL Server gets the tables first, filters rows, groups, filters groups, builds the output columns, then sorts. SELECT is written first but runs almost last."},{"q":"To count only loans with `Status = 'Settled'` per broker, which should you use?","options":["`HAVING Status = 'Settled'` only","`WHERE Status = 'Settled'`","`ORDER BY Status`","Neither; grouping decides it"],"answer":1,"why":"WHERE removes rows before grouping, so only settled loans are counted. Filtering later would count everything first, which is slower and may be wrong."}],"cheat":[{"rule":"Remember the order: FROM, WHERE, GROUP BY, HAVING, SELECT, ORDER BY.","why":"It explains most confusing errors, including aliases not working in WHERE."},{"rule":"Filter rows with `WHERE`, filter groups with `HAVING`.","why":"WHERE runs before grouping and cannot see aggregates; HAVING runs after."},{"rule":"Use column aliases in `ORDER BY`, not in `WHERE`.","why":"Aliases are created at the SELECT step, which comes after WHERE but before ORDER BY."},{"rule":"Put row filters in `WHERE` so fewer rows reach the grouping.","why":"Less data to group means less work."}]},"joins":{"quiz":[{"q":"Loan 103 has no broker. You run `Loan LEFT JOIN Broker`. What happens to loan 103?","options":["It is dropped","It stays, with NULLs in the broker columns","The query errors","It is matched to any broker"],"answer":1,"why":"LEFT JOIN keeps every left-hand row. Where there is no partner, the right-hand columns are filled with NULL."},{"q":"A `LEFT JOIN` returns the same rows as an `INNER JOIN` after you add `WHERE b.Active = 1`. Why?","options":["LEFT JOIN is always the same as INNER","WHERE runs after the join and drops the NULL rows the LEFT JOIN kept","Active is a reserved word","The index was ignored"],"answer":1,"why":"Unmatched loans have NULL in `Active`, and `NULL = 1` is not TRUE, so WHERE removes them. Put the condition in ON to keep every loan."},{"q":"Loan 104 points at broker B9, which no longer exists. Which join returns loan 104 with a NULL broker?","options":["`INNER JOIN`","`LEFT JOIN`","`RIGHT JOIN` from Loan to Broker","None of them"],"answer":1,"why":"INNER drops it because there is no match. LEFT keeps every loan. RIGHT keeps every broker, so loan 104 would not appear."},{"q":"You need every broker, including those with no loans, and loan details where they exist. What is the best fit?","options":["`Loan INNER JOIN Broker`","`Broker LEFT JOIN Loan`","`Loan LEFT JOIN Broker`","`Loan CROSS JOIN Broker`"],"answer":1,"why":"The table whose rows must all survive goes on the preserved side. `Broker LEFT JOIN Loan` keeps brokers with no loans, such as Chen."}],"cheat":[{"rule":"Pick the join by what should happen to rows with no partner.","why":"INNER drops them, LEFT/RIGHT keep one side, FULL keeps both."},{"rule":"Filter the right-hand table of a LEFT JOIN in `ON`, not `WHERE`.","why":"A WHERE on the right table deletes the NULL rows the join kept, turning it into an INNER JOIN."},{"rule":"Read unmatched rows as NULL, not as missing rows.","why":"Outer joins return a row either way; the partner columns are just blank."},{"rule":"Put the must-keep table on the preserved side.","why":"Switching LEFT and RIGHT changes which table keeps its unmatched rows."}]},"nulls":{"quiz":[{"q":"`SELECT BorrowerId FROM dbo.Borrower WHERE State = NULL` returns what?","options":["Borrowers with no state","Zero rows, no error","All borrowers","An error"],"answer":1,"why":"`State = NULL` is UNKNOWN for every row, and WHERE keeps only TRUE rows. Use `IS NULL` to find blanks."},{"q":"You want everyone outside NSW, including borrowers with no state. Which is correct?","options":["`WHERE State \u003c> 'NSW'`","`WHERE State \u003c> 'NSW' OR State IS NULL`","`WHERE NOT State = NULL`","`WHERE State NOT IN ('NSW')` only"],"answer":1,"why":"`NULL \u003c> 'NSW'` is UNKNOWN, so those rows vanish. Adding `OR State IS NULL` brings the blanks back."},{"q":"Eight borrowers, six have an Income. How does `AVG(Income)` compare with `AVG(ISNULL(Income, 0))`?","options":["They are equal","The first averages the six known; the second is lower because blanks count as zero","The first errors because of NULLs","The second ignores NULLs"],"answer":1,"why":"Aggregates skip NULLs. Turning NULL into 0 pretends those borrowers earn nothing, which drags the average down and changes the question."},{"q":"`WHERE BrokerId NOT IN (SELECT BrokerId FROM x)` returns no rows, and x has one NULL. Why?","options":["NOT IN is not supported","A comparison with NULL is UNKNOWN, so no row can be TRUE","NULL equals every value","x is empty"],"answer":1,"why":"NOT IN expands to a chain of `\u003c>` joined by AND, and the NULL term is UNKNOWN. Use `NOT EXISTS` instead."},{"q":"`SELECT 100 / NULLIF(@Term, 0)` runs with `@Term = 0`. What comes back?","options":["Error 8134, divide by zero","NULL","0","100"],"answer":1,"why":"NULLIF turns the 0 into NULL, and 100 divided by NULL is NULL. No error, so the rest of the query still runs."}],"cheat":[{"rule":"Test with `IS NULL` or `IS NOT NULL`, never `= NULL`.","why":"Any normal comparison with NULL is UNKNOWN, and WHERE keeps only TRUE rows."},{"rule":"Add `OR col IS NULL` whenever a negative test should include blanks.","why":"`\u003c>` and NOT silently drop NULL rows because UNKNOWN is not TRUE."},{"rule":"Use `NOT EXISTS`, not `NOT IN`, against columns that may hold NULL.","why":"One NULL in a NOT IN list makes every row UNKNOWN and returns nothing."},{"rule":"Use `COUNT(*)` for rows and `COUNT(col)` for filled-in values.","why":"COUNT(col) skips NULLs; they are different facts."},{"rule":"Build text with `CONCAT_WS` (2017+), not `+`.","why":"With `+`, one NULL makes the whole string NULL."},{"rule":"Divide by `NULLIF(col, 0)`, not by the bare column.","why":"Because one zero stops the whole query with error 8134. NULLIF makes just that row NULL."}]},"mindset":{"quiz":[{"q":"You must give 50,000 overdue loans a 2% fee. Which approach fits the design mindset?","options":["A cursor updating one loan per loop","One `UPDATE` with a `WHERE` on the status","An app loop sending 50,000 updates","A trigger per row"],"answer":1,"why":"Describe the result for all rows at once. SQL Server handles many rows in one statement far better than paying per-row overhead 50,000 times."},{"q":"Your query is fast on 1,000 test rows. Why is that not proof it will stay fast?","options":["Test data is always cached","Scans and row-versus-row comparisons grow much faster than seeks as data grows","Small tables skip the optimiser","Indexes stop working at scale"],"answer":1,"why":"A seek barely notices growth, a scan grows in step, and compare-every-row designs grow with the square. Test with production-sized data."},{"q":"An import script bypasses the app and inserts a loan with a negative amount. What would have stopped it?","options":["Validation in the app","A `CHECK (Amount > 0)` constraint","A faster index","A shorter transaction"],"answer":1,"why":"App rules only guard the app. Constraints are checked for every writer, including imports and fix scripts."},{"q":"Why should a transaction avoid waiting on a person or a web call?","options":["Web calls cannot be rolled back","Write locks are held until COMMIT, so others wait","It uses more disk","It stops statistics updating"],"answer":1,"why":"Locks last until commit or rollback. Do slow preparation first, then open the transaction, write and commit quickly."}],"cheat":[{"rule":"Think in sets: one statement for all rows, loops last.","why":"SQL Server is built for many rows at once; a loop pays per-row overhead."},{"rule":"Make rules constraints, not just app checks.","why":"Every importer, script and future app gets checked too."},{"rule":"Measure logical reads before and after a change.","why":"Gut feel about performance is often wrong; plans and reads show what happened."},{"rule":"Keep transactions short; prepare first, then write and commit.","why":"Write locks are held until commit and block other sessions."},{"rule":"Make every deploy safe to rerun and to roll back.","why":"A deploy that fails halfway needs an existence check and a tested rollback script."}]},"integrity":{"quiz":[{"q":"A column is `Status VARCHAR(20) NOT NULL DEFAULT 'Draft'`. An INSERT explicitly supplies `NULL` for Status. What happens?","options":["Status becomes Draft","The insert is rejected by NOT NULL","Status stays NULL silently","The default is ignored and the row is skipped"],"answer":1,"why":"DEFAULT only fills a gap when the column is left out. An explicit NULL stays NULL, then NOT NULL rejects it."},{"q":"`CHECK (ApprovedDate >= AppliedDate)` and a loan with NULL `ApprovedDate`. What happens?","options":["Rejected, because NULL is not valid","Accepted, because CHECK only rejects FALSE","SQL Server fills today’s date","It depends on the index"],"answer":1,"why":"NULL makes the test UNKNOWN, and CHECK lets UNKNOWN through. Add NOT NULL if a value is required."},{"q":"After a bulk load, a foreign key shows `is_not_trusted = 1`. What is the real cost?","options":["New rows are no longer checked","Bad rows may exist and the optimiser ignores the constraint","The table becomes read-only","The key is dropped"],"answer":1,"why":"Enabled means new rows are checked; trusted means all existing rows were verified too. Untrusted loses the safety and the join-elimination speed."},{"q":"You delete borrower 5001 and the delete is very slow. `Loan.BorrowerId` has a foreign key but no index. Why?","options":["Foreign keys are always slow","SQL Server must scan Loan to check no child rows exist","The parent key is not unique","Deletes need a table lock"],"answer":1,"why":"SQL Server indexes the parent key but not the child column. Without an index, checking for children scans the whole child table."}],"cheat":[{"rule":"If it must always be true, make it a constraint.","why":"Imports, fix scripts and future apps skip app code; constraints check every row."},{"rule":"Name every constraint: `PK_`, `UQ_`, `FK_`, `CK_`, `DF_`.","why":"System-generated names differ per server and break deploy scripts."},{"rule":"Index every foreign key column on the child side.","why":"Parent deletes and key updates otherwise scan the whole child table."},{"rule":"Re-trust after `NOCHECK` or bulk loads with `WITH CHECK CHECK CONSTRAINT`.","why":"Untrusted constraints may hide bad rows and are ignored by the optimiser."},{"rule":"Prefer `NO ACTION` over `CASCADE` for money data.","why":"CASCADE can silently wipe years of child rows from one mistaken delete."}]},"speed":{"quiz":[{"q":"A cursor updates 50,000 arrears loans one at a time. Why is a single set-based `UPDATE` faster?","options":["Cursors are banned","One statement avoids 50,000 rounds of per-statement overhead","Set-based code skips the WHERE clause","Cursors lock fewer rows"],"answer":1,"why":"Each cursor iteration pays statement and logging overhead. One set-based statement lets SQL Server process all rows together."},{"q":"Your query calls a scalar function per row on 9,000 rows and cannot run in parallel. What is the usual fix?","options":["Add more CPU cores","Rewrite it as an inline table-valued function with `CROSS APPLY`","Add `SELECT *`","Raise the cost threshold"],"answer":1,"why":"A non-inlined scalar function runs once per row and blocks parallelism. An inline TVF is merged into the plan like a view."},{"q":"`SELECT DISTINCT l.LoanId FROM Loan l JOIN Fee f ...` is used to find loans with at least one fee. What is better?","options":["Add another DISTINCT","`WHERE EXISTS (SELECT 1 FROM Fee ...)`","Use `GROUP BY` on every column","Use a cursor"],"answer":1,"why":"The join multiplies rows and DISTINCT sorts them away again. EXISTS asks the real question and stops at the first match."},{"q":"November loans were loaded yesterday but a query on them gets a terrible plan. What should you suspect?","options":["Too many indexes","Stale statistics","A missing primary key","A page split"],"answer":1,"why":"Statistics say how many rows have each value. If they predate the load, SQL Server plans as if there are almost none."}],"cheat":[{"rule":"Read the actual execution plan before changing anything.","why":"It shows scans, fat arrows and costly steps so you fix the real problem."},{"rule":"Replace cursors and loops with one set-based statement.","why":"Set-based work avoids per-row overhead."},{"rule":"Prefer inline TVFs over scalar functions in big queries.","why":"Scalar functions run per row and can block parallel plans; inline TVFs merge into the plan."},{"rule":"Select only the columns you need, not `SELECT *`.","why":"Fewer columns means less data moved and lets a narrow index cover the query."},{"rule":"Use `EXISTS` instead of `JOIN` plus `DISTINCT` for yes/no questions.","why":"It avoids multiplying rows then sorting duplicates away."}]},"patterns":{"quiz":[{"q":"What is the key difference between `SUM(Amount) OVER (PARTITION BY AppId)` and `GROUP BY AppId`?","options":["OVER is slower but identical","OVER keeps every row and adds the group total beside it","GROUP BY keeps every row","OVER needs a join"],"answer":1,"why":"GROUP BY collapses each group into one row. A window function keeps the individual rows and writes the group answer onto each."},{"q":"`WHERE ApplicantId NOT IN (SELECT ApplicantId FROM Liability)` returns nothing. One liability row has a NULL `ApplicantId`. What is the fix?","options":["Use `NOT EXISTS`","Add `DISTINCT`","Use `ORDER BY`","Convert to `UNION`"],"answer":0,"why":"NOT IN with a NULL in the list becomes UNKNOWN for every row. NOT EXISTS compares row by row and is not fooled by a NULL."},{"q":"You need the top 2 liabilities per application. Which pattern fits?","options":["A plain `GROUP BY`","`DISTINCT`","`CROSS APPLY` with a `SELECT TOP (2) ... ORDER BY` inside","A scalar function"],"answer":2,"why":"APPLY runs the small query once per outer row, using that row’s AppId, so TOP and ORDER BY apply per group."},{"q":"You delete duplicates with `ROW_NUMBER() OVER (PARTITION BY Email ORDER BY CreatedDate DESC)` in a CTE and `DELETE ... WHERE rn > 1`. What remains?","options":["The oldest row per Email","No rows","Every row","The newest row per Email"],"answer":3,"why":"Numbering is newest first, so number 1 is the newest copy. Everything with rn greater than 1 is deleted, leaving one row per Email."}],"cheat":[{"rule":"Use `OVER (PARTITION BY ...)` when you need totals without collapsing rows.","why":"Every row stays and gets the group answer beside it."},{"rule":"Dedupe with `ROW_NUMBER`, then delete where `rn > 1` through the CTE.","why":"Each copy gets its own number, so you keep exactly one."},{"rule":"Use `CROSS APPLY` for top N per group.","why":"The inner query runs per outer row and can reference it."},{"rule":"Write `NOT EXISTS`, not `NOT IN`, for anti-joins.","why":"A single NULL in a NOT IN list silently returns zero rows."},{"rule":"Use `OUTPUT` to capture old and new values from a change.","why":"It gives an audit trail without a second query."}]},"windows":{"quiz":[{"q":"Three brokers tie for 2nd place on money lent. Which function gives them rank 2, 2, 2 and the next broker rank 5?","options":["`ROW_NUMBER`","`RANK`","`DENSE_RANK`","`NTILE`"],"answer":1,"why":"RANK repeats on ties then skips numbers. DENSE_RANK would give 2, 2, 2, 3. ROW_NUMBER never repeats."},{"q":"You add `SUM(Amount) OVER (ORDER BY PaidDate)` with no frame. Two payments share a date. What happens?","options":["Each shows its own running total","An error is raised","Both show the same total, including the later same-day row","The second is skipped"],"answer":2,"why":"The default frame is RANGE, which includes all rows tied on the ORDER BY value. Use `ROWS UNBOUNDED PRECEDING` plus a unique order for a true running total."},{"q":"`LAST_VALUE(Volume) OVER (ORDER BY LoanMonth)` returns the current row’s value, not the last one. Why?","options":["LAST_VALUE is buggy","ORDER BY is ignored","The default frame ends at the current row","It needs PARTITION BY"],"answer":2,"why":"With ORDER BY and no frame, the window stops at the current row. Use `ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING`, or FIRST_VALUE with reversed order."},{"q":"You want the top 3 loans per broker. Why does `WHERE ROW_NUMBER() OVER (...) \u003c= 3` fail with Msg 4108?","options":["Window functions only work in SELECT or ORDER BY, because WHERE runs earlier","ROW_NUMBER needs GROUP BY","The limit must be 2","The column is NULL"],"answer":0,"why":"Window values are computed in the SELECT step, after WHERE. Number rows in a CTE, then filter on the number outside."}],"cheat":[{"rule":"Always write the frame: `ROWS UNBOUNDED PRECEDING` for running totals.","why":"The hidden default RANGE frame groups ties and is slower in row mode."},{"rule":"Make window `ORDER BY` unique with a tiebreaker like the key.","why":"Tied rows can be ordered arbitrarily, so results may change between runs."},{"rule":"Filter window results in an outer query, never in `WHERE`.","why":"Windows are computed at SELECT, after WHERE has finished."},{"rule":"Use `100.0` and `col * 1.0` for percentages and averages.","why":"Integer arithmetic truncates the result."},{"rule":"Add a POC index: partition columns, order columns, then `INCLUDE`.","why":"Rows arrive pre-sorted, so the plan skips the Sort and its memory grant."}]},"ctes":{"quiz":[{"q":"A CTE that scans 1,000,000 loans is referenced three times in one statement. What happens?","options":["It runs once and the result is reused","SQL Server pastes it in at each use, so the work may repeat","It is cached in tempdb automatically","It fails"],"answer":1,"why":"A CTE is a named subquery, not saved data. For a result needed several times, load a #temp table once."},{"q":"You create `CREATE VIEW dbo.vLoan AS SELECT * FROM dbo.Loan`, then add a column to Loan. What does the view show?","options":["The new column automatically","Not the new column until refreshed","An error immediately","Only the new column"],"answer":1,"why":"A view saves its column list at creation time. Name the columns and use `WITH SCHEMABINDING`, or run `sp_refreshview`."},{"q":"Why is an inline table-valued function usually better than a multi-statement one?","options":["It can use loops","It stores data permanently","The optimiser sees inside it and uses real statistics","It ignores parameters"],"answer":2,"why":"An inline TVF is expanded into the query like a view with parameters. A multi-statement TVF is a black box with a fixed row-count guess."},{"q":"What does `WITH SCHEMABINDING` on a view do for you?","options":["Speeds up every query","Stores the view’s rows","Disables the optimiser","Refuses table changes that would break the view, at deploy time"],"answer":3,"why":"Dropping a column the view uses is refused with a clear error, instead of breaking a report later. Storing rows needs an indexed view."}],"cheat":[{"rule":"Use a CTE for readability, a `#temp` table for reuse.","why":"A CTE re-runs at every reference; a #temp table does the work once and has statistics."},{"rule":"Never `SELECT *` in a view; name the columns.","why":"A star view freezes the column list at creation and goes stale."},{"rule":"Add `WITH SCHEMABINDING` to important views and functions.","why":"Breaking table changes fail at deploy with a clear error."},{"rule":"Keep view nesting to one or two levels.","why":"Every layer is expanded into one huge query, and the optimiser may give up and pick a poor plan."},{"rule":"Prefer inline TVFs over multi-statement functions.","why":"Multi-statement ones get a fixed row-count guess and hide their work from the optimiser."}]},"sargable":{"quiz":[{"q":"A report filters loans with `WHERE YEAR(CreatedDate) = 2026` and there is an index on `CreatedDate`. Why is it slow?","options":["SQL Server must compute `YEAR()` for every row before comparing, so it scans instead of seeking","YEAR returns text, so it can never match a date","Indexes only work on columns that are also in the SELECT list","YEAR is slow itself, but the index is still used for a seek"],"answer":0,"why":"The index is sorted by the raw date, not by `YEAR(date)`. With the column wrapped in a function, the engine has to compute it row by row, so the seek becomes a scan."},{"q":"Which rewrite lets SQL Server seek on `CreatedDate` for all of 2026?","options":["`WHERE CreatedDate LIKE '%2026%'`","`WHERE CreatedDate >= '20260101' AND CreatedDate \u003c '20270101'`","`WHERE CONVERT(varchar(4), CreatedDate, 120) = '2026'`","`WHERE DATEPART(year, CreatedDate) = 2026`"],"answer":1,"why":"A range on the bare column follows the index signposts straight to the 2026 rows. The other three wrap the column in a function or string pattern, so they scan."},{"q":"A query passes an `NVARCHAR` parameter and compares it to a `VARCHAR` column. What usually happens?","options":["The parameter is converted down to `VARCHAR` and the seek still works","SQL Server throws a type-mismatch error","The column side is converted up to `NVARCHAR` for every row, so you usually get a scan","Nothing: the types are treated as identical"],"answer":2,"why":"`NVARCHAR` ranks higher than `VARCHAR`, so the column values get converted. That is a function on the column in disguise. Match parameter types to column types."},{"q":"You compare the logical reads of the two versions of the date query. What does a large drop in reads show?","options":["The server was less busy the second time","The query returned fewer rows","The data was cached in memory","Fewer pages were touched because the engine navigated the B-tree instead of reading everything"],"answer":3,"why":"A seek reads only the pages holding matching rows. A scan reads the whole index. Logical reads are stable, so the drop reflects real work saved."}],"cheat":[{"rule":"Never wrap an indexed column in a function inside `WHERE`.","why":"The engine must compute the function per row before comparing, which turns a seek into a scan."},{"rule":"Rewrite date filters as `>= start AND \u003c next_start` ranges.","why":"A range on the raw column uses the index order and follows the signposts directly."},{"rule":"Match parameter data types to column data types exactly.","why":"A higher-ranked type on the parameter makes SQL Server convert the column, which usually scans."},{"rule":"Move the calculation to the other side of the comparison.","why":"Compute on the constant or parameter once, and leave the column untouched so the index stays usable."}]},"triage":{"quiz":[{"q":"You want to compare two versions of a slow query. Which measure is the most reliable?","options":["Logical reads from `SET STATISTICS IO ON`","Wall-clock duration of one run","How fast it feels in the app","Whichever ran first after a restart"],"answer":0,"why":"Duration shifts with cache state and server load. Logical reads track the actual work and stay the same run to run."},{"q":"Session 74 is blocked by 61, and 61 is blocked by 52. Session 52 is not blocked and shows as sleeping with an open transaction. What is the right move?","options":["Kill session 74, since it is at the back of the queue","Fix or end the transaction held by 52, the head blocker","Add an index to the table 74 is querying","Restart the instance"],"answer":1,"why":"The head blocker is the cause. Killing the waiters just creates new ones. A forgotten open transaction on 52 holds the locks everyone else is waiting for."},{"q":"Why might you not find a sleeping head blocker by looking only in `sys.dm_exec_requests`?","options":["That DMV only lists blocked sessions","Sleeping sessions are hidden from all DMVs","A sleeping session has no active request, so it only appears as someone else’s `blocking_session_id`","The DMV is cleared every minute"],"answer":2,"why":"`sys.dm_exec_requests` lists running requests. An idle session holding an open transaction has none, so you spot it as the id other rows point at."},{"q":"The top wait type on the server is 38% of total wait time. What should you do with that fact?","options":["Ignore it, waits are always normal","Add memory straight away","Clear the wait stats and move on","Use it to decide where to look first, then find the queries causing it"],"answer":3,"why":"Aggregate waits tell you what the server spends its time waiting on, so they point the investigation. They do not prove the fix on their own."}],"cheat":[{"rule":"Measure logical reads with `SET STATISTICS IO, TIME ON`, not by feel.","why":"Reads are stable across runs. Duration depends on cache and load."},{"rule":"Find the head blocker, not the longest waiter.","why":"The head blocker is not blocked itself. Fixing it clears the whole queue."},{"rule":"Check for sleeping sessions with open transactions.","why":"A forgotten uncommitted transaction holds locks while looking idle."},{"rule":"Start from wait stats to see where the server spends its time.","why":"They show whether the pain is CPU, I/O, locks or memory before you dig into queries."},{"rule":"Turn on Query Store so plan history survives restarts.","why":"The plan cache is lost on restart and memory pressure; Query Store keeps it."}]},"plans":{"quiz":[{"q":"An operator shows an estimate of 1 row but 100,000 actual rows. Why does that matter?","options":["Every plan choice (seek vs scan, join type, memory grant) was made to fit the estimate, so the plan may be badly wrong","It only changes how the plan looks, not how it runs","SQL Server automatically re-plans mid-query to fix it","It means the query returned wrong results"],"answer":0,"why":"The optimizer picks the plan before running. A recipe built for 1 row, repeated for 100,000 rows, is slow and can spill. This is the root of most bad plans."},{"q":"You need to see where a long-running `DELETE` would spend its effort, without actually running it. Which do you use?","options":["An actual plan","An estimated plan","Live Query Statistics","`SET STATISTICS XML ON`"],"answer":1,"why":"An estimated plan is built without running the query, so it is safe for dangerous statements. The other options run the query."},{"q":"The plan says Query 1 costs 5% of the batch and Query 2 costs 95%. Which is the correct response?","options":["Tune Query 2 only, since the plan has spoken","Cost % is exact, so trust it","Treat cost % as a hint and confirm with `SET STATISTICS IO, TIME ON`","Rewrite both without measuring"],"answer":2,"why":"Cost % is an estimate made before anything ran. A scalar UDF can look nearly free to the optimizer yet run per row. Real reads and time tell the truth."},{"q":"A seek shows Number of Rows Read = 50,000 but Actual Number of Rows = 10. What is happening?","options":["Nothing, a seek always reads few rows","The table has no index","The query returned duplicates","The seek predicate only narrowed to a wide range, and a residual predicate filtered most rows out, so it does nearly a scan’s work"],"answer":3,"why":"A Seek Predicate jumps to a range, then the Predicate checks every row in it. Reading 50,000 to keep 10 means the index key does not match the filter well."}],"cheat":[{"rule":"Compare estimated and actual rows on every operator.","why":"A big gap marks where the plan went wrong. Everything to its left inherited the bad guess."},{"rule":"Tune with actual plans; use estimated plans only when you cannot run it.","why":"Estimated plans show guesses only. Actual plans add real row counts."},{"rule":"Open the SELECT operator’s properties first.","why":"It holds the memory grant, parallelism and warnings for the whole query."},{"rule":"Check Number of Executions on the inner side of Nested Loops.","why":"A cheap step repeated 500,000 times is expensive."},{"rule":"Treat cost % as a hint and confirm with `STATISTICS IO, TIME`.","why":"Cost % is an estimate computed before the query runs and can be badly wrong."}]},"statistics":{"quiz":[{"q":"A histogram step covers ages 26 to 29, and you query `WHERE Age = 27`, which is not the step’s `RANGE_HI_KEY`. How does SQL Server estimate the rows?","options":["It uses `AVG_RANGE_ROWS` for that step, an average guess for any in-between value","It reads the table to count them exactly","It always guesses 1 row","It uses `EQ_ROWS` of the next step"],"answer":0,"why":"Only the step’s top value is known exactly. Values between steps get `RANGE_ROWS / DISTINCT_RANGE_ROWS`, an average that can miss for unusual values."},{"q":"A table has 5 million orders, about 2,000 added per day, and stats were last updated 11 days ago. Users query today’s orders and get a poor plan. What is the likely cause?","options":["The table is too small for statistics","The histogram does not cover the newest values (the ascending key problem)","The index is fragmented","`AUTO_CREATE_STATISTICS` is off"],"answer":1,"why":"New dates sit past the last histogram step until the next update. The legacy estimator guesses about 1 row for them, which leads to lookups and small memory grants."},{"q":"Why is the 20% change rule a problem on a billion-row table, and what replaced it?","options":["It updates too often; a fixed 500 rows replaced it","It never updates; trace flags are required forever","It waits for 200 million changes; the threshold now scales down with table size (`SQRT(1000 * rows)`, level 130+)","It updates only at midnight"],"answer":2,"why":"With the old rule, new data could be invisible to the histogram for weeks. From compatibility level 130 the threshold shrinks relative to table size, so big tables refresh sooner."},{"q":"Broker B777’s 5,000 loans were loaded together and sit in a few pages. Default sampling gives wildly wrong estimates. What helps?","options":["Turn off `AUTO_UPDATE_STATISTICS`","Lower the compatibility level","Reorganize the index","`UPDATE STATISTICS ... WITH FULLSCAN` (or a bigger persisted sample)"],"answer":3,"why":"Sampling reads some pages and scales up, so clumped values can be missed or over-counted. A bigger sample or `FULLSCAN` reads enough to see them."}],"cheat":[{"rule":"Keep `AUTO_CREATE_STATISTICS` and `AUTO_UPDATE_STATISTICS` on.","why":"They are the safety net. Anything your job forgets would otherwise stay stale."},{"rule":"Run `UPDATE STATISTICS` after big loads.","why":"A large import may not trip the automatic threshold yet, so plans ignore the new rows."},{"rule":"Refresh date and IDENTITY column stats more often on big tables.","why":"New rows land past the last histogram step, so the newest data gets only a guess."},{"rule":"Use `FULLSCAN` or `PERSIST_SAMPLE_PERCENT` for skewed or clumped data.","why":"A small sample can miss or over-count values packed into few pages."},{"rule":"Turn on Query Store before raising the compatibility level.","why":"A new CE helps most queries but regresses a few. Query Store lets you fix just those."}]},"sniffing":{"quiz":[{"q":"`usp_LoansByState` is fast for TAS but crawls for NSW, and the code never changes. What is the most likely cause?","options":["The cached plan was built for the first parameter value and is reused for all","NSW is a reserved word","The proc is recompiled on every call","The server clock is wrong"],"answer":0,"why":"The first call compiles a plan for its value and later calls reuse it. A lookup-by-lookup plan suits 1,200 rows but is terrible for 1.2 million."},{"q":"Which fix gives the right plan for the specific value passed each call, at the cost of some CPU per call?","options":["`OPTION (OPTIMIZE FOR UNKNOWN)`","`OPTION (RECOMPILE)`","Clearing the plan cache nightly","Adding more RAM"],"answer":1,"why":"`RECOMPILE` builds a fresh plan every call using the actual value. `OPTIMIZE FOR UNKNOWN` gives one average plan that fits neither extreme well."},{"q":"You run `DBCC FREEPROCCACHE` and the proc is fast again for a while. Is the problem fixed?","options":["Yes, permanently","Yes, because skewed data was removed","No, the next call that compiles just sniffs a new value and the problem can return","Only for NSW"],"answer":2,"why":"Clearing the cache only picks a new first caller. If a rare value compiles the plan, the same skew problem comes back."},{"q":"What does Parameter Sensitive Plan optimization (SQL Server 2022, compatibility level 160) do?","options":["Removes all statistics","Forces one plan forever","Disables parameter sniffing entirely","Caches several plans per query for different parameter value ranges"],"answer":3,"why":"PSP lets one query keep a few plan variants and picks one by the value passed. It solves the simple skew cases without code changes."}],"cheat":[{"rule":"Suspect sniffing when a proc is sometimes fast, sometimes slow, same code.","why":"The cached plan was built for one value and suits others badly."},{"rule":"Use `OPTION (RECOMPILE)` for infrequent or reporting procs.","why":"It builds the right plan per value, at small CPU cost that rarely matters when calls are few."},{"rule":"Split known-skewed values into separate sub-procs.","why":"Each branch caches its own plan suited to its data size."},{"rule":"Do not rely on clearing the plan cache as a fix.","why":"Whichever value runs first compiles the next plan, so the issue can return."},{"rule":"On SQL Server 2022, try compatibility level 160 for simple skew.","why":"PSP caches multiple plans per query automatically."}]},"querystore":{"quiz":[{"q":"A query was 50 ms for months and is 8 seconds today. No code changed. What does Query Store help you do?","options":["See both plans for the query side by side and force the good one","Delete the statistics","Roll back the SQL Server version","Rewrite the query automatically"],"answer":0,"why":"Query Store keeps each plan the query used plus runtime stats. You can compare them and use `sp_query_store_force_plan` to pin the good plan."},{"q":"Query Store silently stops recording new data. Which is a common cause?","options":["Someone enabled `CAPTURE_MODE = AUTO`","It ran out of storage and switched to `READ_ONLY`","It only records on weekends","The database was restored"],"answer":1,"why":"When storage is full and cleanup can’t keep up, it flips to `READ_ONLY` without an error. Alert on `actual_state_desc` not being `READ_WRITE`."},{"q":"You forced plan A, then someone dropped the index plan A needs. What happens?","options":["The query errors out","The index is recreated automatically","Forcing fails quietly, SQL Server picks its own plan, and the failure is only noted in the plan’s columns","The forced plan keeps working from a cache"],"answer":2,"why":"The forced plan cannot be followed without its index, so SQL Server compiles a normal plan and records `last_force_failure_reason_desc`. Review forced plans regularly."},{"q":"You cannot change the app’s SQL but need `OPTION (RECOMPILE)` on one query. What fits?","options":["Plan forcing","Dropping Query Store","Editing the plan cache","Query Store hints with `sp_query_store_set_hints` (SQL Server 2022+ and Azure SQL)"],"answer":3,"why":"Query Store hints attach a hint to a query id without touching code. Forcing pins a plan, which is a different tool for a different problem."}],"cheat":[{"rule":"Use `QUERY_CAPTURE_MODE = AUTO` for production.","why":"`ALL` stores thousands of one-off queries and can fill the store."},{"rule":"Alert when `actual_state_desc` is not `READ_WRITE`.","why":"A full store silently stops recording with no error."},{"rule":"Review forced plans monthly via `last_force_failure_reason_desc`.","why":"Forcing can quietly stop working, for example if its index was dropped."},{"rule":"Fix the root cause, then unforce the plan.","why":"A forced plan is frozen, so the optimizer cannot adapt as data grows."},{"rule":"Keep Query Store on in production, and on before upgrades.","why":"Overhead is small, and it is your baseline for finding regressions after a compat level change."}]},"spills":{"quiz":[{"q":"A Sort has a yellow warning triangle: it used tempdb. What most likely caused it?","options":["The memory grant was sized from an estimate that was too low","The disk is full","The index is unique","The query uses `ORDER BY`"],"answer":0,"why":"The grant is booked before running, based on expected rows. If real rows are far higher, the sort runs out of memory and spills to disk."},{"q":"What is the downside of a memory grant that is far too big?","options":["The query fails","Unused memory sits idle while other queries queue for it","It forces a spill","Nothing, extra is free"],"answer":1,"why":"Granted memory is reserved even if unused, so other queries may wait on `RESOURCE_SEMAPHORE`. Over-granting hurts concurrency just as under-granting hurts speed."},{"q":"Where should you look first to fix repeated spills in one plan?","options":["Server hardware only","The network","The row estimate: statistics, sargability, `#temp` instead of `@table`","Collation settings"],"answer":2,"why":"The grant comes from the estimate, so a better estimate gives a better grant. Fresh statistics and sargable filters improve it."},{"q":"Which DMV shows queries holding or waiting for memory grants right now?","options":["`sys.dm_os_wait_stats`","`sys.indexes`","`sys.dm_db_missing_index_details`","`sys.dm_exec_query_memory_grants`"],"answer":3,"why":"It lists requested, granted and used memory per session, so you can see who waits for a grant and who got far more than they used."}],"cheat":[{"rule":"Spot spills via the yellow warning on Sort or Hash Match.","why":"It says the operator used tempdb for lack of memory."},{"rule":"Fix spills by fixing the row estimate.","why":"Grants are sized from estimated rows, so better estimates give properly sized grants."},{"rule":"Prefer `#temp` tables over `@table` for large sets.","why":"`#temp` gets statistics, so estimates and grants are more accurate."},{"rule":"Watch for `RESOURCE_SEMAPHORE` waits.","why":"They mean queries are queueing for memory grants."}]},"indexing":{"quiz":[{"q":"A query selects `Amount, BorrowerId` with `WHERE Status = 'Open'` and uses an index on `(Status)` only. Matching rows cost a lot. Why?","options":["Each row needs a Key Lookup into the clustered index to get the missing columns","Indexes cannot filter on text","The clustered index is disabled","`Status` is too short to index"],"answer":0,"why":"A nonclustered index holds only its key plus the clustered key. Other columns require a trip back to the table per row. `INCLUDE (Amount, BorrowerId)` removes those trips."},{"q":"For `WHERE Status = 'Open' AND CreatedDate > @d`, which key order gives the tightest seek?","options":["`(CreatedDate, Status)`","`(Status, CreatedDate)`","Two separate single-column indexes always beat both","Order does not matter"],"answer":1,"why":"Equality column first, range column last. With `(CreatedDate, Status)` the seek only narrows on the date, then checks `Status` row by row."},{"q":"An index has thousands of updates and near-zero seeks or scans in `sys.dm_db_index_usage_stats`. What is it?","options":["Essential, as updates prove it is used","A columnstore index","A strong candidate to drop (after checking a full business cycle)","A filtered index"],"answer":2,"why":"Every write must maintain the index, so lots of writes with no reads is pure cost. Still confirm over a full cycle, because a rare report may use it."},{"q":"The missing-index DMV suggests a new index with a high impact number. Should you create it as-is?","options":["Yes, it is calculated for the whole workload","Yes, but only on Mondays","No, missing-index data is always wrong","No, it is a hint for one query, ignores existing indexes and write cost, and often suggests near-duplicates"],"answer":3,"why":"Suggestions are designed per query in isolation. Review them against current indexes and consider widening an existing one instead."}],"cheat":[{"rule":"Put equality columns first in the key, range columns last.","why":"The seek narrows through equalities, then runs one tight range."},{"rule":"Use `INCLUDE` for columns you only select to remove key lookups.","why":"They live in the leaf level so no trip to the clustered index is needed."},{"rule":"Use filtered indexes when queries target a small slice like open loans.","why":"The index is smaller, faster and cheaper to maintain."},{"rule":"Drop indexes that are written to but never read.","why":"Every insert and update pays for them with nothing gained."},{"rule":"Treat missing-index suggestions as hints, not orders.","why":"They ignore existing indexes and write cost, and often produce duplicates."}]},"ixstrategy":{"quiz":[{"q":"Index key `(Broker, Status, Month)`. Query: `Broker = 'B1' AND Status > 'A'` plus `Month = 3`. How far can the seek narrow?","options":["All three columns","Through Broker and the Status range, then `Month` is checked row by row","Only Broker","None, it must scan"],"answer":1,"why":"A seek uses columns left to right while each is an equality. The first range column (Status) is the last one the seek can use. Later columns only filter rows inside it."},{"q":"Why is a Key Lookup plan fine for 20 matching rows but not for 40,000 of 100,000 loans?","options":["Lookups are free until 50,000 rows","SQL Server cannot do lookups on large tables","Lookups cost about 3 reads each, so past a tipping point scanning the table is cheaper","Scans are always slower"],"answer":2,"why":"Each lookup repeats random page reads. Once the matching rows reach roughly a quarter to a third of the table’s page count, reading everything once is cheaper, often sooner than people expect."},{"q":"An index shows zero reads in `sys.dm_db_index_usage_stats`, but the server was restarted 2 days ago. What is the safe conclusion?","options":["Drop it now","It is definitely a duplicate","Rebuild it","Not enough history: the counters reset on restart and rare jobs like quarter-end reports may use it"],"answer":3,"why":"Usage stats reset on restart, and 2 days cannot see a monthly or quarterly job. Check uptime and review over a full business cycle. Also unique indexes enforce rules without reads."},{"q":"Fill factor 70 is set server-wide. Why is that usually a mistake?","options":["It leaves empty space in every index, even ever-increasing and read-only ones that never split","It makes indexes unique","It disables page splits globally for good","It only affects heaps"],"answer":0,"why":"Empty space costs more pages to read and cache. Set fill factor per index only where random inserts cause splits, and measure density before and after."}],"cheat":[{"rule":"Order keys as equality columns, then the range column, then INCLUDE.","why":"Equalities and one range narrow the seek, and INCLUDE covers the select list so there is no key lookup."},{"rule":"Widen an existing index before adding a new one.","why":"One index serving three queries costs less to maintain than three indexes."},{"rule":"Check uptime and a full business cycle before dropping an index.","why":"Usage stats reset on restart and rare reports look unused."},{"rule":"Pick a narrow, unique, static, ever-increasing clustered key.","why":"The key is copied into every nonclustered index, and changing it rewrites them all."},{"rule":"Set fill factor per index, not server-wide.","why":"Only random-insert indexes need free space. Elsewhere it just wastes pages."}]},"columnstore":{"quiz":[{"q":"Why does a columnstore segment compress so well?","options":["It deletes duplicate rows","It holds one column, so values are similar and dictionary, bit-packing and run-length tricks work","It stores only the first 100 rows","It uses the same format as a heap"],"answer":1,"why":"Each segment holds a single column, so values look alike. Alike values squash down far smaller than whole rows mixing every type."},{"q":"Fact data is loaded in random date order. A report asks for March only. What happens?","options":["Rowgroups for other months are skipped for free","The query uses a seek","Segment elimination barely helps, since every rowgroup’s min/max spans the whole year","The data is auto-sorted"],"answer":2,"why":"Elimination relies on each segment’s min and max. If each rowgroup holds all months, none can be skipped. Loading in date order gives tight ranges."},{"q":"You delete 300,000 rows from compressed rowgroups. What actually happens to them?","options":["They are physically removed immediately","They move to the delta store","The index is rebuilt automatically","They are marked in a delete bitmap but still stored and scanned"],"answer":3,"why":"Compressed rowgroups are read-only, so deletes are ticks in a bitmap. The space is not freed until `REORGANIZE` or a rebuild, so watch `deleted_rows`."},{"q":"A job inserts rows one at a time all day into a clustered columnstore table. What is the effect?","options":["Rows pile up in open delta rowgroups, uncompressed with no min/max labels until the tuple mover compresses them","They compress instantly","Inserts are blocked","They go straight to compressed rowgroups"],"answer":0,"why":"Small inserts go to the delta store, an ordinary rowstore b-tree. Only batches of 102,400 rows or more skip it and go straight to compressed rowgroups."}],"cheat":[{"rule":"Use columnstore for big read-heavy analytics, not single-row OLTP.","why":"It reads whole compressed columns fast but has no sorted order for single-row lookups."},{"rule":"Load in batches of 102,400+ rows.","why":"Large batches skip the delta store and go straight to compressed rowgroups."},{"rule":"Load data in date order, or use an ordered clustered columnstore index.","why":"Tight min/max ranges let segment elimination skip most rowgroups."},{"rule":"Watch `deleted_rows`; reorganize or rebuild above about 10%.","why":"Deleted rows still take space and still get scanned."},{"rule":"Confirm the plan shows Batch execution mode.","why":"Row mode on a columnstore scan loses much of the speedup."}]},"joinalgo":{"quiz":[{"q":"A query joins 5 loans to a 40-million-row table that has an index on the join column. Which operator is usually the best fit?","options":["Hash Match, because it handles big tables","Nested Loops, because one side is small and the other has an index to look up in","Merge Join, because indexes always make both sides sorted","All three cost the same, so the choice never matters"],"answer":1,"why":"Nested Loops does one quick index lookup per row on the small side. Hash Match would build and probe a big structure for no reason."},{"q":"An execution plan shows a Hash Match that was given too little memory. What is the likely side effect?","options":["It silently drops rows that don’t fit","It switches itself to a Nested Loops join","It spills to tempdb and gets slower","It sorts the data first for free"],"answer":2,"why":"Hash Match needs a memory grant for its trays. If the grant is too small it spills to tempdb, which is much slower than memory."},{"q":"Why can a Merge Join suddenly become expensive?","options":["Because it needs a memory grant for the build side","Because SQL Server has to add a Sort when the inputs don’t arrive already sorted","Because it only works on tables with fewer than 100 rows","Because it reads every row twice by design"],"answer":1,"why":"Merge Join is cheap when both inputs come sorted from indexes. If SQL Server must add a Sort first, that sort can cost more than the join."},{"q":"The optimiser estimated 10 rows but 1,000,000 arrive and it picked Nested Loops. What went wrong?","options":["Nested Loops can’t run on more than 1,000 rows","A bad row estimate made it choose a strategy meant for small inputs","The join column had no data type","SQL Server ignored your join condition"],"answer":1,"why":"The optimiser plans from its estimate. A wrong estimate picks an operator built for small inputs, then it does a million lookups."}],"cheat":[{"rule":"You write what to join; the optimiser picks the operator.","why":"Nested Loops, Hash Match and Merge Join each win in different situations, so you rarely force one."},{"rule":"Nested Loops: small outer side plus an index on the inner side.","why":"Each outer row costs one index lookup, which is cheap when there are few rows."},{"rule":"Hash Match suits big, unsorted inputs but needs a memory grant.","why":"Too little memory means a spill to tempdb and a slow query."},{"rule":"Merge Join wants both inputs already sorted on the join column.","why":"An extra Sort in the plan can cost more than the join itself."},{"rule":"Wrong join choice? Check row estimates first.","why":"Bad estimates, not the operators themselves, are the usual cause."}]},"splits":{"quiz":[{"q":"Why do inserts into a clustered index keyed on `NEWID()` cause more page splits than an `IDENTITY` key?","options":["GUIDs are larger than INT, so they never fit","Random keys land in the middle of already-full pages, which then have to split","IDENTITY keys are cached, so SQL Server skips the write","GUIDs can’t be sorted, so every page is rebuilt"],"answer":1,"why":"IDENTITY always appends to the last page. Random GUIDs hit pages anywhere in the index, and full pages must split."},{"q":"What does a page split actually do?","options":["Moves half the rows of a full page to a new page, costing extra writes and log","Deletes the oldest rows to make space","Compresses the page so more rows fit","Locks the whole table until it finishes"],"answer":0,"why":"Half the rows move to a brand-new page. That means extra I/O and log, and leaves half-empty pages for later reads to wade through."},{"q":"You must keep a GUID key. What is a sensible way to reduce page splits?","options":["Use `NEWID()` but add `NOLOCK`","Use `NEWSEQUENTIALID()` as the default, or leave free space with a lower `FILLFACTOR`","Store the GUID as text instead","Drop the primary key"],"answer":1,"why":"A sequential GUID is ever-increasing so inserts go at the end. A lower fill factor leaves room on each page so fewer splits happen."},{"q":"After many random inserts, pages are on average about 60% full. What is the main cost?","options":["Data is lost","More pages to read for the same rows, so scans are slower","Queries return rows in random order","Statistics stop updating"],"answer":1,"why":"Partly empty pages hold fewer rows, so every later read touches more pages for the same data."}],"cheat":[{"rule":"Prefer ever-increasing clustered keys like `IDENTITY` or an insert date.","why":"New rows always go on the last page, so pages fill fully and rarely split."},{"rule":"Avoid `NEWID()` as a clustered key.","why":"Random values land mid-index, forcing splits, extra log writes and half-empty pages."},{"rule":"Need a GUID? Use `NEWSEQUENTIALID()`.","why":"It is increasing, so inserts append instead of splitting pages."},{"rule":"Leave room with `FILLFACTOR` when you can’t avoid random inserts.","why":"Free space on each page means an insert doesn’t have to split it straight away."}]},"tempdata":{"quiz":[{"q":"What is the key difference between a #temp table and a table variable (before SQL Server 2019)?","options":["#temp tables can’t be indexed","#temp tables have statistics; table variables don’t, so the optimiser guesses 1 row","Table variables are stored only in memory","#temp tables disappear after each statement"],"answer":1,"why":"Statistics let the optimiser see real row counts. Without them, a big table variable is planned as if it had one row."},{"q":"You join 50,000 rows in a table variable (SQL Server 2016) to dbo.Loan. What is the likely problem?","options":["The query errors with an out-of-rows message","The optimiser expects 1 row and may pick Nested Loops, which is slow for 50,000","The join returns only 1 row","SQL Server converts it to a #temp table automatically"],"answer":1,"why":"With a guess of 1 row, a plan built for tiny input gets a huge one. Use a #temp table, or rely on 2019+ deferred compilation."},{"q":"A transaction inserts a log row into a @table variable, then rolls back. What happens to the row?","options":["It is rolled back with everything else","It survives, which makes table variables handy for logging inside a failed transaction","The ROLLBACK fails","It moves to tempdb permanently"],"answer":1,"why":"Table variables are not affected by ROLLBACK, unlike #temp tables. That quirk is useful for keeping error logs."},{"q":"A CTE is referenced twice in one query. How many times does its query run?","options":["Once, because the CTE is stored","Possibly twice, because a CTE is not materialised","Never; CTEs can only be used once","Once per column selected"],"answer":1,"why":"A CTE is just a named query that is expanded where used. If you need the result twice, put it in a #temp table."}],"cheat":[{"rule":"Use a #temp table when the row count is large or unknown.","why":"It gets statistics, so the optimiser can pick a sensible join."},{"rule":"Use a @table variable for small sets only, or for logging that must survive ROLLBACK.","why":"Contents survive a ROLLBACK, but column statistics are missing."},{"rule":"Start temp-table scripts with `DROP TABLE IF EXISTS #Ids;`.","why":"This makes re-runs safe (SQL Server 2016+)."},{"rule":"Don’t expect a CTE to cache its result.","why":"It is not materialised, so a CTE used twice runs twice."},{"rule":"On SQL Server 2019+ (compatibility level 150), table variables get a better row estimate.","why":"Deferred compilation uses the real row count at first compile, but there are still no column statistics."}]},"types":{"quiz":[{"q":"You add 0.1 to a FLOAT ten times and compare the total to 1. What happens?","options":["Equal, because 10 x 0.1 is 1","Not equal, because 0.1 can’t be stored exactly in binary","An overflow error","Equal only on 64-bit servers"],"answer":1,"why":"FLOAT is binary, and 0.1 has no exact binary form. Tiny errors pile up, so money belongs in `DECIMAL`."},{"q":"A DATETIME column stores '2026-03-31 23:59:59.999'. What actually ends up stored?","options":["The exact value","1 April 2026 00:00:00.000, because DATETIME rounds to about 3 ms steps","30 March 2026","NULL"],"answer":1,"why":"DATETIME rounds milliseconds to end in 0, 3 or 7, so .999 rounds up to midnight and lands on the next day."},{"q":"What is the safest way to filter for everything in March 2026?","options":["`\u003c= '2026-03-31 23:59:59.999'`","`>= '20260301' AND \u003c '20260401'`","`BETWEEN '20260301' AND '20260331'`","`MONTH(CreatedDate) = 3`"],"answer":1,"why":"A half-open range works for every date type and catches the whole last day. BETWEEN can miss it, and wrapping the column in a function blocks index use."},{"q":"An NVARCHAR parameter is compared with an indexed VARCHAR column. Why can this be slow?","options":["NVARCHAR strings are always longer","The column can be converted row by row to the higher type, which often prevents an index seek","SQL Server rejects the comparison","The index is rebuilt each time"],"answer":1,"why":"NVARCHAR outranks VARCHAR, so the column side may be converted. With SQL collations that usually turns a seek into a scan. Match the parameter type to the column."}],"cheat":[{"rule":"Store money in `DECIMAL`, never `FLOAT`.","why":"FLOAT is binary and can’t hold most decimal fractions exactly, so errors build up."},{"rule":"Use `DATETIME2` for new columns, not `DATETIME`.","why":"DATETIME rounds milliseconds and '23:59:59.999' can jump to the next day."},{"rule":"Filter dates with `>= start AND \u003c next start`.","why":"This is safe for every date type and covers the whole last day."},{"rule":"Match parameter types to column types.","why":"A mismatch can convert the column and turn an index seek into a full scan."}]},"dates":{"quiz":[{"q":"A birth date column has no time of day in the business rules. Which type fits best?","options":["`DATETIME`","`DATE`","`DATETIME2(7)`","`VARCHAR(10)`"],"answer":1,"why":"`DATE` is 3 bytes and has no hidden midnight, so `= '20260304'` matches. Text dates sort wrongly and accept nonsense."},{"q":"A British-language login runs `WHERE OldCreated >= '2026-03-01'` on a DATETIME column. What can go wrong?","options":["Nothing; ISO format is always safe","It may be read as year-day-month, giving 3 January","SQL Server refuses to run it","It is read as 1 March, always"],"answer":1,"why":"For DATETIME, 'YYYY-MM-DD' follows the session’s DATEFORMAT. `'20260301'` or a typed DATE parameter is safe everywhere."},{"q":"`DATEDIFF(YEAR, '20251231', '20260101')` returns 1. Why?","options":["It rounds up","It counts calendar year boundaries crossed, not full years","It is a bug fixed in 2022","It counts leap years only"],"answer":1,"why":"DATEDIFF counts boundaries, so one day apart can still be one year. For ages, subtract 1 if the birthday hasn’t occurred yet."},{"q":"Due dates are built with `@due = DATEADD(MONTH, 1, @due)` from a loan settled on 31 January. What happens?","options":["Every due date stays on the 31st","After February it drifts to the 28th forever","It errors in February","It skips February"],"answer":1,"why":"Adding a month to 31 Jan clips to 28 Feb, and chaining keeps the 28th. Use `DATEADD(MONTH, n, @settled)` from the start date instead."}],"cheat":[{"rule":"Use `DATE` when time of day doesn’t matter.","why":"No hidden midnight to break equality checks, and only 3 bytes."},{"rule":"Write literals as 'YYYYMMDD' or 'YYYY-MM-DDThh:mm:ss'.","why":"These read the same under every language and DATEFORMAT."},{"rule":"Remember `DATEDIFF` counts boundaries, not whole units.","why":"Ages and full months need a correction, or an under-18 slips through."},{"rule":"Build schedules from the start date, not the previous due date.","why":"Chaining `DATEADD(MONTH, 1, ...)` loses the 31st once clipped."},{"rule":"Store UTC; convert with `AT TIME ZONE` only for display.","why":"UTC has no daylight-saving jumps so sorting and subtraction stay right."}]},"transactions":{"quiz":[{"q":"With `XACT_ABORT OFF`, a foreign key violation hits the second of three statements in a transaction. What happens by default?","options":["Everything is rolled back automatically","Only the failing statement fails; later statements run and COMMIT saves a partial change","The connection closes","SQL Server retries the statement"],"answer":1,"why":"Many errors abort just the statement. `SET XACT_ABORT ON` makes them roll back the whole transaction."},{"q":"In the standard CATCH block, why is `THROW;` placed after the rollback?","options":["To undo the rollback","To re-raise the original error so the caller knows the work failed","To stop the transaction counting","To clear `@@TRANCOUNT`"],"answer":1,"why":"Without it the error is swallowed and the caller thinks everything worked. Bare `THROW;` keeps the original number, message and line."},{"q":"What does turning on RCSI (`READ_COMMITTED_SNAPSHOT`) change?","options":["Writers no longer lock rows","Readers get the last committed version from the version store and don’t wait for writers","Dirty reads become allowed","Transactions commit faster"],"answer":1,"why":"Readers see a consistent committed copy kept in tempdb. Writers still lock each other, but readers and writers stop blocking."},{"q":"Why use `UPDLOCK, HOLDLOCK` in an upsert's existence check?","options":["To make the SELECT faster","To lock the key range so no other session can insert between the check and the write","To avoid using a transaction","To skip locked rows"],"answer":1,"why":"Without it two sessions can both see 'missing' and both insert. HOLDLOCK locks the range even for rows that don’t exist yet."}],"cheat":[{"rule":"Start every writing proc with `SET XACT_ABORT ON` and `SET NOCOUNT ON`.","why":"Runtime errors then roll back the whole transaction, and extra row-count messages are suppressed."},{"rule":"Use TRY/CATCH: `IF @@TRANCOUNT > 0 ROLLBACK; THROW;`.","why":"Rolls back safely, then passes the real error to the caller."},{"rule":"Turn on RCSI for busy OLTP databases, after checking tempdb.","why":"Readers stop waiting for writers, but old row versions live in tempdb."},{"rule":"Keep `NOLOCK` away from money.","why":"It can read uncommitted rows and skip or repeat rows without any warning."},{"rule":"Upsert with `UPDLOCK, HOLDLOCK` inside a transaction.","why":"Locks the key range so another session can’t slip in between the check and the write."}]},"datafix":{"quiz":[{"q":"You expected 212 rows but the UPDATE inside your transaction changed 640. What should you do?","options":["COMMIT anyway; the fix probably still worked","ROLLBACK and investigate","Run the UPDATE again to be sure","Wait for the locks to expire"],"answer":1,"why":"A count mismatch is the cheapest warning you get. Roll back first, then find out why, before anything is saved."},{"q":"You highlight only the `UPDATE ... SET` lines of a fix script and press F5, missing the next line with `WHERE`. What runs?","options":["Nothing; SSMS needs the full script","Just the highlighted text, so the UPDATE runs on every row and the guard is skipped","The whole script anyway","Only the WHERE line"],"answer":1,"why":"With a selection, F5 runs only that text. Run fix scripts whole, with nothing highlighted, so the WHERE and the guard both run."},{"q":"Why must `SET @Actual = @@ROWCOUNT` come on the very next line after the UPDATE?","options":["`@@ROWCOUNT` is lost when the batch ends","Almost any other statement, like PRINT or BEGIN TRAN, resets it","Variables can’t be set later","It makes the UPDATE faster"],"answer":1,"why":"`@@ROWCOUNT` only describes the most recent statement. Copy it into a variable immediately, then test the variable."},{"q":"An `UPDATE ... FROM ... JOIN` matches two import rows to one loan. What happens?","options":["Error 8672 stops it","It updates the loan once using one of the matches, with no guarantee which","Both values are averaged","The loan is updated twice, in order"],"answer":1,"why":"UPDATE silently picks one match. De-duplicate the source first (for example `ROW_NUMBER()`); MERGE would stop with error 8672 instead."}],"cheat":[{"rule":"Look, change, count, decide: SELECT first, then change in a transaction.","why":"A SELECT is harmless, and until COMMIT the change can still be undone."},{"rule":"Write the SELECT row count down; use it as `@Expected`.","why":"Code can’t check 'about two hundred', but it can stop on a mismatch."},{"rule":"Capture `@@ROWCOUNT` on the next line, then COMMIT or ROLLBACK straight away.","why":"Other statements reset it, and open transactions hold locks."},{"rule":"Save old values with `OUTPUT deleted...` into a ticket-named table.","why":"After COMMIT, ROLLBACK can’t help, so you need your own undo."},{"rule":"Make the source one row per target before `UPDATE ... FROM`.","why":"Duplicate matches update with an arbitrary value and no error."}]},"locking":{"quiz":[{"q":"Why does the U (update) lock exist?","options":["To let many sessions update the same row at once","To stop two readers both upgrading to X and deadlocking, since only one session can hold U","To skip locking entirely","To make reads faster than S"],"answer":1,"why":"Readers can still share, but only one session can hold U on a row. That stops the classic read-then-update deadlock."},{"q":"A single UPDATE touches 8,000 rows in dbo.Loan. What may SQL Server do?","options":["Fail with a lock error","Escalate to one table lock, blocking other sessions on the table","Convert the rows to read-only","Release locks as it goes"],"answer":1,"why":"After about 5,000 locks on one table it tries to swap them for a table lock. Batch big writes in chunks under that limit."},{"q":"Two sessions read a balance of $500, each add $100 in the app and save $600. What is this bug called and what avoids it?","options":["A dirty read; use NOLOCK","A lost update; do the maths in one `UPDATE`, use `UPDLOCK`, or a rowversion check","A phantom; use SERIALIZABLE only","A deadlock; retry"],"answer":1,"why":"Both reads saw the same value, so the second write overwrote the first. `Balance = Balance + @Amount` is the simplest cure."},{"q":"Several workers pull jobs from one table with `UPDLOCK`. They queue up behind each other. What helps?","options":["Add `NOLOCK`","Add `READPAST` so each worker skips locked rows and takes the next free job","Use `TABLOCK`","Use `HOLDLOCK`"],"answer":1,"why":"Without READPAST everyone waits for the first ready row. READPAST skips locked rows, but results may omit them."}],"cheat":[{"rule":"Keep transactions short; never wait for a user or API inside one.","why":"Write locks last until COMMIT, so everyone needing those rows waits too."},{"rule":"Touch tables in the same order in every proc.","why":"Opposite orders create deadlocks."},{"rule":"Index the WHERE clause of your writes.","why":"A scan locks far more rows than a seek, causing more blocking."},{"rule":"Batch big changes to stay under about 5,000 locks per statement.","why":"Past that, SQL Server may lock the whole table and freeze everyone."},{"rule":"Use hints as scalpels; don’t sprinkle `NOLOCK`.","why":"A hint hides blocking by returning wrong answers instead of fixing it."}]},"deploy":{"quiz":[{"q":"Why must a CI/CD deploy script be idempotent?","options":["So it runs faster","Because pipelines may run it more than once, and the second run must do nothing harmful","So it avoids using transactions","So it only works on empty databases"],"answer":1,"why":"Retries, re-deploys and half-patched environments all rerun scripts. Existence checks make a second run harmless."},{"q":"A script runs `ALTER TABLE dbo.Loan ADD NewCol INT NULL;` with no guard. What happens on the second run?","options":["It quietly does nothing","It fails because the column already exists","It adds a second column","It drops the first one"],"answer":1,"why":"Adding an existing column is an error. Guard with `IF COL_LENGTH('dbo.Loan','NewCol') IS NULL`."},{"q":"Which statement is already safe to re-run (SQL Server 2016 SP1+)?","options":["`CREATE PROCEDURE dbo.usp_X AS ...`","`CREATE OR ALTER PROCEDURE dbo.usp_X AS ...`","`INSERT dbo.LoanStatus VALUES ('WD','Withdrawn')`","`CREATE INDEX IX_Loan_Status ON dbo.Loan (Status)`"],"answer":1,"why":"`CREATE OR ALTER` creates or replaces. The others fail or duplicate on a second run unless guarded by an existence check."}],"cheat":[{"rule":"Guard every change with an existence check.","why":"The second run then does nothing instead of failing."},{"rule":"Use `COL_LENGTH` for columns, `sys.indexes` for indexes, `NOT EXISTS` for seed rows.","why":"Each checks whether the change is already there."},{"rule":"Use `CREATE OR ALTER` for procs (2016 SP1+) and `DROP TABLE IF EXISTS` (2016+).","why":"Both are built-in safe-to-rerun forms."},{"rule":"Test by running the script twice.","why":"A script that survives two runs will survive retries."}]},"dynamic":{"quiz":[{"q":"Why is `sp_executesql` with parameters safer than building SQL with `+ @State +`?","options":["It encrypts the query","Values stay as data and can’t become code, and one cached plan is reused","It runs faster only on small tables","It ignores quotes"],"answer":1,"why":"A parameter is never parsed as SQL, so `' OR 1=1 --` is just text. Concatenation lets the value rewrite the query."},{"q":"A search proc takes a table name from the user. Why can’t a parameter do this?","options":["Table names are too long","Object names can’t be parameters, so use `QUOTENAME()` on the name","Parameters only work with numbers","It can, with `@t`"],"answer":1,"why":"Parameters carry values, not identifiers. `QUOTENAME()` wraps the name in brackets so it can’t break out of the identifier."},{"q":"A user enters `'; DROP TABLE Loan; --` as State. What happens with concatenation, and with `sp_executesql`?","options":["Both run the DROP","Concatenation may run the DROP; the parameterised version just searches for that text","Neither runs it","Only the parameterised version runs the DROP"],"answer":1,"why":"Concatenation closes the string and starts a new command. The parameter stays sealed, so it’s only a value that matches nothing."}],"cheat":[{"rule":"Pass values with `sp_executesql` parameters, never by concatenation.","why":"Parameters stay data, so injected text can’t run as code."},{"rule":"Wrap object names in `QUOTENAME()`.","why":"Names can’t be parameters, and brackets stop identifier breakouts."},{"rule":"Declare dynamic SQL as `NVARCHAR(MAX)`.","why":"`sp_executesql` needs Unicode text and long queries must not be truncated."},{"rule":"Parameters also let SQL Server reuse one cached plan.","why":"Concatenating compiles a new plan for every distinct string."}]},"security":{"quiz":[{"q":"Ben is in the `reporting` role, which has `GRANT SELECT ON SCHEMA::dbo`. Someone also ran `DENY SELECT ON dbo.Salary TO interns`, and Ben is also in `interns`. Can Ben read `dbo.Salary`?","options":["Yes, the schema GRANT is broader than a single-table DENY","Yes, because he has two roles and the GRANT came first","No, any DENY beats every GRANT","It depends on which role he joined last"],"answer":2,"why":"Permissions add up from all roles, then one rule decides: any DENY wins over any GRANT. The wider schema GRANT does not override the narrower DENY."},{"q":"An app login only has `EXECUTE` on `dbo.GetLoan`, and it has no `SELECT` on `dbo.Loan`. Why does the proc still work?","options":["Proc and table have the same owner, so the ownership chain skips the table check","`EXECUTE` quietly includes `SELECT` on every table","Procs always run as sysadmin","SQL Server caches the data so no table permission is needed"],"answer":0,"why":"When the proc and table share an owner, SQL Server trusts the owner and skips the table check. Dynamic SQL or a different owner breaks the chain, and the check returns."},{"q":"The app’s password leaks. Which login setup limits the damage most?","options":["`db_owner` in the loans database","`db_datareader` plus `db_datawriter`","`sysadmin`, but with a long password","`EXECUTE` on the `api` schema only"],"answer":3,"why":"With only `EXECUTE` on procs, a thief can do only what those procs allow. Reader/writer lets them dump or change any table, and db_owner or sysadmin hands over far more."},{"q":"Support staff see masked incomes (dynamic data masking) but can run their own queries. Is the income protected?","options":["Yes, masking encrypts the stored value","No, they can still narrow down the value with `WHERE Income > 100000` style guesses","Yes, they cannot filter on a masked column","Only if they also lack `SELECT` on the schema"],"answer":1,"why":"Masking only changes what results display. The real data is still there, so yes/no questions in a `WHERE` clause can reveal it. It is a sticker, not a safe."},{"q":"Brokers should see only their own loans. What does a row-level security filter predicate do when broker B1 runs `SELECT * FROM dbo.Loan`?","options":["Returns an error for rows that belong to others","Returns all rows but masks the values","Silently removes other brokers’ rows from the result","Only works if every query includes `WHERE BrokerId = ...`"],"answer":2,"why":"SQL Server adds the filter automatically to every query, so other rows are simply not there and no error appears. That is the point: callers cannot forget the filter."}],"cheat":[{"rule":"Grant permissions to roles on schemas, not to people on single tables.","why":"People come and go. You edit one role’s members, and new tables in the schema are covered automatically."},{"rule":"Give apps `EXECUTE` on procs only, never `db_owner` or `sysadmin`.","why":"Assume the password will leak. Proc-only access caps what a thief can do."},{"rule":"Use one login per app per environment, and never reuse the prod password in test.","why":"Test servers are guarded less, and one login per app shows in the audit exactly who did what."},{"rule":"Remember any `DENY` beats any `GRANT`; `REVOKE` just removes an earlier grant or deny.","why":"REVOKE is not the same as saying no. It only takes back what was handed out before."},{"rule":"Treat masking as cosmetic; use row-level security or permissions for real protection.","why":"Masked data can still be inferred with `WHERE` guesses. Pick the encryption or audit feature that matches the threat."}]},"backup":{"quiz":[{"q":"Server dies Thursday 14:37. You have a Sunday full, nightly differentials and 15-minute log backups. Which restore chain is right?","options":["Sunday full, every differential, then all logs","Sunday full, then the newest differential, then log backups after it in order","Only the newest differential, then logs","Sunday full, then the log backups from Sunday onward, skipping differentials"],"answer":1,"why":"Each differential replaces the one before it, so only the latest is needed. Then every log backup after it is replayed in order. Using all differentials is unnecessary."},{"q":"A developer takes an ad-hoc full backup on Tuesday without `COPY_ONLY`, then deletes the file. What goes wrong?","options":["Later differentials are based on that deleted full, so they can’t be restored without it","Nothing, full backups are independent","The log chain is reset and point-in-time restore is impossible","The next scheduled full backup fails"],"answer":0,"why":"A differential holds changes since the latest full. If that full was the one-off and it is gone, the differentials depend on a file you no longer have. `COPY_ONLY` avoids this."},{"q":"A FULL-recovery database has no log backups and the log disk fills up. What is the correct fix?","options":["Shrink the log file","Switch to SIMPLE and forget about it","Restart SQL Server","Start taking log backups (or find the open transaction) so the log can be reused"],"answer":3,"why":"In FULL, log space is only freed after a log backup. Shrinking only treats the symptom and the log will grow again. Moving to SIMPLE drops point-in-time restore."},{"q":"Someone ran `DELETE` without a `WHERE` at 14:02. What is the safest way to recover the rows?","options":["Restore over the live database with `STOPAT` just before 14:02","Run `DBCC CHECKDB` with `REPAIR_ALLOW_DATA_LOSS`","Restore to a new copy with `STOPAT`, then insert the missing rows into the live table","Restore the last full backup over the live database"],"answer":2,"why":"Overwriting live data loses all good work after the stop time. Restoring to a copy and merging back keeps everything that happened since."},{"q":"The backup job reports success every night. What proves the backup is usable?","options":["Restoring it on a test server and running `DBCC CHECKDB`","The job status is green","The `.bak` file is large","`RESTORE VERIFYONLY` passes"],"answer":0,"why":"Success only means the file was written. VERIFYONLY checks readability and checksums but is not proof it restores. A real restore plus CHECKDB is."}],"cheat":[{"rule":"Get RPO and RTO numbers from the business before designing backups.","why":"They decide backup frequency, storage and whether a standby is needed. Without them you guess."},{"rule":"Use `WITH CHECKSUM` on every backup.","why":"Damaged pages are caught at backup time, not on the day you need to restore."},{"rule":"Use `COPY_ONLY` for one-off backups.","why":"Ad-hoc fulls can silently become the base for later differentials."},{"rule":"Never skip `NORECOVERY` on restores until the final file.","why":"NORECOVERY means wait, more is coming. Only the last restore uses `RECOVERY` to open the database."},{"rule":"Follow 3-2-1 and keep one copy immutable or offline.","why":"Ransomware deletes backups first. One copy on separate storage and off-site survives."},{"rule":"Test restores on a schedule and time them.","why":"Only a drill shows your real RTO and finds missing certificates or broken chains."}]},"ha":{"quiz":[{"q":"A DBA runs `DELETE FROM dbo.Loan` with no `WHERE` on the primary of an Availability Group. What happens on the replicas?","options":["Replicas keep the rows as a safety net","Only the asynchronous replica gets the delete","The AG blocks the delete","The delete is copied to them within moments, so you still need backups"],"answer":3,"why":"HA faithfully replicates every change, including bad ones. It protects against a server dying, not against mistakes or ransomware. You need both HA and backups."},{"q":"Why combine a synchronous replica in the same data centre with an asynchronous one in another region?","options":["Async is safer, sync is only for testing","Sync gives zero-loss automatic failover nearby; async avoids slowing every commit with a long-distance wait","Both must be sync or failover fails","Async replicas can be written to by apps"],"answer":1,"why":"Synchronous waits for the secondary to save the data, which is cheap on a fast local network. Over long distances that wait would slow every commit, so DR uses async."},{"q":"Why should an app connect to the AG listener rather than to `SQL-A` by name?","options":["The listener makes queries faster","The listener encrypts traffic","After failover, `SQL-A` may be a secondary, while the listener always points at the current primary","Server names are not allowed in connection strings"],"answer":2,"why":"The listener is a virtual name that follows whichever replica is primary. A hard-coded server name breaks the moment a failover happens."},{"q":"On a replica, the log send queue is growing. What does it tell you?","options":["Failover will take longer to finish replaying","Data the primary has not yet sent is at risk if it crashes, so your real RPO is worsening","The replica is offline for good","Backups are failing"],"answer":1,"why":"The send queue is unsent changes that would be lost in a crash (RPO). The redo queue, received but not replayed, affects how long failover takes (RTO)."},{"q":"A 4-hour planned patching downtime per year is counted against a 99.99% availability target. What is the issue?","options":["99.99% allows only about 53 minutes a year, so you need a standby to patch with failover","None, 99.99% allows several hours","Planned maintenance never matters for availability targets","99.99% only counts unplanned crashes"],"answer":0,"why":"With planned downtime counted, 99.99% allows roughly 53 minutes a year, so patching needs a second server you can fail over to."}],"cheat":[{"rule":"Treat HA as server-death protection, never as a backup.","why":"Replicas copy mistakes within milliseconds. Only a backup can undo a bad delete."},{"rule":"Connect apps to the listener with `MultiSubnetFailover=True`.","why":"The listener follows the primary, and the setting tries all subnets so reconnect after failover is fast."},{"rule":"Keep synchronous replicas close, and make remote ones asynchronous.","why":"Every sync commit waits for a network round trip."},{"rule":"Make apps retry on connection errors after failover.","why":"Failover drops connections and rolls back open transactions. A short back-off turns an outage into a slow page."},{"rule":"Copy logins and Agent jobs to every replica (or use a contained AG, 2022+).","why":"AGs move databases only. A missing login makes the app fail even though the database is up."},{"rule":"Alert on send and redo queue growth, not just up or down.","why":"They are your real RPO and RTO slipping quietly."}]},"batching":{"quiz":[{"q":"Why can one giant `DELETE` of 30 million rows hurt a server?","options":["It uses too much CPU only","SQL Server refuses deletes over a million rows","It deletes rows twice for safety","It is one huge transaction, so the log cannot be truncated until it ends and locks may escalate to a table lock"],"answer":3,"why":"Everything is logged and held until the statement finishes, and past roughly 5,000 locks SQL Server may swap to a table lock that blocks others. Batches commit and release both."},{"q":"In the loop `DELETE TOP (4000) ... IF @@ROWCOUNT = 0 BREAK;`, what is the `@@ROWCOUNT` check for?","options":["Counting total rows for a report","Rolling back the last batch","Stopping the loop once a batch deletes nothing","Making the delete faster"],"answer":2,"why":"When a batch deletes zero rows, there is nothing left to purge, so the loop exits. Without it the `WHILE 1 = 1` would run forever."},{"q":"What is the `WAITFOR DELAY` between batches for?","options":["It lets other sessions and log backups get a turn","It is required syntax for `TOP`","It avoids deadlocks entirely","It keeps the log from being written"],"answer":0,"why":"A short pause gives other queries and log backups room to run between batches. Batching only frees log space if recovery is SIMPLE or log backups happen regularly."}],"cheat":[{"rule":"Delete or update big tables in small batches (a few thousand rows).","why":"Each batch commits quickly, so locks are released and log space can be reused."},{"rule":"Break the loop when `@@ROWCOUNT = 0`.","why":"That is the signal that no matching rows remain."},{"rule":"Add a short `WAITFOR DELAY` between batches.","why":"Gives other sessions and log backups a chance to run."},{"rule":"Ensure SIMPLE recovery or frequent log backups while batching.","why":"Otherwise committed batches still cannot free their log space."}]},"partitioning":{"quiz":[{"q":"Is partitioning mainly a way to make every query faster?","options":["Yes, it always speeds up reads","Yes, but only on small tables","No, it only saves disk space","No, it is mainly for data management: fast loads and removals and per-slice maintenance"],"answer":3,"why":"A well-indexed table is often just as fast. The big wins are loading and removing millions of rows instantly and maintaining one slice at a time."},{"q":"A query uses `WHERE YEAR(OrderDate) = 2026` on a table partitioned by `OrderDate`. What happens?","options":["Partition elimination still works","SQL Server opens every partition because it cannot tell which hold matches","The query fails","Only the newest partition is read"],"answer":1,"why":"Wrapping the partition column in a function breaks elimination, like it breaks an index seek. Use a plain range such as `OrderDate >= '20260101' AND OrderDate \u003c '20270101'`."},{"q":"Why is `ALTER TABLE ... SWITCH PARTITION` so fast at archiving a month?","options":["It compresses the rows first","It runs in the background after returning","It changes metadata only, so no rows are copied or logged individually","It skips the lock"],"answer":2,"why":"SWITCH just re-points the partition to another table. Rows are not moved. It still needs a schema lock, which can queue behind a long query."},{"q":"You use `SPLIT RANGE` to add next month’s boundary, but that partition already holds data. What is the risk?","options":["No risk, it is metadata only","SQL Server physically moves and logs every affected row, possibly slower than the DELETE","The split silently fails","It deletes the existing rows"],"answer":1,"why":"SPLIT and MERGE are cheap only on empty partitions. Keep an empty partition at each end and add the next boundary early."},{"q":"Why must a unique index on a partitioned table include the partition column?","options":["Each partition can only check duplicates within itself, so the column keeps equal keys in the same partition","For speed only","SQL Server requires it for clustered indexes only","It does not need to"],"answer":0,"why":"Without the partition column, the index cannot be aligned, which blocks SWITCH. With it, equal keys can never sit in different partitions."}],"cheat":[{"rule":"Partition by the column most queries filter on, usually a date.","why":"If queries ignore it, every query opens every partition."},{"rule":"Do not partition small tables; good indexes beat partitions there.","why":"Below tens of millions of rows it adds complexity, not speed."},{"rule":"Filter on the bare partition column with a range, no functions.","why":"Functions or conversions on the column stop partition elimination."},{"rule":"Use `SWITCH` to archive or load; keep empty partitions at both ends.","why":"SWITCH is metadata only. SPLIT and MERGE on partitions with data move and log every row."},{"rule":"Rebuild one partition at a time with `REBUILD PARTITION = n`.","why":"Old months rarely change. Rebuilding only the busy one is faster and logs less."}]},"totals":{"quiz":[{"q":"You want per-state subtotals and a grand total over `State, Status`. Which `GROUP BY` fits?","options":["`GROUP BY CUBE (State, Status)`","`GROUP BY State, Status`","`GROUP BY GROUPING(State)`","`GROUP BY ROLLUP (State, Status)`"],"answer":3,"why":"ROLLUP adds a subtotal for each State plus a grand total. CUBE would also add subtotals per Status across all states, which you did not ask for."},{"q":"In a ROLLUP result, a row shows `NULL` in `State`. How do you tell a subtotal row from real NULL data?","options":["You can not tell","Check `State IS NULL`","Check `GROUPING(State) = 1`","Count the rows"],"answer":2,"why":"`GROUPING(col)` returns 1 only where that column was rolled up. A real NULL in the data gives 0."},{"q":"Why prefer one `GROUP BY ROLLUP` over three queries glued with `UNION ALL`?","options":["It usually reads the table once and builds every level from the same rows","UNION ALL is not allowed with aggregates","ROLLUP uses less memory always","UNION ALL removes duplicates"],"answer":0,"why":"Three glued queries read the table three times. One GROUP BY can compute detail, subtotals and total in a single pass."}],"cheat":[{"rule":"Use `ROLLUP` for hierarchical subtotals plus a grand total.","why":"Replaces several `UNION ALL` queries with one pass over the table."},{"rule":"Use `CUBE` when you need subtotals for every combination of columns.","why":"CUBE adds each column’s subtotal across the others, which ROLLUP does not."},{"rule":"Use `GROUPING SETS` to pick exactly the levels you want.","why":"Avoids computing levels you will not display."},{"rule":"Test `GROUPING(col) = 1` to label subtotal rows.","why":"Separates a rolled-up NULL from a genuine NULL in the data."}]},"more":{"quiz":[{"q":"Why does `OFFSET 980 ROWS FETCH NEXT 20 ROWS ONLY` get slower on later pages?","options":["The index gets fragmented","The result set grows","FETCH is slower than TOP","It still reads the skipped rows, then discards them"],"answer":3,"why":"OFFSET reads and throws away every earlier row, so page 50 costs about 50 times page 1. Keyset paging seeks past the last seen Id so every page costs the same."},{"q":"Two procs deadlock: one updates `Loan` then `Fee`, the other `Fee` then `Loan`. What is the best fix?","options":["Add `WAITFOR DELAY` to one","Make both touch tables in the same order, keep transactions short, and retry on error 1205","Run them at the same time more often","Switch to `NOLOCK`"],"answer":1,"why":"Opposite order is the classic cause. A consistent order means one session just waits in line. Retrying handles the rare victim, whose work was rolled back cleanly."},{"q":"`WHERE CreatedDate BETWEEN '20260301' AND '20260331'` on a datetime column misses most of 31 March. Why?","options":["`BETWEEN` excludes the end value","Dates are compared as text","`'20260331'` means midnight at the start of the day, so later times that day fall outside","BETWEEN only works on integers"],"answer":2,"why":"With a time component, the end value is the first instant of 31 March. Use `>= '20260301' AND \u003c '20260401'` instead."},{"q":"`DECLARE @Short VARCHAR(5) = NULL; SELECT ISNULL(@Short, 'Not provided');` returns what?","options":["`Not provided`","`Not p`","NULL","An error"],"answer":1,"why":"`ISNULL` takes the type and length of its first argument, so the text is cut to 5 characters. `COALESCE` does not truncate."},{"q":"In gaps and islands, why does subtracting `ROW_NUMBER()` from the month number group a streak?","options":["Inside a streak both go up by 1, so the difference stays constant; a missing month changes it","It sorts the months","It counts the missing rows","It removes duplicates"],"answer":0,"why":"Consecutive months and row numbers rise together, so their difference is the same. A gap makes the month jump ahead and the difference changes, starting a new group."}],"cheat":[{"rule":"Page with keyset (`WHERE Id > @Last`), not `OFFSET`, for deep paging.","why":"OFFSET re-reads skipped rows. Keyset seeks, so every page costs the same."},{"rule":"Touch tables in the same order, keep transactions short, and retry on 1205.","why":"Opposite lock order causes deadlocks. The victim is rolled back cleanly, so retrying usually works."},{"rule":"Use half-open date ranges (`>= start AND \u003c next start`), not `BETWEEN`.","why":"Midnight end values miss most of the last day when times are present."},{"rule":"Prefer `COALESCE` over `ISNULL` when text length matters.","why":"`ISNULL` can silently truncate to the first argument’s length."},{"rule":"Add a `ROWVERSION` column to stop lost updates.","why":"A save only succeeds if nobody changed the row since you read it."},{"rule":"Avoid `FORMAT()` on large result sets; use `CONVERT` or format in the app.","why":"FORMAT hands every value to .NET and can be 10 to 50 times slower."}]},"features":{"quiz":[{"q":"What does a temporal table (`SYSTEM_VERSIONING = ON`, SQL Server 2016+) give you?","options":["Automatic backups","Faster inserts","Row-level security","Automatic old row versions, so you can query the table as it was at any moment"],"answer":3,"why":"SQL Server copies each old version into a history table. You can then query with a point in time, like a time machine for rows."},{"q":"Why use `TRY_CAST(Amount AS DECIMAL(18,2)) IS NULL` on an import table?","options":["It fixes the bad values","It converts all values to NULL","It returns NULL for bad values instead of failing the whole query, so you can find them","It is faster than `CAST` always"],"answer":2,"why":"`CAST` errors on the first bad value. `TRY_CAST` returns NULL, so you can list the rows that would not convert."},{"q":"How does an indexed persisted computed column help a filter on `YEAR(CreatedDate)`?","options":["It stores the result so the index has something to seek on","It makes YEAR faster to calculate","It hides the function from the optimizer","It removes the need for any index"],"answer":0,"why":"A function wrapped on a column blocks index seeks. Persisting and indexing the expression gives SQL Server a real column to seek on."},{"q":"Why put `SET NOCOUNT ON` at the top of a procedure?","options":["It makes the proc run in a transaction","It disables error handling","It speeds up joins","It stops extra rows-affected messages that some clients mistake for result sets"],"answer":3,"why":"Those messages can confuse ADO-style clients into thinking extra result sets arrived, which breaks the app."}],"cheat":[{"rule":"Use `TRY_CAST` / `TRY_CONVERT` to clean imports without failing.","why":"Bad values become NULL instead of aborting the query."},{"rule":"Use `STRING_AGG` (2017+) instead of `FOR XML PATH` tricks.","why":"Easier to read and does not mangle characters like &."},{"rule":"Index a persisted computed column to make a function filter sargable.","why":"SQL Server can seek on the stored result."},{"rule":"Use `sys.partitions` for quick row counts instead of scanning with `COUNT(*)`.","why":"Row counts are already kept per partition, though they can be slightly off mid-change."},{"rule":"Put `SET NOCOUNT ON` at the top of every procedure.","why":"Stops extra messages that some clients read as result sets."}]},"habits":{"quiz":[{"q":"A query is slow. What is the best first step?","options":["Add an index on every column in the `WHERE`","Read the actual execution plan for scans, key lookups and big estimate gaps","Restart the server","Add `NOLOCK`"],"answer":1,"why":"The actual plan shows what really happened. Guessing at indexes often fixes the wrong thing."},{"q":"A proc has `BEGIN TRAN`, two updates and a `TRY/CATCH`, but no `SET XACT_ABORT ON`. The client times out mid-proc. What can go wrong?","options":["Nothing, TRY/CATCH covers every case","The proc will not compile","The CATCH block never runs, so the transaction can stay open holding locks, or partly applied","The transaction commits twice"],"answer":2,"why":"A client timeout (attention) skips CATCH. With XACT_ABORT ON the transaction is rolled back instead. TRY/CATCH then lets you log and report errors."},{"q":"Why write deploy scripts that check whether something already exists?","options":["It makes the script shorter","Deploys get re-run after timeouts, and an idempotent script skips finished steps instead of crashing halfway","SQL Server requires it","It speeds up the deploy"],"answer":1,"why":"Re-runs are common. A script safe to run twice leaves the database in a known state instead of half changed."},{"q":"Why is `WHERE CAST(IndexedCol AS varchar(20)) = @x` a problem?","options":["Wrapping the indexed column stops SQL Server seeking straight to rows, so it may check every row","`CAST` is deprecated","It returns wrong results","It locks the table"],"answer":0,"why":"Predicates should be sargable: leave the indexed column bare and match parameter types to column types."}],"cheat":[{"rule":"Read the actual execution plan before guessing at a fix.","why":"It shows scans, key lookups and estimate gaps that reveal the real cause."},{"rule":"Keep predicates sargable and match parameter types to column types.","why":"Functions or type mismatches on the column can force checking every row."},{"rule":"Use `SET XACT_ABORT ON` plus `TRY/CATCH` in every writing proc.","why":"XACT_ABORT rolls back even when CATCH never runs (timeouts, aborts); CATCH lets you log the error."},{"rule":"Triage with Query Store and `sp_WhoIsActive`, not guesswork.","why":"Query Store shows past slow queries and plans; `sp_WhoIsActive` shows what runs and waits now."},{"rule":"Write every deploy script so it can safely run twice.","why":"Existence checks skip finished steps after a timeout or half-failure."}]},"agentjobs":{"quiz":[{"q":"A job step runs `EXEC dbo.usp_ApplyLateFees` inside `BEGIN TRY ... END TRY BEGIN CATCH PRINT ERROR_MESSAGE(); END CATCH`. Last night the procedure hit an error. What does job history show?","options":["Failed, and the operator gets an email","Succeeded, and nobody is emailed","Retry, because Agent always retries errors","Nothing, because the step was skipped"],"answer":1,"why":"The CATCH block handled the error and the batch ended normally, so Agent saw a successful step. Retries, the on-failure action and the email only react to errors that reach Agent: log, then `THROW;`."},{"q":"Step 2 of 3 fails. Its on-failure action is 3 (go to the next step), and step 3 succeeds and quits reporting success. What is the job outcome?","options":["Failed, because one step failed","Canceled","Succeeded; only the step 2 row in history shows the failure","Retry"],"answer":2,"why":"The job outcome comes from the last step that ran and the action it took. Monitoring should look at step rows with `run_status = 0`, not just the job outcome row."},{"q":"A job has `@notify_level_email = 2` and an operator with a working mailbox. It failed last night but no email arrived, and the history message says \"NOTE: Failed to notify\". What is the most likely cause?","options":["`@notify_level_email = 2` means on success only","Operators can only be paged, not emailed","Emails are only sent for severity 25 errors","Agent has no mail profile: enable it under Agent Properties, Alert System, then restart Agent"],"answer":3,"why":"Agent sends mail through Database Mail, but it needs its own mail profile switched on in the Alert System settings, followed by an Agent restart. Database Mail can work for you while Agent still can't send."},{"q":"The nightly fee job usually takes 20 minutes. Tonight it is still running when its next scheduled start arrives. What does Agent do?","options":["Skips that scheduled run, because the job is already running","Starts a second copy alongside the first","Kills the running copy and starts again","Queues the run to start the moment the first finishes"],"answer":0,"why":"Agent never runs two copies of the same job at once, so that run simply doesn't happen and nothing is written as a failure. Watch for long-running jobs, and use `sp_getapplock` to stop other callers overlapping."}],"cheat":[{"rule":"A step only fails if the error reaches Agent: log it, then `THROW;`.","why":"An error caught and not re-thrown looks like success, so retries, failure actions and emails never fire."},{"rule":"Steps should quit reporting failure; check step rows with `run_status = 0` too.","why":"A \"go to next step\" failure is hidden by a last step that succeeds, and only the step row shows it."},{"rule":"Every job: `@notify_level_email = 2`, a team operator, and Agent's mail profile enabled.","why":"Every link must be in place. Miss one and a failed job tells nobody."},{"rule":"Own jobs with `sa` or a dedicated login, never a person.","why":"When that person leaves and their account is disabled, the job starts failing."},{"rule":"Azure SQL Database and Express have no Agent; Managed Instance does.","why":"Use Elastic Jobs in Azure SQL Database and Task Scheduler with `sqlcmd` on Express."}]},"contracts":{"quiz":[{"q":"A C# API returns a BIGINT loan id as the JSON number `9007199254740993`. What does `JSON.parse` give the browser?","options":["9007199254740993, exactly","9007199254740992, with no error","A BigInt","A SyntaxError, because the number is too big"],"answer":1,"why":"JS numbers hold every whole number exactly only up to 9,007,199,254,740,991 (2^53 − 1). Bigger ones are silently rounded to the nearest number they can hold. Send big ids as strings."},{"q":"Two fees, 0.10 and 0.20, come from DECIMAL(18,2) columns as JSON numbers, and the page adds them. It gets `0.30000000000000004`. What is the best fix?","options":["Change the columns to FLOAT so both sides match","Call `Math.round` on every number the API sends","Send money as strings (or whole cents) and do money maths on the server or in cents","Use `toFixed(2)` and compare the text"],"answer":2,"why":"JS numbers are binary floating point, so 0.1 and 0.2 can't be stored exactly. Strings or integer cents keep the value exact; format it only for the screen."},{"q":"A DATETIME2 holds `2026-03-31 09:00:00`, meaning 9 am Sydney time, and the API sends `\"2026-03-31T09:00:00\"`. What does `new Date()` give a browser in London?","options":["9:00 on 31 March London time, which is 10 hours after the real deadline","23:00 on 30 March, the correct London time","An Invalid Date","9:00 on 31 March UTC"],"answer":0,"why":"A date-time string with no offset is read as the browser's own local time. The real moment, 9 am Sydney (UTC+11), is 23:00 on 30 March in London (BST, UTC+1). Store UTC and send it with a Z, or use DATETIMEOFFSET."},{"q":"The API is set to `WhenWritingNull`, the TypeScript type says `middleName: string | null`, and the page checks `middleName !== null`. A borrower has no middle name. What shows on screen?","options":["Ana Reyes","Nothing: TypeScript refuses to compile it","The API throws a serialisation error","Ana undefined Reyes"],"answer":3,"why":"The null property is left out of the JSON, so it arrives as undefined, and `undefined !== null` is true. Always send nulls, or test with `== null` / `??`, which catch both."}],"cheat":[{"rule":"BIGINT ids and money travel as strings (or money as whole cents).","why":"JS numbers round whole numbers above 2^53 − 1 and can't hold 0.10 exactly, with no error either way."},{"rule":"Every moment carries an offset: UTC with `Z`, or DATETIMEOFFSET. `DateTime.SpecifyKind(..., Utc)` on what SqlClient returns.","why":"A time with no offset is read as each browser's local time, so the deadline moves by hours."},{"rule":"Calendar dates (DATE, `DateOnly`) stay strings like `\"2026-03-31\"` in JS.","why":"`new Date(\"2026-03-31\")` is midnight UTC, which is still the day before west of Greenwich."},{"rule":"Always send nulls: `\"middleName\": null`, and `INCLUDE_NULL_VALUES` with FOR JSON.","why":"A missing property becomes undefined in JS, and code checking `=== null` misses it."},{"rule":"Return DTOs, not entities; add fields, never rename or retype them; prove it with one contract test of edge values.","why":"The table can then change without breaking clients, and the test catches every hand-over bug after each change."}]},"appcode":{"quiz":[{"q":"At the lunchtime peak every page fails with \"Timeout expired... all pooled connections were in use and max pool size was reached\". The SQL Server itself is at 5% CPU. What is the most likely cause?","options":["The server needs more CPU","Some code opens connections without `using` or Close(), so they never go back to the pool","Max Pool Size is too small and should be 1,000","The CommandTimeout of 30 seconds is too short"],"answer":1,"why":"That message comes from the app's pool, not from SQL Server: all 100 connections are checked out. On a quiet server that almost always means leaked connections. A bigger pool only fills up later."},{"q":"The column `Borrower.Surname` is `VARCHAR(50)` and indexed. The app uses `cmd.Parameters.AddWithValue(\"@Surname\", \"Smith\")`. What does SQL Server receive?","options":["A `varchar(50)` parameter, matching the column","The text 'Smith' pasted into the query","An `nvarchar(5)` parameter: the column may be converted row by row, and each new length gets its own cached plan","An `nvarchar(max)` parameter, which is always safe"],"answer":2,"why":"AddWithValue guesses the type from the .NET value: a string becomes nvarchar sized to that value. Use `Parameters.Add(\"@Surname\", SqlDbType.VarChar, 50)` to match the column."},{"q":"A proc takes 40 s from the web app but under 1 s when you run the same EXEC in SSMS. What is the usual explanation?","options":["SSMS has a faster network connection to the server","ARITHABORT ON makes queries faster","The app is sending the query as text instead of a proc call","SSMS has ARITHABORT ON and the app has it OFF, so SSMS compiles its own plan while the app reuses one sniffed for a different value"],"answer":3,"why":"ARITHABORT is part of the plan cache key, so SSMS can't reuse the app's plan. The setting itself rarely changes speed; the real cause is parameter sniffing, and that is what to fix."},{"q":"A call to `dbo.Payment_Apply` times out after 30 s. Is it safe to simply run it again?","options":["Only if the payment is idempotent (for example a RequestId the proc checks), because the server may already have committed it","Yes, a timeout means nothing was saved","Yes, SQL Server always rolls back on a timeout","No, timeouts can never be retried"],"answer":0,"why":"The timeout is the app giving up. The server might have finished and committed just before, or might still be holding an open transaction. Without a RequestId check, a retry can charge the borrower twice."}],"cheat":[{"rule":"Every SqlConnection in `using` / `await using`: open late, close early, one connection string.","why":"Disposing hands the connection back to the pool even after an exception, and one string means one pool."},{"rule":"Never concatenate values into SQL. Use `Parameters.Add(name, SqlDbType, size)` matching the column, not `AddWithValue`.","why":"Parameters stop injection, and the right type and size avoid hidden conversions and plan-cache bloat."},{"rule":"Connect Timeout defaults to 15 s, CommandTimeout to 30 s. Fix slow queries instead of raising them, and never use 0 in web code.","why":"A bigger timeout hides the problem and holds locks longer; 0 waits forever."},{"rule":"Fast in SSMS, slow in the app: different cached plans (ARITHABORT), really parameter sniffing.","why":"Run `SET ARITHABORT OFF` in SSMS to see the app's plan, then fix the sniffing, not the setting."},{"rule":"TransactionScope: set ReadCommitted and AsyncFlow, keep one connection, call Complete(). Retry only transient errors on idempotent work.","why":"The defaults are SERIALIZABLE and no async flow, a second open connection escalates, and blind retries can double-charge."}]},"cases":{"quiz":[{"q":"A repayment schedule built with a recursive CTE works for a 12-month loan, but a 360-month loan fails with error 530. What is the fix?","options":["Switch the money columns from DECIMAL to FLOAT","Add `OPTION (MAXRECURSION 360)` to the statement, because the default limit is 100 levels","Split the loan into three 120-month schedules","Wrap the CTE in a TRY/CATCH block"],"answer":1,"why":"A recursive CTE stops after 100 levels of recursion by default. A 360-month schedule needs 359 levels, so the query has to raise the limit with `OPTION (MAXRECURSION ...)` (0 means no limit). Test the longest term you allow, not just the typical one."},{"q":"The nightly accrual job failed halfway and a teammate simply runs it again for the same business date. What stops loans being charged interest twice?","options":["SQL Agent refuses to run a job twice on the same day","The job's TRY/CATCH block","A key on `(LoanId, AccrualDate)`, plus inserting only the loans that don't have a row for that date yet","Rounding each day's interest to cents"],"answer":2,"why":"Idempotency comes from the data, not from people being careful. `NOT EXISTS` makes the re-run quietly insert 0 rows for loans already done, and the primary key guarantees a second row for the same loan and date can never be saved."},{"q":"Upfront commission rates are stored with only a start date: 0.65% from 2025-01-01 and 0.60% from 2026-04-01. Which rate does a loan that settled on 2026-04-01 get?","options":["0.60%: the latest rate whose start date is on or before the settlement date","0.65%: a new rate only applies from the day after it starts","Both rows match, so the broker is paid twice","Neither: the query needs an end date to decide"],"answer":0,"why":"The rate in force on a date is the latest one with `EffectiveFrom \u003c= SettledOn`, found with `TOP (1) ... ORDER BY EffectiveFrom DESC`. Because each row ends where the next begins, two rates can never overlap, and a key on `(Kind, EffectiveFrom)` stops two starting the same day."},{"q":"A broker's statement for March was sent, then you find one commission line on it was 50.00 too high. What is the right fix?","options":["Update the line to the right amount and resend March","Delete the line and rebuild March's statement","Change the rate in the rate table and rerun March","Leave March alone and add a -50.00 Adjustment line that goes on April's statement"],"answer":3,"why":"A sent statement is history: the broker, their accountant and the tax office all hold March as it was sent. A visible correction on the next statement keeps every copy in agreement, which is why a trigger refuses edits to lines on a sent statement."}],"cheat":[{"rule":"Before any SQL, rewrite the ask as inputs, outputs, rules and one worked example with real numbers.","why":"The worked example becomes the first test, and a misunderstanding is found in a meeting instead of in production."},{"rule":"Every business number (365, 24 months, who gets the odd cent) is a decision with an owner. Write it down and keep it in one named place.","why":"A number buried in code turns into policy nobody agreed to, and nobody can find it when it changes."},{"rule":"Decide where rounding happens and who absorbs the leftover cents; make the last payment clear the balance to exactly 0.00.","why":"Two correct-looking methods differ by cents, and borrowers, brokers and auditors compare to the cent."},{"rule":"Make every repeatable step idempotent with a key: one accrual per loan per day, one upfront line per loan.","why":"Jobs re-run and people double-click. A key turns a double charge into a harmless 0 rows."},{"rule":"Copy the inputs (rate, balance, base) into each money row, and never edit money someone has been told about: add an adjustment.","why":"Live tables change, but a statement or schedule already sent must stay explainable and match everyone's copy."}]},"history":{"quiz":[{"q":"In a temporal table, loan 1042's rate changed from 6.49 to 6.19 at exactly 2026-03-01 14:00:00 UTC. What does `FOR SYSTEM_TIME AS OF '2026-03-01T14:00:00'` return for that loan?","options":["The 6.49 version only","The 6.19 version only","Both versions","No rows, because the time falls between versions"],"answer":1,"why":"AS OF returns a version when `ValidFrom \u003c= t AND ValidTo > t`. The old version's ValidTo is 14:00, so `ValidTo > t` is false; the new version's ValidFrom is 14:00, so `ValidFrom \u003c= t` is true. Each moment belongs to exactly one version."},{"q":"A loan table is system-versioned, with no extra columns. An auditor asks who changed the rate last week. What can the temporal table tell you?","options":["The login, from the hidden period columns","The login, from the history table's extra columns","When it changed and what it changed from and to, but not who","Nothing, because history is only kept for a day"],"answer":2,"why":"The period columns only hold UTC times. To know who, add an `UpdatedBy` column that every update fills in (it is then kept in history too), or use a trigger audit table."},{"q":"A mobile app keeps a local copy of the loans and needs to know which rows to download again since its last sync, including deleted ones. Which tool fits best?","options":["Change Tracking","Change Data Capture","SQL Server Audit","A `WHERE UpdatedAt > @LastSync` filter"],"answer":0,"why":"Change Tracking returns the keys that changed (I, U or D) since the version the app sends, each once. It is light and made for syncing. An `UpdatedAt` filter never sees deleted rows, and CDC is heavier than a sync needs."},{"q":"CDC is enabled on `dbo.Loan`. The nightly warehouse load has found no changes for two days, and the transaction log keeps growing. What is the most likely cause?","options":["CDC only captures inserts","The SQL Server Agent capture job isn't running","The cleanup job deleted the changes too early","Temporal tables and CDC can't be used together"],"answer":1,"why":"On SQL Server, CDC needs SQL Server Agent: the capture job reads the log into the change tables. If it stops, nothing new is captured, and the log can't be truncated until CDC has read it."}],"cheat":[{"rule":"Pick the tool by the question: last change (audit columns), as it was on a date (temporal), who and old/new (trigger audit), changed rows for ETL (CDC), what to re-sync (Change Tracking), who read it (SQL Server Audit), prove it (ledger, 2022+).","why":"Each tool is cheap for its own question and poor at the others."},{"rule":"Temporal `AS OF t` returns the version where `ValidFrom \u003c= t AND ValidTo > t`, in UTC.","why":"At the exact moment of a change you get the new version, never both, and a local time gives the wrong version silently."},{"rule":"Temporal tables don't record who: add an `UpdatedBy` column, and for web apps fill it from `SESSION_CONTEXT(N'AppUser')`.","why":"The period columns only hold times, and a shared app login can't tell one person from another."},{"rule":"Set `HISTORY_RETENTION_PERIOD` (2017+ / Azure SQL) and use HIDDEN period columns.","why":"History grows with every update, and HIDDEN keeps `SELECT *` and old INSERTs working unchanged."},{"rule":"CDC needs the Agent capture and cleanup jobs on SQL Server; Change Tracking needs a primary key and a minimum-valid-version check.","why":"A stopped capture job grows the log, and an app whose version is too old must reload everything."}]},"review":{"quiz":[{"q":"You are reviewing a new procedure. In which order should you read it?","options":["Style first, because it is quickest to spot","Speed first, because slow code annoys users","Correctness, then safety, then speed, then style","Any order, as long as you read it once"],"answer":2,"why":"A fast, tidy query that returns the wrong rows is still wrong, and safety bugs lose data. Style is cheapest to fix, so it comes last."},{"q":"A proc runs `SELECT @LoanId = LoanId FROM dbo.Loan WHERE StatusId = 3;` and then charges a fee to `@LoanId`. 400 loans have `StatusId = 3`. What happens?","options":["Error: the subquery returned more than one value","All 400 loans get a fee","One loan gets a fee, with no error","No loan gets a fee, because the variable is NULL"],"answer":2,"why":"A variable holds one value. `SELECT @x = ...` over many rows quietly keeps one of them, and which one isn't guaranteed. Only `SET @x = (SELECT ...)` raises the more-than-one-value error."},{"q":"`dbo.Fee` has a trigger that inserts into an audit table with its own IDENTITY column. After `INSERT dbo.Fee ...`, which gives the new FeeId?","options":["`@@IDENTITY`","`SCOPE_IDENTITY()`, or `OUTPUT inserted.FeeId INTO` a table variable","`SELECT MAX(FeeId) FROM dbo.Fee`","`@@ROWCOUNT`"],"answer":1,"why":"`@@IDENTITY` is the last identity made anywhere in the session, so it returns the trigger's audit id. `MAX(FeeId)` can pick up another session's row."},{"q":"A search proc filters `WHERE p.PaidAt BETWEEN @From AND @To`, where `PaidAt` is DATETIME2 and `@To` is a DATE. What is the problem?","options":["Payments made after midnight on the last day are missed","BETWEEN can't compare DATE with DATETIME2","It returns payments from the day after @To","Nothing, BETWEEN is the best choice for dates"],"answer":0,"why":"`@To` becomes midnight at the start of that day, so later payments that day fall outside. Use `PaidAt >= @From AND PaidAt \u003c DATEADD(DAY, 1, @To)`."}],"cheat":[{"rule":"Review in four passes: correctness, safety, speed, style.","why":"Wrong answers and lost data matter most; layout is cheapest to fix, so it shouldn't eat the attention the big bugs need."},{"rule":"Ask of every change: NULL? Zero rows? Many rows? Runs twice? Two at once?","why":"These five cases are where tested-on-one-row code breaks quietly in production."},{"rule":"Flag `NOT IN` on NULLable columns, WHERE on a LEFT JOIN's right table, and BETWEEN on date-times.","why":"All three give wrong rows with no error, so only a reviewer or a test will catch them."},{"rule":"Flag writes without `SET XACT_ABORT ON` and TRY/CATCH, and UPDATE/DELETE without a WHERE or row-count guard.","why":"Without them an error can save half a change, or one missing line can change every row."},{"rule":"For anything touching a big table, read the actual plan before approving.","why":"The code says what it asks for; the plan shows scans, lookups and bad estimates that only appear at real size."}]},"debugging":{"quiz":[{"q":"You add one JOIN to a report query. COUNT(*) goes from 4 to 6, but COUNT(DISTINCT LoanId) stays at 4. What happened?","options":["Two loans were added to the table while you ran it","The JOIN fanned out: some loans matched more than one row, so they now appear more than once","The JOIN dropped two loans that had no match","COUNT(*) counts NULLs twice"],"answer":1,"why":"A JOIN returns one row per matching pair. Same number of distinct loans but more rows means some loans are repeated, and any SUM after this point counts every copy."},{"q":"A report of total payments is too big, because each payment is repeated once per borrower on joint loans. Which fix is right?","options":["Change `SUM(p.Amount)` to `SUM(DISTINCT p.Amount)`","Add `DISTINCT` to the SELECT","Sum the payments per loan first (a CTE with `GROUP BY LoanId`), then join that one row per loan","Wrap the amount in `ISNULL(p.Amount, 0)`"],"answer":2,"why":"Aggregating the many side down to one row per loan means nothing can multiply. SUM(DISTINCT) would also merge two real payments of the same amount, so the total would end up too small."},{"q":"The app says 41 payments in November. You run the query in SSMS with `'20261101'` to `'20261201'` and get 44. What should you check first?","options":["The exact parameter values and types the app sent, captured from the real call","Whether the server needs more memory","Whether the query needs an index","Whether SSMS rounds numbers differently"],"answer":0,"why":"A different result for the same question usually means different inputs. Capture the real call (Extended Events or app logs) and replay it with the same values and types before suspecting the SQL."},{"q":"Query A (the report) and query B (a simpler version written another way) should return the same rows. How do you list exactly where they differ?","options":["Compare their row counts","`A EXCEPT B` and `B EXCEPT A`, both directions","`A UNION B` and look for duplicates","`A INTERSECT B` only"],"answer":1,"why":"A EXCEPT B shows rows only A has (extra or wrong rows), B EXCEPT A shows rows only B has (missing rows). Equal counts can still hide different rows."}],"cheat":[{"rule":"Pin it down first: expected vs actual number, one example row, and the exact parameters (with types) the app sent.","why":"You need a target to aim at, and the bug often only shows with the inputs the app really used."},{"rule":"Start FROM the driving table and add one JOIN at a time, checking `COUNT(*)`, `COUNT(DISTINCT key)` and the total after each.","why":"A count that jumps is fan-out (duplicates); a key count that drops is an inner JOIN or WHERE removing rows."},{"rule":"Fan-out fix: aggregate the many side to one row per key before joining, or use `EXISTS`. Never DISTINCT.","why":"DISTINCT hides the copies but the join still multiplies, and it can merge real rows that happen to be equal."},{"rule":"Check with a second query written differently, then `EXCEPT` both ways and reconcile totals by group.","why":"Two queries built differently rarely share a bug, and the differing rows or group point straight at it."},{"rule":"Fix the SQL cause, not the C#, then keep the check as a test and write the root cause down.","why":"Every other report using the same SQL stays wrong otherwise, and a saved check catches the bug if it comes back."}]},"deadlocks":{"quiz":[{"q":"Session B has been waiting 40 seconds for a row that session A locked during a long `UPDATE`. What is going on?","options":["Blocking: B is in a queue and carries on when A commits","A deadlock: any wait over 5 seconds is one","A deadlock that the lock monitor will end by killing B","A deadlock, because two sessions want the same row"],"answer":0,"why":"Blocking is a line: B waits for A, and A is not waiting for B. It ends when A finishes. A deadlock is a circle, and the lock monitor breaks it within a few seconds."},{"q":"Two sessions deadlock. A has `DEADLOCK_PRIORITY LOW` and has used 60 KB of log. B is `NORMAL` and has used 300 bytes. Who is the victim?","options":["B, because it is cheaper to roll back","A, because priority is checked before rollback cost","Whichever started second","Both are rolled back"],"answer":1,"why":"The lowest `DEADLOCK_PRIORITY` loses first. Rollback cost (log used) only decides between sessions with the same priority, and a full tie is settled at random."},{"q":"Two sessions run `SELECT ... WITH (HOLDLOCK)` on the same loan row, then `UPDATE` that row, and they deadlock. What is the best fix?","options":["Add `NOLOCK` to the SELECT","Raise one session to `DEADLOCK_PRIORITY HIGH`","Read with `UPDLOCK` so only one session can reserve the row","Run the UPDATE before BEGIN TRAN"],"answer":2,"why":"Both hold S locks and both need X, which can't be granted while the other's S is there. Only one session can hold U, so the second waits at its read instead of forming a circle."},{"q":"A database has `READ_COMMITTED_SNAPSHOT` on. Which deadlock can still happen?","options":["A plain SELECT doing a key lookup against an UPDATE","None, RCSI stops all deadlocks","A plain SELECT against any writer","Two UPDATE transactions changing Loan and Fee in opposite order"],"answer":3,"why":"RCSI stops plain reads from taking shared locks, so reader-vs-writer deadlocks go away. Writers still lock the rows they change, so two writers in opposite order can still form a circle."}],"cheat":[{"rule":"Blocking is a queue; a deadlock is a circle.","why":"A queue clears when the holder commits. A circle never clears by itself, so SQL Server kills one session with error 1205."},{"rule":"Victim = lowest `DEADLOCK_PRIORITY`, then least log used, then random.","why":"SQL Server sacrifices the session you marked as least important, otherwise the one cheapest to undo."},{"rule":"Touch tables in the same order; read-then-write with `UPDLOCK`.","why":"These two habits prevent the two most common deadlock shapes: opposite order and both-read-then-both-write."},{"rule":"Find deadlocks in `system_health` as `xml_deadlock_report` events.","why":"It runs by default, and the graph names the victim, the statements and the locks each session held and wanted."},{"rule":"On 1205, roll back, retry the whole transaction a few times with a short pause, then `THROW`.","why":"The victim's whole transaction was undone, so only a full rerun is correct, and giving up loudly exposes a real design problem."}]},"modelling":{"quiz":[{"q":"The Loan table stores `BrokerName` and `BrokerPhone` on every loan. Harbour Home Loans changes its number, and only some loans get updated. Which step of normalisation was skipped?","options":["Step 1 (1NF): a cell holds a list","Step 2 (2NF): a fact depends on only part of a two-column key","Step 3 (3NF): BrokerPhone is a fact about BrokerName, not about the loan","None: storing it on each loan is normal"],"answer":2,"why":"The phone depends on another non-key column (the broker), not on the loan's key. It belongs in a Broker table, stored once, with Loan pointing at the broker."},{"q":"A loan can have several borrowers, and the same person can be the primary borrower on one loan and a guarantor on another. Where does the `Role` column belong?","options":["In a LoanBorrower junction table, one row per loan-and-borrower pair","In the Borrower table","In the Loan table, as Role1, Role2, Role3","In a comma list on the Loan, like 'Primary,Guarantor'"],"answer":0,"why":"The role is a fact about the pairing, not about the person or the loan alone. Many-to-many links need a junction table, and facts about the pair live there."},{"q":"At settlement, the current rate from `dbo.RateCard` is copied onto the loan as `RateAtSettlement`. A reviewer says this breaks normalisation. What is the best answer?","options":["They are right: join to RateCard instead","Store it as FLOAT so it can't drift","Copy it, and also update it whenever RateCard changes","It is a deliberate snapshot: the rate on settlement day is its own fact and must not change when the rate card does"],"answer":3,"why":"Copy on purpose, never by accident. The rate card will change; the loan's contract rate won't. Updating the copy later would rewrite history."},{"q":"An INT IDENTITY column goes 1041, 1042, then jumps to about 2001 after the server restarts. What should you do?","options":["Run DBCC CHECKDB: the table is corrupt","Nothing: identity values are cached and can be lost on restart, and gaps are normal","Reseed the identity back to 1043","Switch the key to NEWID() so it can't happen again"],"answer":1,"why":"IDENTITY and SEQUENCE never promise gap-free numbers. Rollbacks and restarts both leave gaps. Code must not depend on the numbers being consecutive."}],"cheat":[{"rule":"One fact, one place: no lists in a cell (1NF), facts about the whole key (2NF), nothing but the key (3NF).","why":"A fact stored twice is eventually changed in one place only, and then nobody knows which copy is right."},{"rule":"Many-to-many needs a junction table (LoanBorrower); facts about the pair, like `Role`, live there.","why":"Neither side can hold a list of the other, and the role belongs to the pairing, not to either side."},{"rule":"Surrogate primary key, plus a UNIQUE constraint on the natural key.","why":"The surrogate never changes and stays narrow; the UNIQUE constraint still stops the same broker being entered twice."},{"rule":"IDENTITY by default; SEQUENCE to get the id first or share a series; NEWSEQUENTIALID() for rows made on many servers; NEWID() only off the clustered key.","why":"Narrow, ever-increasing keys append at the end of the index, while random GUIDs split pages."},{"rule":"Copy on purpose, never by accident: snapshots and stored totals get a clear name, a same-transaction sync and a drift check.","why":"A copy without an owner quietly drifts from the truth, and reports go wrong without any error."}]},"semijoins":{"quiz":[{"q":"A report uses `WHERE b.BorrowerId IN (SELECT BorrowerId FROM dbo.Broker)`. `dbo.Broker` has no `BorrowerId` column, yet the query runs without error and returns every borrower. Why?","options":["The optimiser rewrites the IN into a JOIN, which returns every borrower","The unknown column binds to the outer table, so the test becomes `b.BorrowerId = b.BorrowerId`","SQL Server skips invalid column names inside subqueries and treats the filter as empty","The Broker table must be empty, and an empty subquery makes IN true"],"answer":1,"why":"A column not found in the inner table is looked up in the outer query, as correlated subqueries allow. The comparison is always true. Writing `br.BorrowerId` with an alias would raise Msg 207."},{"q":"A nightly import loads one loan with `BorrowerId = NULL`. Your report `WHERE b.BorrowerId NOT IN (SELECT l.BorrowerId FROM dbo.Loan AS l)` now returns zero rows, with no error. What happened?","options":["NOT IN raises a hidden error when the subquery contains a NULL, so it returns nothing","The NULL loan joins to every borrower, so every borrower now counts as having a loan","SQL Server converts the NULL to 0, which matches no borrower, so the filter fails","For each borrower, `\u003c> NULL` is UNKNOWN, so the NOT IN condition is never TRUE"],"answer":3,"why":"NOT IN means `\u003c> a AND \u003c> b AND \u003c> NULL`. Comparing to NULL is UNKNOWN, so no row passes. `NOT EXISTS` only looks for matching rows and ignores the NULL."},{"q":"A colleague's `SELECT DISTINCT b.BorrowerId, b.Name ... JOIN dbo.Loan ... WHERE l.Status = 'Arrears'` returns the right borrowers. Why might you still prefer `EXISTS`?","options":["The JOIN still builds a row per arrears loan, then an extra Sort or Hash step removes the repeats","DISTINCT returns wrong rows whenever a borrower has several loans","EXISTS always runs ten times faster than any JOIN","DISTINCT stops the optimiser from using an index on Loan"],"answer":0,"why":"The join multiplies rows, then DISTINCT pays for a Sort or Hash to throw the copies away. EXISTS never creates them. DISTINCT can also hide a join on the wrong column."},{"q":"You find borrowers with no loans using `LEFT JOIN dbo.Loan AS l ... WHERE l.SettledDate IS NULL`. Borrowers with open, unsettled loans show up wrongly. What is the fix?","options":["Switch to an INNER JOIN so only matched rows are tested","Add DISTINCT so each borrower appears once","Test `l.LoanId IS NULL`, because the key is NULL only when no loan matched","Move the filter into the ON clause as `l.SettledDate IS NULL`"],"answer":2,"why":"A nullable column like `SettledDate` is NULL in many real matches too, so matched borrowers look unmatched. The primary key is NULL only when the LEFT JOIN found no row."}],"cheat":[{"rule":"Use EXISTS for has-a-match questions; JOIN only when you need the other table's columns.","why":"EXISTS returns each row once and can stop at the first match. A JOIN repeats rows for every match."},{"rule":"Write NOT EXISTS instead of NOT IN over a subquery.","why":"One NULL in the subquery makes NOT IN return no rows, with no error. NOT EXISTS is unaffected."},{"rule":"Qualify every subquery column with its table alias.","why":"An unknown name silently binds to the outer query. A qualified one fails loudly with Msg 207."},{"rule":"Treat DISTINCT after a JOIN as a smell; find why duplicates appear.","why":"DISTINCT adds a Sort or Hash step and can hide a join on the wrong column."},{"rule":"In LEFT JOIN ... IS NULL, test the other table's key column.","why":"A nullable column is NULL in real matches too. The key is NULL only when nothing matched."}]},"json":{"quiz":[{"q":"A report runs `JSON_VALUE(Doc, '$.applicants')` on a document that clearly contains an applicants array, and gets NULL with no error. What is going on?","options":["`JSON_VALUE` only returns single values, so in lax mode an array gives NULL; use `JSON_QUERY` or `OPENJSON`","The document is invalid JSON, so every path returns NULL","The path needs a lowercase `$.Applicants` to match the collation","`JSON_VALUE` can't read arrays longer than 4,000 characters"],"answer":0,"why":"`JSON_VALUE` returns scalars only. Asked for an object or array, lax mode hands back NULL and strict mode raises an error. `JSON_QUERY` returns the fragment; `OPENJSON` turns it into rows."},{"q":"An import must reject any document with no broker id, rather than load a NULL broker. Which read does that?","options":["`JSON_VALUE(Doc, '$.broker.id')`","`JSON_QUERY(Doc, '$.broker.id')`","`JSON_VALUE(Doc, 'strict $.broker.id')`","`ISJSON(Doc)`"],"answer":2,"why":"Lax mode turns a missing property into NULL, which slips through quietly. Strict mode raises an error for a missing path, stopping the bad document. `ISJSON` only checks syntax."},{"q":"You add `BrokerId AS CAST(JSON_VALUE(Doc, '$.broker.id') AS INT)` and index it. The dashboard still scans with `WHERE JSON_VALUE(Doc, '$.broker.id') = '17'`. Why?","options":["Computed columns can only be indexed if `PERSISTED`","The query compares raw text, not the indexed INT expression, so the index can't answer it","`JSON_VALUE` is non-deterministic, so the index is ignored","Indexes can't seek on a value of 17"],"answer":1,"why":"The index holds INT values of the CAST expression. A text comparison is a different expression, so it isn't matched. Query `BrokerId = 17` or the identical CAST expression to get a seek."},{"q":"An API endpoint uses `FOR JSON PATH, WITHOUT_ARRAY_WRAPPER` and works in testing with one loan. In production a query returns two loans. What does the app receive?","options":["A valid array with two objects","An error from SQL Server about the extra row","Only the first loan, the second is dropped","`{...},{...}` with no brackets, which is not valid JSON"],"answer":3,"why":"WITHOUT_ARRAY_WRAPPER just removes the surrounding brackets. With more than one row the objects are comma-separated with nothing around them, so the app's parser fails."}],"cheat":[{"rule":"Store JSON as NVARCHAR, NOT NULL, with CHECK (ISJSON(Doc) = 1).","why":"ISJSON(NULL) is NULL, which a CHECK lets through; NOT NULL closes that gap."},{"rule":"Use JSON_VALUE for scalars, JSON_QUERY for objects and arrays.","why":"The wrong reader returns NULL in lax mode or an error in strict, easily mistaken for missing data."},{"rule":"Use strict paths for must-have fields.","why":"Lax turns a missing or mistyped property into a quiet NULL; strict stops the document."},{"rule":"Index a JSON value via a computed column, and query that exact expression.","why":"The optimiser matches the indexed expression; a text comparison against its source is a different question."},{"rule":"Build JSON with FOR JSON or JSON_OBJECT, never string concatenation.","why":"They escape quotes, backslashes and line breaks; hand-built strings break on odd data."}]},"lostupdates":{"quiz":[{"q":"Ana and Ben open loan 1042 (rate 6.19, status Active). Ana saves rate 5.89. Then Ben saves status Hardship with `UPDATE dbo.Loan SET Rate = @Rate, Status = @Status WHERE LoanId = 1042`, sending his whole form. What is in the row?","options":["Rate 5.89, status Hardship: SQL Server merges the two saves","Ben gets a blocking error because Ana saved first","Rate 6.19, status Hardship: Ana's rate is silently lost","Rate 5.89, status Active: Ben's save is ignored"],"answer":2,"why":"Ben's form still held the 6.19 he loaded, and his UPDATE writes every field. Both saves report 1 row affected, so nobody sees an error. That is a lost update."},{"q":"What is stored in a `rowversion` column?","options":["An 8-byte binary number from a database-wide counter, set on every insert and update of the row","The date and time the row was last changed","A per-row counter that starts at 1 and goes up by 1 on each update","The login of the last person who changed the row"],"answer":0,"why":"rowversion (old name: timestamp, deprecated) is binary(8) taken from one counter shared by the whole database. It only means \"different from before\": it is not a date, and the numbers jump rather than going up by 1 per row."},{"q":"A save proc runs `UPDATE dbo.Loan SET ... WHERE LoanId = @Id AND RowVer = @RowVer;` and `@@ROWCOUNT` is 0. What should it do?","options":["Nothing: 0 rows is not an error","Run the UPDATE again without the RowVer check so the save goes through","Wait a second and retry the same UPDATE in a loop","Check whether the loan still exists, then THROW a \"not found\" or a \"changed by someone else\" error the API turns into 404 or 409"],"answer":3,"why":"0 rows means the row was either deleted or changed since the user read it. Each needs its own error so the app can show the right screen. Saving without the check, or retrying, just makes the last saver win again."},{"q":"Two sessions run `SELECT @Bal = RedrawBalance ...` then `UPDATE ... SET RedrawBalance = @Bal - @Amount` at the same moment, taking 30 and 50 from 100. The balance ends at 50. What is the simplest reliable fix?","options":["Add `WITH (NOLOCK)` to the SELECT","One statement: `UPDATE dbo.Loan SET RedrawBalance = RedrawBalance - @Amount WHERE LoanId = @Id AND RedrawBalance >= @Amount`, then check `@@ROWCOUNT`","Wrap both statements in BEGIN TRAN / COMMIT under the default READ COMMITTED","Add a rowversion column to dbo.Loan"],"answer":1,"why":"A single UPDATE reads and changes the row while holding its lock, so the second session starts from the first one's result (20 left). A plain transaction doesn't help: under READ COMMITTED the read's shared lock is released straight away."}],"cheat":[{"rule":"Edit forms: read `RowVer` with the data, send it back, save with `WHERE Id = @Id AND RowVer = @RowVer`.","why":"The save only succeeds if nobody changed the row since the user loaded it, so nobody's change is silently overwritten."},{"rule":"Check `@@ROWCOUNT` on the line right after the UPDATE: 0 means deleted (404) or changed (409, or 412 with If-Match).","why":"A WHERE that matches nothing is not an error. Without the check, the user is told \"saved\" and their change is gone."},{"rule":"Never hold a transaction open while a user thinks.","why":"Each web request borrows a connection and hands it back. A transaction held for minutes blocks everyone and may never end if the tab is closed."},{"rule":"EF Core: `[Timestamp]` / `IsRowVersion()`, set the property's `OriginalValue` to the version the client sent, catch `DbUpdateConcurrencyException`.","why":"Without the OriginalValue line EF compares against the version it just loaded, which always matches, so the check never fires."},{"rule":"Do the maths in one UPDATE (`SET Balance = Balance - @x WHERE ... AND Balance >= @x`); upsert with a unique constraint plus `UPDLOCK, HOLDLOCK`.","why":"Read-then-write and check-then-insert both have a gap two sessions can slip through at once."}]},"orm":{"quiz":[{"q":"Lazy loading is switched on. A page loads 50 loans with `ToListAsync()`, then loops over them reading `loan.Borrower.FullName`. Every loan has a different borrower. How many queries reach SQL Server?","options":["1","2","50","51"],"answer":3,"why":"One query loads the 50 loans, then each first touch of `loan.Borrower` lazy loads that borrower with its own query: 1 + 50 = 51. `Include(l => l.Borrower)` or a `Select` projection does it in one query."},{"q":"The Loan table has 50,000 rows and 12 are in arrears. What does `db.Loans.ToList().Where(l => l.Status == \"Arrears\")` send to SQL Server?","options":["`SELECT ... FROM [Loan] WHERE [Status] = 'Arrears'`, returning 12 rows","`SELECT ... FROM [Loan]` with no WHERE, returning all 50,000 rows","`SELECT COUNT(*) FROM [Loan]`","Nothing: EF Core 3.0+ throws an error"],"answer":1,"why":"`ToList()` runs the query at that point, so the `Where` after it is plain C# on objects in memory. SQL Server is asked for every row. Put `Where` before `ToList()` so it becomes part of the SQL."},{"q":"A query uses `.Include(l => l.Payments).Include(l => l.Documents)` for one loan with 10 payments and 5 documents. As a single query, how many rows come back, and what does `AsSplitQuery()` (EF Core 5+) change?","options":["15 rows; nothing changes","50 rows; split, it sends 3 queries returning 16 rows in total","16 rows; split, it sends 1 query","50 rows; split, it removes the JOINs and returns 1 row"],"answer":1,"why":"Two sibling collections join side by side, so every payment pairs with every document: 10 × 5 = 50 rows, each repeating the loan columns. Split queries load the loan, the payments and the documents separately: 1 + 10 + 5 = 16 rows over 3 round trips."},{"q":"`Ref` has an index. Why is `.Where(l => l.Ref.ToLower() == reference)` slow on a big table?","options":["EF Core runs ToLower in C# after downloading every row","It becomes `WHERE LOWER([l].[Ref]) = @reference`, a function on the column, so SQL Server can't seek the index","LOWER is not allowed in SQL Server","The parameter is sent as an integer"],"answer":1,"why":"EF Core translates `ToLower()` to `LOWER()` around the column, which is non-sargable: SQL Server has to compute it for every row. With a case-insensitive collation, `l.Ref == reference` already ignores case and can seek."}],"cheat":[{"rule":"Queries per page must not grow with rows: replace lazy loading or a query-per-row loop with `Include`, or better a `Select` projection.","why":"1 + N queries means N extra round trips, and N grows with every row the page lists."},{"rule":"Read-only pages: project only the columns shown, or use `AsNoTracking()` when you need whole entities.","why":"Fewer columns travel faster and can use a covering index, and tracking is wasted work when nothing is saved."},{"rule":"Filter before `ToList()`: keep queries `IQueryable`, and use `CountAsync()` / `AnyAsync()` instead of `ToList().Count`.","why":"Anything after `ToList()` or `AsEnumerable()` runs in C# after every row has crossed the network."},{"rule":"Keep columns bare in `Where`: no `ToLower()`, `.Year` or NVARCHAR parameters against VARCHAR columns (`IsUnicode(false)`).","why":"A function or conversion on the column side turns an index seek into a scan."},{"rule":"See the SQL with `ToQueryString()` and `LogTo` (EF Core 5+); drop down with `FromSql` (7+) or `ExecuteUpdate`/`ExecuteDelete` (7+), always parameterised.","why":"Every ORM trap is obvious in the SQL, and set-based SQL with parameters is fast and safe from injection."}]},"perfcases":{"quiz":[{"q":"A proc declares `@Ref NVARCHAR(50)` and filters `WHERE LoanRef = @Ref`. `LoanRef` is `VARCHAR(20)` with the collation `SQL_Latin1_General_CP1_CI_AS` and has a unique index. What does the actual plan most likely show?","options":["An Index Seek, because the index is unique","An Index Scan with `CONVERT_IMPLICIT` applied to the LoanRef column on every row","A Key Lookup for every row in the table","An error, because the types don't match"],"answer":1,"why":"NVARCHAR has higher data type precedence, so the VARCHAR column is converted, and with a SQL collation that stops the seek. Declaring `@Ref VARCHAR(20)` puts the conversion on the parameter instead, once, and the seek comes back."},{"q":"Query Store shows two plans for a broker loan list: a seek + Key Lookup plan (avg 32 ms, max 1,620 ms) and a scan plan (avg 480 ms). One huge broker is slow on the first plan; small brokers are slow on the second. Which fix removes the cause?","options":["Force the scan plan in Query Store","Clear the plan cache whenever the big broker complains","A covering index, so a seek with no lookups is the best plan for every broker","OPTIMIZE FOR the big broker's BrokerId"],"answer":2,"why":"The best plan depends on the value only because of the Key Lookups. Without them, one seek plan is right for 38 rows and for 200,000, so it no longer matters which value was sniffed. Forcing or OPTIMIZE FOR just choose who suffers."},{"q":"On SQL Server 2017 (compatibility level 140), a report's Sort reads from a table variable. The plan says Estimated rows 1, Actual rows 1,800,000, and the Sort has a spill warning. What is the most direct fix?","options":["Stage the rows in a #temp table, which has statistics","Add more tempdb data files","UPDATE STATISTICS on the table variable","Add an index hint to the Sort"],"answer":0,"why":"Before SQL Server 2019 (level 150) a table variable is estimated at 1 row, so the Sort books memory for 1 row and spills. A #temp table has statistics, so the grant fits. Table variables have no statistics to update."},{"q":"STATISTICS TIME for a slow report says `CPU time = 4210 ms, elapsed time = 21700 ms`. What does the gap tell you?","options":["The CPU is too slow and needs upgrading","The query spent most of its time waiting (for example on tempdb, disk or locks), not working","STATISTICS TIME is unreliable and should be ignored","The query read too many pages"],"answer":1,"why":"Elapsed time minus CPU time is time spent waiting. Here it pointed to a Sort spilling to tempdb. Logical reads were modest, so reading less would not have helped."}],"cheat":[{"rule":"Work every slow query in seven steps: symptom, measure, read the plan, root cause, fix, prove, takeaway.","why":"Measuring and reading the plan before fixing stops you tuning the wrong query or hiding the real cause."},{"rule":"Reproduce with the real proc, the real parameter types and production-sized data.","why":"A copied query with your own DECLARE, or a small test table, can be a different, faster query and hide the bug."},{"rule":"In the plan, find the first estimated-vs-actual gap from the right, and read every warning (CONVERT_IMPLICIT, spills, compiled vs runtime parameter values).","why":"Every operator to the left inherits the first wrong guess, and SQL Server often names the problem in a warning."},{"rule":"Prefer fixes that remove the cause (matching types, covering index, #temp table) over hints, forced plans or more hardware.","why":"Hiding a symptom leaves the cause to come back, and hints and forced plans need looking after as data grows."},{"rule":"Prove it: same test before and after, comparing logical reads, CPU time and elapsed time, then watch Query Store.","why":"Numbers show the fix worked and by how much, and re-testing the fast case shows you didn't just move the pain."}]},"explore":{"quiz":[{"q":"On day one you want row counts for all 400 tables in a busy production database. What is the best way?","options":["Run `SELECT COUNT(*)` against each table in a loop","Sum `row_count` from `sys.dm_db_partition_stats` (or `rows` from `sys.partitions`) for index_id 0 or 1","Run `sp_help` on every table","Read the row count column of `INFORMATION_SCHEMA.TABLES`"],"answer":1,"why":"The partition metadata already holds the row counts, so the query returns in a second without reading any table. COUNT(*) on every table reads every row on a busy server. INFORMATION_SCHEMA.TABLES has no row count, and sp_help is one table at a time."},{"q":"`Loan.Status` keeps changing overnight. Which writer would a LIKE search over `sys.sql_modules.definition` never find?","options":["A trigger on Payment that updates Loan.Status","A proc that runs `UPDATE dbo.Loan SET Status = ...` through sp_executesql with the SQL written out in a string","A T-SQL step of a SQL Agent job","A view that reads Loan.Status"],"answer":2,"why":"Job steps are stored in msdb (msdb.dbo.sysjobsteps), not in the database's modules, so you must search them separately. Triggers and procs are modules, and a text search can even read SQL written out inside a string."},{"q":"There is no foreign key between Fee and Loan, but Fee has a `LoanId` column. How do you check the guess that it points to `Loan.LoanId`?","options":["Trust the name: LoanId always means Loan","Add the foreign key on production and see if it fails","Check the types match and count Fee rows whose LoanId has no matching Loan row","Look it up in INFORMATION_SCHEMA.REFERENTIAL_CONSTRAINTS"],"answer":2,"why":"A name is only a guess. Matching types and zero orphans are strong evidence the link is real; many orphans mean ask before you join. Adding a constraint on production is a change, not exploring, and REFERENTIAL_CONSTRAINTS only lists FKs that exist."},{"q":"`sys.dm_db_index_usage_stats` shows an index with 0 seeks, 0 scans and 0 lookups. The server was restarted yesterday. What should you conclude?","options":["The index is unused: drop it","Nothing yet: the counters reset on restart, so a monthly report may still need it","The stats are broken: rebuild the index","The table has no data"],"answer":1,"why":"Index usage stats only count since the last restart (or since the database came online). One day of numbers can't show the month-end job. Check sqlserver_start_time and look over a full business cycle, or in Query Store."}],"cheat":[{"rule":"Map, links, code, writes, shape, live: in that order, starting from your ticket's table.","why":"Each step narrows where to look next, so you never read code for tables you don't need."},{"rule":"Row counts from `sys.dm_db_partition_stats` / `sys.partitions` (index_id 0 or 1), never COUNT(*) on every table.","why":"Metadata answers in a second; COUNT(*) reads every row of every table."},{"rule":"No FK? Guess from names, then prove with matching types and an orphan count.","why":"A wrong join guess drops or doubles rows without any error."},{"rule":"Find writers in four places: dependencies, `sys.sql_modules`, `msdb.dbo.sysjobsteps` and the app repo. Check `sys.triggers` too.","why":"Each sees writers the others miss, and dynamic SQL that builds names at run time hides from all of them."},{"rule":"Explore read-only, on a copy if you can. Read unknown procs with `sp_helptext`, never run them. No NOLOCK.","why":"Running code to learn it can send emails or move money, and NOLOCK can give wrong counts."}]},"retention":{"quiz":[{"q":"Borrowers are soft-deleted with `DeletedAt`, and `dbo.Borrower` has `UNIQUE (Email)`. A deleted borrower signs up again with the same email. What happens, and what is the fix?","options":["It works: UNIQUE ignores soft-deleted rows","Error 2627, because the deleted row still holds the email. Fix: a unique filtered index `WHERE DeletedAt IS NULL`","Error 547, because of a foreign key. Fix: ON DELETE CASCADE","It works, but the old row is overwritten"],"answer":1,"why":"SQL Server doesn't know what `DeletedAt` means, so the UNIQUE constraint still sees the old email. A UNIQUE constraint can't have a filter, but a unique filtered index can, and it only checks live rows."},{"q":"After soft delete was added, the monthly loan-book report shows more money than finance expects. There is no error. What is the most likely cause?","options":["The report query forgot `WHERE DeletedAt IS NULL`, so it adds up deleted loans too","SUM ignores NULLs","The filtered index is out of date","Soft-deleted rows are counted twice"],"answer":0,"why":"A soft-deleted row is still a normal row to SQL Server. Any query that forgets the filter counts it. Put the filter in one place: a view everyone reads, or a row-level security filter predicate (2016+)."},{"q":"A borrower asks you to delete their personal data, but the loan and payment records must be kept. What is the usual approach?","options":["DELETE the Borrower row and its loans","Soft-delete the Borrower row, which hides it","Anonymise the personal columns, keep the loan and payment rows, then clean the copies in history, archive and log tables","Do nothing until the backups expire"],"answer":2,"why":"Anonymising removes the person but keeps the money trail. Soft delete hides the row but keeps every personal column. And history tables, archives, logs, copies and backups hold the same data, so they need handling too."},{"q":"You are writing a nightly purge job for old web session logs. Where should the number of months to keep come from?","options":["Whatever keeps the database under its size limit","A decision by the business or legal team, stored in a policy table the job reads","Seven years: the standard for all data","The developer's best guess, hard-coded in the job"],"answer":1,"why":"How long to keep data is a legal and business decision, and it differs by kind of data and country. Storing it as data makes it reviewable, and the job should stop with an error if the policy row is missing."}],"cheat":[{"rule":"Soft delete with `DeletedAt datetime2 NULL` plus `DeletedBy`, not just an `IsDeleted` bit.","why":"NULL still means live, and the date also answers \"when?\" for undo, retention jobs and complaints."},{"rule":"Read live rows through a view or a row-level security filter; make Email unique with `CREATE UNIQUE INDEX ... WHERE DeletedAt IS NULL`.","why":"Every forgotten filter gives a wrong answer with no error, and a plain UNIQUE rule blocks re-using a deleted row's email."},{"rule":"Archive with `DELETE ... OUTPUT deleted.* INTO` in batches; purge on a schedule, children before parents, skipping legal holds.","why":"One statement moves each row completely or not at all, and small nightly batches keep locks and log growth small."},{"rule":"Privacy request on a record you must keep: anonymise the personal columns, then clean history, archive, logs and copies.","why":"Soft delete hides the person but keeps their data, and every copy is another place the request applies to."},{"rule":"Soft delete undo is one UPDATE; hard delete undo is a backup restore.","why":"A purged row only exists in backups, so purge only what the retention policy says, and test your restores."}]},"setops":{"quiz":[{"q":"You total payments with `SELECT SUM(Amount) FROM (SELECT LoanId, Amount, PaidOn FROM dbo.Payment UNION SELECT LoanId, Amount, PaidOn FROM archive.Payment) AS p`. Loan 7 had two genuine payments of 250 on the same day. What happens?","options":["Both payments are counted, because they are real rows","The query fails because of the duplicate","One payment is lost: UNION treats the two identical rows as one, so the total is 250 short","Both are counted only if the table has a primary key"],"answer":2,"why":"UNION removes duplicate rows across the whole result, and it can't tell a copy from two real events with the same values. `UNION ALL` keeps every row and also skips the de-duplicate sort or hash."},{"q":"Both broker lists contain a row `('Priya Shah', NULL)` for Name and Email. What does `SELECT Name, Email FROM #BrokerA INTERSECT SELECT Name, Email FROM #BrokerB` do with her?","options":["Returns her once: set operators treat two NULLs as equal","Leaves her out, because `NULL = NULL` is UNKNOWN","Returns her twice, once from each list","Raises an error because INTERSECT can't compare NULLs"],"answer":0,"why":"When set operators compare rows, two NULLs count as the same value. That is different from `=` in a WHERE or JOIN, where `NULL = NULL` is UNKNOWN and never matches."},{"q":"How does SQL Server read `SELECT Id FROM A UNION SELECT Id FROM B INTERSECT SELECT Id FROM C`?","options":["(A UNION B) INTERSECT C, left to right","A UNION (B INTERSECT C), because INTERSECT is evaluated first","It's a syntax error to mix the two","It picks whichever order is faster"],"answer":1,"why":"Parentheses come first, then INTERSECT, then UNION and EXCEPT from left to right. Write the brackets yourself when you mix them, so the meaning is obvious."},{"q":"To prove a refactored proc returns the same rows, you run `SELECT * FROM #Old EXCEPT SELECT * FROM #New` and get 0 rows. Is that enough?","options":["Yes: 0 rows means the results are identical","Yes, as long as both tables have the same columns","No: EXCEPT can't compare NULLs, so rows with NULL are skipped","No: also run `#New EXCEPT #Old` (rows only the new version returns) and compare `COUNT(*)` (EXCEPT ignores duplicate copies)"],"answer":3,"why":"One direction only finds rows that went missing from the new result. Extra rows show up only the other way round, and because EXCEPT returns distinct rows, an extra duplicate copy is only caught by comparing the counts."}],"cheat":[{"rule":"Default to `UNION ALL`; use `UNION` only when you want duplicates removed.","why":"UNION adds a sort or hash to de-duplicate, and it silently merges genuine identical rows such as two equal payments."},{"rule":"`INTERSECT` = rows in both, `EXCEPT` = rows in the first but not the second. Both return distinct rows, and `A EXCEPT B` is not `B EXCEPT A`.","why":"EXCEPT is one-directional: swapping the queries asks the opposite question."},{"rule":"Same number of columns, matched by position, compatible types; names come from the first query; one `ORDER BY` at the very end.","why":"SQL Server never matches columns by name, so swapped columns of the same type mix up data without an error."},{"rule":"Set operators treat `NULL` as equal to `NULL`; `=`, `NOT EXISTS` and `NOT IN` don't.","why":"That makes EXCEPT a NULL-safe whole-row comparison, while NOT IN with a NULL in the list returns no rows at all."},{"rule":"INTERSECT runs before UNION and EXCEPT: use parentheses when you mix them.","why":"`A UNION B INTERSECT C` means `A UNION (B INTERSECT C)`, which is rarely what was meant."}]},"procs":{"quiz":[{"q":"A classic ADO app calls a proc that runs three INSERTs and then a SELECT. The SELECT returns rows, yet the app fails with \"Operation is not allowed when the object is closed\". What is the likely cause?","options":["The proc name is not schema-qualified","The proc lacks `SET NOCOUNT ON`, so a row-count message arrives before the result set","The proc has too many parameters","The proc used `RETURN 0` instead of `THROW`"],"answer":1,"why":"Without `NOCOUNT ON`, each INSERT sends an \"(n rows affected)\" message. Classic ADO treats the first one as the first result, a closed recordset, and never reaches the real rows."},{"q":"`dbo.Loan_Search` uses `WHERE (@BrokerId IS NULL OR l.BrokerId = @BrokerId)`. With only `@BrokerId = 9` supplied, it scans the whole table despite a good index. Why?","options":["`SET NOCOUNT ON` disables index seeks","The proc is recompiled on every call, so no index is ever picked","One cached plan must also be right when the parameter is NULL, so it cannot seek on broker 9","`@@ROWCOUNT` is not set inside procs"],"answer":2,"why":"The plan is compiled once and reused for every filter combination, including \"all brokers\". `OPTION (RECOMPILE)` or dynamic SQL lets the plan fit the actual values."},{"q":"A deploy script changes a proc by running `DROP PROCEDURE` then `CREATE PROCEDURE`. Afterwards the app gets \"EXECUTE permission was denied\". What is the best fix for future deploys?","options":["Use `CREATE OR ALTER PROCEDURE`, which keeps the existing GRANTs","Add `SET NOCOUNT ON` to the proc","Rename the proc with an `sp_` prefix","Give the app SELECT rights on the tables"],"answer":0,"why":"Dropping a proc discards its permissions, so the new one has no `GRANT EXECUTE`. `CREATE OR ALTER` (2016 SP1+) keeps them and can be re-run safely."},{"q":"A payment proc's `CATCH` block runs `ROLLBACK` and `RETURN 0`. The app shows a green tick for failed payments. What should the block do instead?","options":["`RETURN NULL`, so the caller sees the failure","Skip the `ROLLBACK` so the caller can inspect the data","Use `SET NOCOUNT ON` to hide the error","Roll back, log the error, then `THROW` so the caller gets the real error"],"answer":3,"why":"`RETURN NULL` still becomes 0. `THROW` re-raises the original error so the app cannot miss it. Log after `ROLLBACK`, or the rollback undoes the log row too."}],"cheat":[{"rule":"Start every proc with `SET NOCOUNT ON`.","why":"Stops row-count messages that old drivers mistake for results and that pile up in loops. `@@ROWCOUNT` still works."},{"rule":"Name procs `Thing_Action`, never `sp_`.","why":"`sp_` names are looked up in the system databases first, so a same-named system proc would run instead of yours."},{"rule":"Rows as a result set, values as `OUTPUT`, status as `RETURN`.","why":"`RETURN` carries one INT and turns NULL into 0, so data sent through it can silently vanish."},{"rule":"For optional filters use `OPTION (RECOMPILE)` or dynamic SQL, not `IS NULL OR`.","why":"One cached plan must serve every filter combination, so the `(@p IS NULL OR col = @p)` form usually scans the table."},{"rule":"Roll back, log, then `THROW`; never swallow errors.","why":"A caught-and-ignored error tells the app a failed payment worked. Log after `ROLLBACK`, or it undoes the log row."}]},"strings":{"quiz":[{"q":"A script that builds a `#Names` table and joins it to `dbo.Borrower` runs fine on a developer laptop, but fails on production with Msg 468. The code is identical. What is the most likely cause?","options":["Production has more rows, so the join runs out of memory and reports a collation error.","`#Names` text columns take tempdb's collation, and on production that differs from the database's collation.","Msg 468 appears whenever a `#temp` table is joined to a table with an index.","Production needs `N'...'` literals in the `INSERT` into `#Names`."],"answer":1,"why":"A `#temp` table lives in tempdb and uses its collation, which is the server's. On the laptop everything matches; on production the two collations differ, so SQL Server refuses to guess."},{"q":"`Surname` has a case-insensitive index and you need exact-case matches for `Smith` on a 200,000-row table, still using the index. Which query does that best?","options":["`WHERE Surname COLLATE Latin1_General_CS_AS = 'Smith'`","`WHERE UPPER(Surname) = 'SMITH'`","`ALTER DATABASE` to a case-sensitive collation, then `WHERE Surname = 'Smith'`","`WHERE Surname = 'Smith' AND Surname = 'Smith' COLLATE Latin1_General_CS_AS`"],"answer":3,"why":"The plain predicate lets the case-insensitive index seek to the few candidates; the COLLATE predicate then filters them. Collating the column alone re-compares every row, and ALTER DATABASE leaves existing columns unchanged."},{"q":"Top-ups of loan 5521 are `LN-5521_A` and `LN-5521_B`. A search with `LIKE 'LN-5521_%'` also returns `LN-55210` and `LN-5521X`. Why, and what fixes it?","options":["`_` matches any single character; write `LIKE 'LN-5521[_]%'` or use `ESCAPE`.","`%` matches too much; replace it with `_`.","The collation is case-insensitive; switch to a BIN2 collation.","LIKE ignores the underscore entirely; use `=` with `OR`."],"answer":0,"why":"In LIKE, `_` is a wildcard for exactly one character, so 0 and X fit. Wrapping it as `[_]` or using `ESCAPE` makes it a literal underscore. No error is raised, which is why it goes unnoticed."},{"q":"In a Latin1 database, `SET @Name = '王芳'` into an `NVARCHAR(50)` variable returns `??`. Why does the `NVARCHAR` type not save it?","options":["`NVARCHAR` cannot store Chinese unless the database uses a `_UTF8` collation.","The case-insensitive collation strips characters it cannot compare.","A literal without `N` is `VARCHAR`, so it is squeezed through the code page before it reaches the variable.","The variable needs more than 50 bytes for two characters."],"answer":2,"why":"The literal is converted to the database's code page first, and characters not in it become `?` permanently. `N'王芳'` is Unicode from the start, so it arrives intact in `NVARCHAR`."}],"cheat":[{"rule":"Check server, database and column collation before trusting a text comparison.","why":"The same `=` can be TRUE on one server and FALSE on another; the query text won't tell you."},{"rule":"Declare `#temp` text columns with `COLLATE DATABASE_DEFAULT`.","why":"Otherwise they take tempdb's collation and can fail with Msg 468 on servers where it differs."},{"rule":"Put `COLLATE` on the side without the index.","why":"Changing the indexed column's collation forces every row to be re-compared, turning a seek into a scan."},{"rule":"Escape `_`, `%` and `[` in LIKE patterns when you mean them literally.","why":"`_` matches any one character, so unescaped patterns return extra rows with no error."},{"rule":"Use `N'...'` for Unicode literals and size `VARCHAR(n)` in bytes.","why":"A literal without N is VARCHAR and loses characters outside the code page; UTF-8 characters can take 2 to 4 bytes."}]},"styleguide":{"quiz":[{"q":"Inside a CATCH block you write `IF @@TRANCOUNT > 0 ROLLBACK` and then `THROW;` on the next line. Why does the guide insist on a semicolon after `ROLLBACK`?","options":["It makes the rollback faster","THROW requires the statement before it to end with a semicolon","Without it the rollback is skipped","Semicolons are required after every statement in all versions"],"answer":1,"why":"Most statements still run without a semicolon, but a few don't: the statement before THROW, the statement before a CTE's WITH, and MERGE itself. Ending every statement with one means you never have to remember which."},{"q":"A view is defined as `SELECT * FROM dbo.Loan`. Later a column `RatePct` is added to Loan. What does the view return?","options":["The old columns only, until the view is refreshed or altered","All columns including RatePct, automatically","An error until the view is dropped","RatePct only"],"answer":0,"why":"A view's column list is fixed when it is created, so `*` doesn't pick up new columns until `sp_refreshview` or ALTER VIEW. List the columns instead: the view then says exactly what it returns."},{"q":"`FROM dbo.Loan AS l, dbo.Borrower AS b WHERE l.Status = 'Arrears'` has lost its join condition. What happens?","options":["A syntax error","SQL Server guesses the join from the foreign key","Every arrears loan is paired with every borrower","Only loans with no borrower come back"],"answer":2,"why":"With the comma style, a forgotten WHERE line silently becomes a cross join. With `INNER JOIN ... ON`, leaving out the ON is a syntax error, so the mistake can't slip through."},{"q":"Which comment belongs in a stored procedure?","options":["`-- select the overdue loans` above a SELECT","`-- 12/03/2021 JS changed the sort` in the header","A commented-out old version of the query, just in case","`-- 3-day grace period before a payment counts as late (policy LP-7)`"],"answer":3,"why":"Good comments say why, which the code can't. Narrating the code adds nothing, change history belongs in source control, and old code is already kept there too."}],"cheat":[{"rule":"One clause per line, one column per line in long lists; pick trailing or leading commas and never mix them.","why":"Readers find the FROM or WHERE at a glance, and each change shows up as a one-line diff in review."},{"rule":"End every statement with `;`. It is required before `THROW`, before a CTE's `WITH`, and at the end of `MERGE`.","why":"Putting it everywhere means you never have to remember which statements need it, and Microsoft lists leaving it out as deprecated."},{"rule":"Short meaningful aliases (`l`, `b`, `br`), every column qualified, `AS` for column aliases.","why":"`l.Balance` explains itself; `a.Balance` makes the reader scroll back to decode letters."},{"rule":"Schema-qualify (`dbo.Loan`), list columns in SELECT and INSERT, and join with `INNER JOIN` / `LEFT JOIN ... ON`, never commas.","why":"Each removes a guess: which object, which columns, and how the tables connect."},{"rule":"Comments say why; a proc header says what it is for; history lives in source control. Format with a tool before review.","why":"The code already says what it does, and a formatter ends style arguments so reviewers can focus on logic."}]},"errors":{"quiz":[{"q":"`XACT_ABORT` is OFF and there is no TRY/CATCH. A batch runs `BEGIN TRAN`, inserts a loan, inserts a fee that breaks a CHECK constraint, inserts a payment, then `COMMIT`. What is saved?","options":["Nothing, because any error rolls back the transaction","The loan and the payment, but not the fee","Only the loan, because the batch stops at the error","All three rows, because CHECK errors are only warnings"],"answer":1,"why":"A CHECK violation (error 547) stops only that one statement. The next INSERT runs and the COMMIT saves what worked, so half the work is committed. `SET XACT_ABORT ON` would have rolled it all back."},{"q":"A proc has TRY/CATCH with `IF @@TRANCOUNT > 0 ROLLBACK; THROW;` but `XACT_ABORT` is OFF. The app gives up after its 30-second timeout while the proc is inside a transaction. What happens?","options":["CATCH runs and rolls the transaction back","SQL Server finishes the proc and then commits","CATCH never runs, and the transaction stays open with its locks until the connection is closed or reused","The transaction is committed up to the last finished statement"],"answer":2,"why":"A timeout is the client cancelling the request, not an error inside SQL Server, so CATCH never runs. Only `XACT_ABORT ON` makes the server roll back when the cancel arrives."},{"q":"Inside a CATCH block, `XACT_STATE()` returns -1. What can the code still do with the transaction?","options":["Only roll it back; any write or COMMIT fails with error 3930","COMMIT it, because `@@TRANCOUNT` is still 1","Roll back to a savepoint and carry on","Nothing at all; SQL Server has already ended it"],"answer":0,"why":"-1 means the transaction is doomed: it is still open, so `@@TRANCOUNT` is 1, but it can only be rolled back. Reads work; writes, COMMIT and savepoint rollbacks don't."},{"q":"A CATCH block runs `INSERT dbo.ErrorLog ...` and then `IF @@TRANCOUNT > 0 ROLLBACK; THROW;`, with `XACT_ABORT` OFF. After a CHECK failure, what is in `dbo.ErrorLog`?","options":["One row with the error","Two rows: the error and the rollback","Nothing, and the caller also gets no error","Nothing, because the ROLLBACK also removed the log row"],"answer":3,"why":"The log row was written inside the still-open transaction, so the ROLLBACK undid it too. Roll back first, then log; or keep notes in a table variable, which ignores ROLLBACK."}],"cheat":[{"rule":"Put `SET XACT_ABORT ON` in every proc that writes.","why":"Without it, a failed statement lets the rest run and commit, and a client timeout leaves the transaction open holding locks."},{"rule":"In CATCH: roll back, then log, then `THROW;`.","why":"A log row written before the rollback is undone with it, and skipping THROW hides the failure from the caller."},{"rule":"Check `XACT_STATE()`, not just `@@TRANCOUNT`; -1 means roll back only.","why":"A doomed transaction still has `@@TRANCOUNT` = 1, but any write or COMMIT fails with error 3930."},{"rule":"Only the proc that started the transaction commits or rolls it back.","why":"A ROLLBACK in an inner proc undoes the caller's work too and adds error 266 for the count mismatch."},{"rule":"End the line before `THROW` with a semicolon, and prefer THROW to RAISERROR.","why":"Without the `;` THROW can become a column alias and the error vanishes; RAISERROR ignores XACT_ABORT and doesn't stop the batch."}]},"testing":{"quiz":[{"q":"A tSQLt test fakes `dbo.Loan`, inserts two loans, runs the proc and passes. What is in the real `dbo.Loan` table afterwards?","options":["Exactly what was there before: the test's transaction is rolled back","The two test loans, until someone deletes them","Nothing: FakeTable emptied the real table for good","The two test loans, but only if the test failed"],"answer":0,"why":"tSQLt runs every test inside a transaction and rolls it back at the end, pass or fail. The fake table, the inserted rows and every change the proc made are all undone."},{"q":"After `EXEC tSQLt.FakeTable 'dbo.Loan';` a test inserts only `LoanId` and `Balance`, although the real table has many NOT NULL columns. Why does that work?","options":["tSQLt fills the other columns with defaults","The faked table is an empty copy without the constraints, so the other columns can stay empty","FakeTable switches off constraint checking for the whole database","It doesn't: the insert fails with error 515"],"answer":1,"why":"FakeTable swaps the table for an empty copy with no constraints (and no identity, defaults or computed columns unless you ask). The test only fills the columns it is about, which also means it is not testing the table's constraints."},{"q":"A plain T-SQL test checks `IF @Bal \u003c> 750 THROW 50900, 'FAIL', 1;`. A bug makes the proc set Balance to NULL. What happens?","options":["The test fails with 50900","SQL Server raises a conversion error","The test passes, because `NULL \u003c> 750` is UNKNOWN and the THROW is skipped","The transaction is rolled back automatically"],"answer":2,"why":"Any comparison with NULL gives UNKNOWN, and IF only runs its statement when the condition is TRUE. Write `IF @Bal IS NULL OR @Bal \u003c> 750` so a NULL fails the test."},{"q":"All five tests for `dbo.Loan_ApplyPayment` are green, but in production no Payment rows are being saved. What is the most likely explanation?","options":["tSQLt was installed on the wrong server","The tests ran too fast to notice","Green tests prove the bug must be somewhere else","No test checks the Payment table, so the bug was never looked for"],"answer":3,"why":"Green only means none of the tests you wrote found a problem. If nothing asserts on the Payment table (for example with `tSQLt.AssertEqualsTable`), a missing INSERT passes every test."}],"cheat":[{"rule":"Every unit test: arrange, act, assert. One behaviour per test, named like a sentence.","why":"When a small, well-named test goes red, its name tells you what broke before you read any code."},{"rule":"tSQLt: `FakeTable` to isolate, `SpyProcedure` for other procs, `AssertEquals` / `AssertEqualsTable` to check.","why":"The test then depends only on the code under test, and every change it makes is rolled back afterwards."},{"rule":"Call `tSQLt.ExpectException @ExpectedErrorNumber = ...` before the line that should fail.","why":"It marks where the error must happen, and naming the error stops a typo or missing table passing the test by accident."},{"rule":"Test the edges: NULL, 0 rows, many rows, 0, exact payoff, one cent over, duplicates.","why":"The middle case is the one the developer already tried. Real bugs sit on the edges."},{"rule":"Run tests on a build database made from source control; never install tSQLt on production.","why":"Automatic runs catch every change, and tSQLt's fakes and CLR assembly don't belong next to real money."}]},"triggers":{"quiz":[{"q":"A trigger copies `inserted` into variables and writes one audit row. A bulk `UPDATE` changes 200 loans. How many audit rows result?","options":["200, because the trigger fires once per row","1, for an arbitrary one of the 200 loans","0, because the trigger errors on multiple rows","200, but only if `RECURSIVE_TRIGGERS` is ON"],"answer":1,"why":"A trigger fires once per statement and `inserted` holds all 200 rows. Variable assignment keeps one value, from an undefined row, with no error. The other 199 changes go unaudited."},{"q":"A trigger logs rate changes using only `IF UPDATE(Rate)`. An app runs `UPDATE dbo.Loan SET Rate = Rate, Status = 'Review'` on 5 loans. What is logged?","options":["Nothing, because every rate value is identical","Only the loans whose rate differs from before","All 5 loans, as fake changes","An error, because two columns are in the SET list"],"answer":2,"why":"`UPDATE(Rate)` is true whenever `Rate` appears in the SET list, whatever the values. Only comparing `inserted` with `deleted` shows whether the rate really changed."},{"q":"A trigger on 500 loans looks up a credit score on a linked server for each row, and that server is down. What happens to the caller's `UPDATE`?","options":["It rolls back entirely, because an error in a trigger ends the caller's transaction","The 500 loans change and the trigger error is ignored","Only the row being processed is undone","It commits and the trigger retries later"],"answer":0,"why":"The trigger runs inside the caller's transaction and `XACT_ABORT` is on in triggers. A failure there rolls back the caller's change, so a remote outage breaks a local update."},{"q":"Total payments on a loan must never exceed its payoff amount, and payments arrive from the app, a bank file and fix scripts. Which fits best?","options":["A `CHECK` constraint on `LoanPayment.Amount`","A check inside the app's payment stored procedure","A `DEFAULT` constraint on `LoanPayment`","A set-based AFTER trigger joining `inserted` to `Loan`"],"answer":3,"why":"The rule spans rows and tables, and every writer must obey it. A `CHECK` can't see other rows and a procedure is bypassed by other writers. A set-based trigger covers all of them."}],"cheat":[{"rule":"Join to `inserted`; never copy it into variables.","why":"A trigger fires once per statement, so a variable keeps one row of many and the rest are silently missed."},{"rule":"Compare `inserted` with `deleted`; don't trust `UPDATE(col)` alone.","why":"`UPDATE(col)` is true whenever the column is in the SET list, even if the value is identical."},{"rule":"Keep triggers short; queue slow work instead of calling other systems.","why":"The caller waits with locks held, and a trigger error rolls back the caller's whole transaction."},{"rule":"Reject with `THROW`, not a bare `ROLLBACK`.","why":"A bare rollback gives the caller error 3609, which doesn't say which rule failed."},{"rule":"Use constraints first; keep triggers for cross-table rules every writer must obey.","why":"Constraints are declarative and trusted; triggers can be disabled or skipped by `TRUNCATE` and bulk loads."}]},"values":{"quiz":[{"q":"What happens when you run `SELECT * FROM (VALUES (1, 'A'), (2, 'C'));` with no alias and no column list after the brackets?","options":["It works, and the columns are called Column1 and Column2","It fails: a VALUES table in FROM needs a name and names for its columns","It works, but only on SQL Server 2022+","It inserts the two rows into a temp table"],"answer":1,"why":"A derived table must have an alias, and VALUES rows have no column names of their own. Write `(VALUES (1, 'A'), (2, 'C')) AS s (Id, Code)`."},{"q":"Borrower Ben has NULL in HomePhone, WorkPhone and MobilePhone. You turn the three columns into rows, once with `UNPIVOT` and once with `CROSS APPLY (VALUES ...)`. How many rows does Ben get?","options":["3 with UNPIVOT, 0 with VALUES","3 with both","0 with both","0 with UNPIVOT, 3 with VALUES (each Phone is NULL)"],"answer":3,"why":"UNPIVOT drops every NULL value, so a borrower with only NULLs disappears from the result. CROSS APPLY (VALUES ...) writes one row per column whatever it holds, so you decide what to filter out."},{"q":"What does `SELECT x FROM (VALUES (1), ('abc')) AS t (x);` do?","options":["Fails with a conversion error: INT has higher precedence, so 'abc' is converted to INT","Returns two rows, 1 and 'abc', as text","Returns 1 and NULL","Returns only the row 1"],"answer":0,"why":"Like UNION, each VALUES column gets one type, the one with the highest data type precedence across all rows. INT beats VARCHAR, and 'abc' can't become an INT (Msg 245)."},{"q":"A `JSON_QUERY((SELECT ... FROM (VALUES ...) AS h (...) WHERE h.Include = 1 FOR JSON PATH)) AS CreditHistory` column sits in an outer `FOR JSON PATH` query. No row has Include = 1. What does the outer JSON contain?","options":["\"CreditHistory\":[]","\"CreditHistory\":null","No CreditHistory property at all","\"CreditHistory\":\"\""],"answer":2,"why":"With no rows the subquery returns NULL, JSON_QUERY(NULL) is NULL, and FOR JSON leaves NULL properties out unless you add INCLUDE_NULL_VALUES."}],"cheat":[{"rule":"`FROM (VALUES (...), (...)) AS x (col1, col2)`: a throwaway table inside one query (SQL Server 2008+). Alias and column names are required.","why":"A derived table needs a name, and VALUES rows have no column names of their own."},{"rule":"Turn columns into rows with `CROSS APPLY (VALUES ('Home', b.HomePhone), ('Work', b.WorkPhone)) AS p (Kind, Phone)`.","why":"Unlike UNPIVOT it keeps NULLs, can move several columns per row, and follows normal type rules."},{"rule":"Max across columns: `(SELECT MAX(v) FROM (VALUES (a), (b), (c)) AS t (v))`; on SQL Server 2022+ use `GREATEST` / `LEAST`.","why":"MAX works down a column, not across a row. Both ways ignore NULLs and return NULL only when every value is NULL."},{"rule":"Each VALUES column gets one type by data type precedence, like UNION. A column that is NULL in every row is INT: `CAST(NULL AS date)` in one row.","why":"Mixed text and numbers fail with a conversion error, and an untyped all-NULL column becomes INT in `SELECT ... INTO`."},{"rule":"Shared or changing lists go in a real lookup table; lists from the app come in as a table-valued parameter, `STRING_SPLIT` or `OPENJSON`. `INSERT ... VALUES` takes at most 1,000 rows.","why":"Copies of a hard-coded list drift apart, user values glued into SQL invite injection, and huge constructors are slow to compile."}]},"xevents":{"quiz":[{"q":"An XE session on `sqlserver.sql_statement_completed` uses `WHERE duration > 1000000`. Which statements does it capture?","options":["Statements longer than 1,000,000 milliseconds (about 17 minutes)","Statements longer than 1 second, because duration is in microseconds","Statements that read more than 1,000,000 pages","Statements longer than 1,000 seconds"],"answer":1,"why":"For statement and RPC completed events, `duration` is in microseconds, so 1,000,000 is one second. Typing 1000 would mean 1 millisecond and capture almost everything."},{"q":"Users say the loan app is slow right now. `sys.dm_os_wait_stats` shows `PAGEIOLATCH_SH` as the top wait since the restart 40 days ago. What is the best next step?","options":["Order faster disks, because disk reads are the top wait","Clear the wait stats with `DBCC SQLPERF` and look again tomorrow","Take two snapshots a few minutes apart and look at what grew","Restart SQL Server so the totals start fresh"],"answer":2,"why":"The view is a running total since restart, so 40 days of history hide the current problem. The difference between two snapshots shows what is growing now, without wiping anyone's totals."},{"q":"A deadlock happened last night and nobody had set up a trace. Where do you look first?","options":["The `system_health` session's event files, event `xml_deadlock_report`","The SQL Server error log, which always contains the deadlock graph","`sys.dm_os_waiting_tasks`, which keeps the last deadlock","Nowhere: deadlocks are only recorded if a Profiler trace was running"],"answer":0,"why":"`system_health` runs by default and records every deadlock report. `sys.dm_os_waiting_tasks` only shows waits happening right now, and the error log only has deadlock details if trace flags were on."},{"q":"Why is it cheaper to filter with a predicate (`WHERE` in the session) than to capture everything and filter when you read the file?","options":["Predicates make the event file compress better","Predicates are checked as the event fires, before actions run or anything is written","Predicates run on a separate server","It isn't cheaper: both cost the same"],"answer":1,"why":"A rejected event is thrown away almost for free. An event filtered later has already been captured, given its actions and written to disk, and it pushes older events out of the files."}],"cheat":[{"rule":"Use Extended Events, not Profiler or SQL Trace.","why":"Trace is deprecated, and XE filters events as they fire, so a tight session costs very little."},{"rule":"`duration` on `sql_statement_completed` and `rpc_completed` is in microseconds: 1 second = `1000000`.","why":"Using 1000 for one second catches everything over 1 millisecond and floods the session."},{"rule":"Check `system_health` before building a session.","why":"It runs by default and already holds deadlock reports, severe errors and long waits from before you started looking."},{"rule":"Use `event_file` for anything you need to keep; `ring_buffer` and `histogram` live in memory.","why":"Memory targets are lost on a restart or when the session stops."},{"rule":"Diff two `sys.dm_os_wait_stats` snapshots and ignore benign sleep waits.","why":"The view is a running total since restart, and idle background threads top an unfiltered list."}]},"xml":{"quiz":[{"q":"A supplier's valuation feed worked for months. Overnight every `.value()` returns NULL, with no error. The sender changed the top tag to `xmlns=\"urn:example:valuation:v2\"`. Why NULL?","options":["The xml column was corrupted and silently emptied","SQL Server caches the old XML and needs a restart","The namespace is part of every tag name, so the old-name paths now match nothing","`.value()` returns NULL whenever the XML changes shape"],"answer":2,"why":"A default namespace is part of every tag's full name. The path still asks for the v1 names, which no longer exist, so it matches nothing. A wrong path never raises an error."},{"q":"`SELECT @x.value('/Response/Valuation/Amount', 'DECIMAL(12,2)')` fails with Msg 2389. What is the right fix?","options":["Change the type to `VARCHAR(50)`","Wrap the path and take the first match: `(/Response/Valuation/Amount)[1]`","Add `TOP 1` to the SELECT","Switch to `.query()` so it can return many values"],"answer":1,"why":"`.value()` must return one value, and SQL Server checks that from the path before reading data. It cannot prove one Amount exists, so `(path)[1]` forces a single match."},{"q":"You nest a `FOR XML PATH('Payment')` subquery inside a `FOR XML PATH('Loan')` query without `TYPE`. The receiver sees `&lt;Payment&gt;` instead of tags. Why?","options":["`ROOT` was missing, so the tags were damaged","The receiver cannot read nested XML","Attribute columns came after the tag columns","The inner result is plain text, so the outer query escapes its angle brackets"],"answer":3,"why":"Without `TYPE` the inner FOR XML returns NVARCHAR text. The outer query treats it as ordinary text and escapes `\u003c` and `>`. Adding `, TYPE` keeps it as real XML."},{"q":"A report filters 200,000 stored responses with `WHERE Doc.value('(/Response/Valuation/Amount/text())[1]', 'DECIMAL(12,2)') > 600000` and is slow. What is the best fix?","options":["Shred the amount into a real column when each response arrives, and index that","Add a normal nonclustered index on the xml column","Change the column to NVARCHAR(MAX) so it is faster to read","Remove `/text()` from the path"],"answer":0,"why":"The query parses every document on every run, and a normal index cannot help. Copying fields into real columns once on arrival lets reports and indexes work on plain data."}],"cheat":[{"rule":"Always write `(path)[1]` inside `.value()`.","why":"`.value()` must return one value; without `[1]` SQL Server refuses with Msg 2389."},{"rule":"Treat a NULL from `.value()` as a question: check spelling, case, namespace.","why":"A wrong path never errors; it matches nothing, so a typo looks like a missing field."},{"rule":"Declare the exact namespace with `WITH XMLNAMESPACES`.","why":"The namespace is part of every tag name; the `*:` wildcard would also accept a v2 message."},{"rule":"Add `, TYPE` to every nested `FOR XML` subquery.","why":"Without it the inner XML is text and gets escaped by the outer query."},{"rule":"Shred needed fields into real columns once, on arrival.","why":"Querying stored XML re-parses every document each run; XML indexes are heavy."}]},"schemachange":{"quiz":[{"q":"App v1 reads `Borrower.Phone`; app v2 will read `MobilePhone`. Servers are upgraded one at a time. Which plan never breaks a running app?","options":["`sp_rename` the column, then deploy v2 as fast as possible","Deploy v2 first, then `sp_rename` the column","Add `MobilePhone`, keep both columns in step, backfill, roll out v2, stop the copying, drop `Phone` a release later","Drop `Phone` and add `MobilePhone` in one transaction"],"answer":2,"why":"Expand / contract adds the new column before the app that needs it and removes the old one after the last app that used it, so v1 and v2 both work at every step. Any one-step rename breaks whichever version is still running."},{"q":"`ALTER TABLE dbo.Loan ADD Channel varchar(20) NOT NULL DEFAULT ('Web');` took 40 ms on your Developer edition laptop. On the Standard edition production server it runs for an hour. Why?","options":["Production has more indexes","On Enterprise and Developer (SQL Server 2012+) a constant default is stored as metadata only; Standard writes the value into every row","Standard edition doesn't support DEFAULT constraints","The laptop skipped the existing rows by mistake"],"answer":1,"why":"Since SQL Server 2012, Enterprise edition (which Developer matches) and Azure SQL add a NOT NULL column with a runtime-constant default without touching existing rows. Other editions update every row, logging it all while the table is locked."},{"q":"A 30-second report is reading `dbo.Loan`. A deploy runs a metadata-only `ALTER TABLE dbo.Loan ADD ...`. Why does the whole app freeze?","options":["The ALTER's Sch-M request waits for the report's Sch-S lock, and every new query queues behind the waiting ALTER","Metadata-only changes rewrite the table","The report escalates to a table lock","SELECTs need Sch-M locks too"],"answer":0,"why":"Every query takes a Sch-S lock, and Sch-M is compatible with nothing. Lock requests are served in order, so new queries wait behind the ALTER even though they would get along with the report. `SET LOCK_TIMEOUT` plus a retry caps the pile-up."},{"q":"Which statement about online and resumable index operations is right?","options":["`ONLINE = ON` works on every edition","`RESUMABLE = ON` works without `ONLINE = ON`","Resumable rebuild needs SQL Server 2017+ and resumable create needs 2019+, both with `ONLINE = ON`","An online rebuild takes no locks at all"],"answer":2,"why":"Online index operations are an Enterprise (and Azure SQL) feature, resumable ones build on them, and even an online operation needs a short Sch-M lock at the end. That's why `WAIT_AT_LOW_PRIORITY` exists."}],"cheat":[{"rule":"Add before, drop after: database additions ship before the app that uses them, removals after the last app that used them.","why":"During a rolling deploy or a rollback, old and new app versions run against the same database."},{"rule":"Rename with expand / contract: add new, write both, backfill in batches, read new, stop writing old, drop old.","why":"`sp_rename` breaks every caller at the same instant, and each small step can be rolled back on its own."},{"rule":"`ADD col NOT NULL DEFAULT (constant)` is instant on Enterprise / Azure SQL (2012+) and a full rewrite on Standard.","why":"Developer edition has Enterprise features, so the slow case never shows up on your laptop."},{"rule":"Type changes like `int` to `bigint` rewrite every row under a schema lock: use a new column and a backfill instead.","why":"Small batches let everyone else keep working; one huge ALTER blocks the table until it ends."},{"rule":"Give every DDL `SET LOCK_TIMEOUT` plus a retry, or `WAIT_AT_LOW_PRIORITY` (2014+) for online rebuilds and SWITCH.","why":"A waiting Sch-M request makes every new query queue behind it; a timeout caps how long that lasts."}]}};
+const QZ_DATA = {"start":{"quiz":[{"q":"A query on `dbo.Loan` reads every page of the table from start to finish. Which word describes this?","options":["Seek","Scan","Lock","Transaction"],"answer":1,"why":"A scan reads every page cover to cover. A seek uses an index to jump straight to the right page, like using the tabs on a phone book."},{"q":"Why does a table have at most one clustered index?","options":["The clustered index is the table itself, stored in one sorted order","SQL Server charges per clustered index","Nonclustered indexes must be created first","Only the primary key column can be sorted"],"answer":0,"why":"The clustered index is the book kept in order, and data can only be physically sorted one way. Nonclustered indexes are separate lists pointing back to it."},{"q":"The optimiser picks a poor plan because it thought a table had almost no rows, but it has millions. What is the most likely cause?","options":["A lock is blocking the query","Stale statistics","The table has too many pages","The transaction was committed too early"],"answer":1,"why":"Statistics are the notes the optimiser uses to guess row counts. Stale notes give a bad route, like a sat-nav with an old traffic report."},{"q":"A transfer moves money out of account A and into account B. Why wrap both steps in a transaction?","options":["So other users cannot read either account","So both changes happen or neither does","So the query runs faster","So SQL Server skips the locks"],"answer":1,"why":"A transaction is all-or-nothing. Without it, a failure between the two steps could remove money from A and never add it to B."}],"cheat":[{"rule":"Think seek, not scan: let an index jump to the rows.","why":"Fewer pages read means a faster query, and the gap grows as the table grows."},{"rule":"Remember: one clustered index per table, many nonclustered ones.","why":"The clustered index is the table in sorted order; nonclustered ones are extra lookup lists."},{"rule":"Blame stale statistics when a plan looks wildly wrong.","why":"The optimiser plans from row-count estimates, so old notes lead to a bad route."},{"rule":"Group related changes in a transaction.","why":"Either all the changes succeed or none do, so data is never left half-done."}]},"order":{"quiz":[{"q":"You write `SELECT COUNT(*) AS Loans ... WHERE Loans >= 2`. What happens and why?","options":["It works; SELECT runs first","It returns zero rows","Msg 207, invalid column name, because WHERE runs before the alias exists","It works but is slow"],"answer":2,"why":"WHERE runs at step 2 and the alias is only created at SELECT (step 5). ORDER BY can use the alias because it runs after SELECT."},{"q":"You want only brokers with at least 2 settled loans. Where does the count condition go?","options":["`WHERE COUNT(*) >= 2`","`HAVING COUNT(*) >= 2`","`ORDER BY COUNT(*) >= 2`","The `FROM` clause"],"answer":1,"why":"HAVING filters groups after GROUP BY. WHERE filters individual rows before grouping, so it cannot see group counts."},{"q":"Which is the correct logical order SQL Server follows?","options":["SELECT, FROM, WHERE, GROUP BY","FROM, WHERE, GROUP BY, HAVING, SELECT, ORDER BY","FROM, SELECT, WHERE, ORDER BY","WHERE, FROM, GROUP BY, SELECT"],"answer":1,"why":"SQL Server gets the tables first, filters rows, groups, filters groups, builds the output columns, then sorts. SELECT is written first but runs almost last."},{"q":"To count only loans with `Status = 'Settled'` per broker, which should you use?","options":["`HAVING Status = 'Settled'` only","`WHERE Status = 'Settled'`","`ORDER BY Status`","Neither; grouping decides it"],"answer":1,"why":"WHERE removes rows before grouping, so only settled loans are counted. Filtering later would count everything first, which is slower and may be wrong."}],"cheat":[{"rule":"Remember the order: FROM, WHERE, GROUP BY, HAVING, SELECT, ORDER BY.","why":"It explains most confusing errors, including aliases not working in WHERE."},{"rule":"Filter rows with `WHERE`, filter groups with `HAVING`.","why":"WHERE runs before grouping and cannot see aggregates; HAVING runs after."},{"rule":"Use column aliases in `ORDER BY`, not in `WHERE`.","why":"Aliases are created at the SELECT step, which comes after WHERE but before ORDER BY."},{"rule":"Put row filters in `WHERE` so fewer rows reach the grouping.","why":"Less data to group means less work."}]},"joins":{"quiz":[{"q":"Loan 103 has no broker. You run `Loan LEFT JOIN Broker`. What happens to loan 103?","options":["It is dropped","It stays, with NULLs in the broker columns","The query errors","It is matched to any broker"],"answer":1,"why":"LEFT JOIN keeps every left-hand row. Where there is no partner, the right-hand columns are filled with NULL."},{"q":"A `LEFT JOIN` returns the same rows as an `INNER JOIN` after you add `WHERE b.Active = 1`. Why?","options":["LEFT JOIN is always the same as INNER","WHERE runs after the join and drops the NULL rows the LEFT JOIN kept","Active is a reserved word","The index was ignored"],"answer":1,"why":"Unmatched loans have NULL in `Active`, and `NULL = 1` is not TRUE, so WHERE removes them. Put the condition in ON to keep every loan."},{"q":"Loan 104 points at broker B9, which no longer exists. Which join returns loan 104 with a NULL broker?","options":["`INNER JOIN`","`LEFT JOIN`","`RIGHT JOIN` from Loan to Broker","None of them"],"answer":1,"why":"INNER drops it because there is no match. LEFT keeps every loan. RIGHT keeps every broker, so loan 104 would not appear."},{"q":"You need every broker, including those with no loans, and loan details where they exist. What is the best fit?","options":["`Loan INNER JOIN Broker`","`Broker LEFT JOIN Loan`","`Loan LEFT JOIN Broker`","`Loan CROSS JOIN Broker`"],"answer":1,"why":"The table whose rows must all survive goes on the preserved side. `Broker LEFT JOIN Loan` keeps brokers with no loans, such as Chen."}],"cheat":[{"rule":"Pick the join by what should happen to rows with no partner.","why":"INNER drops them, LEFT/RIGHT keep one side, FULL keeps both."},{"rule":"Filter the right-hand table of a LEFT JOIN in `ON`, not `WHERE`.","why":"A WHERE on the right table deletes the NULL rows the join kept, turning it into an INNER JOIN."},{"rule":"Read unmatched rows as NULL, not as missing rows.","why":"Outer joins return a row either way; the partner columns are just blank."},{"rule":"Put the must-keep table on the preserved side.","why":"Switching LEFT and RIGHT changes which table keeps its unmatched rows."}]},"nulls":{"quiz":[{"q":"`SELECT BorrowerId FROM dbo.Borrower WHERE State = NULL` returns what?","options":["Borrowers with no state","Zero rows, no error","All borrowers","An error"],"answer":1,"why":"`State = NULL` is UNKNOWN for every row, and WHERE keeps only TRUE rows. Use `IS NULL` to find blanks."},{"q":"You want everyone outside NSW, including borrowers with no state. Which is correct?","options":["`WHERE State \u003c> 'NSW'`","`WHERE State \u003c> 'NSW' OR State IS NULL`","`WHERE NOT State = NULL`","`WHERE State NOT IN ('NSW')` only"],"answer":1,"why":"`NULL \u003c> 'NSW'` is UNKNOWN, so those rows vanish. Adding `OR State IS NULL` brings the blanks back."},{"q":"Eight borrowers, six have an Income. How does `AVG(Income)` compare with `AVG(ISNULL(Income, 0))`?","options":["They are equal","The first averages the six known; the second is lower because blanks count as zero","The first errors because of NULLs","The second ignores NULLs"],"answer":1,"why":"Aggregates skip NULLs. Turning NULL into 0 pretends those borrowers earn nothing, which drags the average down and changes the question."},{"q":"`WHERE BrokerId NOT IN (SELECT BrokerId FROM x)` returns no rows, and x has one NULL. Why?","options":["NOT IN is not supported","A comparison with NULL is UNKNOWN, so no row can be TRUE","NULL equals every value","x is empty"],"answer":1,"why":"NOT IN expands to a chain of `\u003c>` joined by AND, and the NULL term is UNKNOWN. Use `NOT EXISTS` instead."},{"q":"`SELECT 100 / NULLIF(@Term, 0)` runs with `@Term = 0`. What comes back?","options":["Error 8134, divide by zero","NULL","0","100"],"answer":1,"why":"NULLIF turns the 0 into NULL, and 100 divided by NULL is NULL. No error, so the rest of the query still runs."}],"cheat":[{"rule":"Test with `IS NULL` or `IS NOT NULL`, never `= NULL`.","why":"Any normal comparison with NULL is UNKNOWN, and WHERE keeps only TRUE rows."},{"rule":"Add `OR col IS NULL` whenever a negative test should include blanks.","why":"`\u003c>` and NOT silently drop NULL rows because UNKNOWN is not TRUE."},{"rule":"Use `NOT EXISTS`, not `NOT IN`, against columns that may hold NULL.","why":"One NULL in a NOT IN list makes every row UNKNOWN and returns nothing."},{"rule":"Use `COUNT(*)` for rows and `COUNT(col)` for filled-in values.","why":"COUNT(col) skips NULLs; they are different facts."},{"rule":"Build text with `CONCAT_WS` (2017+), not `+`.","why":"With `+`, one NULL makes the whole string NULL."},{"rule":"Divide by `NULLIF(col, 0)`, not by the bare column.","why":"Because one zero stops the whole query with error 8134. NULLIF makes just that row NULL."}]},"mindset":{"quiz":[{"q":"You must give 50,000 overdue loans a 2% fee. Which approach fits the design mindset?","options":["A cursor updating one loan per loop","One `UPDATE` with a `WHERE` on the status","An app loop sending 50,000 updates","A trigger per row"],"answer":1,"why":"Describe the result for all rows at once. SQL Server handles many rows in one statement far better than paying per-row overhead 50,000 times."},{"q":"Your query is fast on 1,000 test rows. Why is that not proof it will stay fast?","options":["Test data is always cached","Scans and row-versus-row comparisons grow much faster than seeks as data grows","Small tables skip the optimiser","Indexes stop working at scale"],"answer":1,"why":"A seek barely notices growth, a scan grows in step, and compare-every-row designs grow with the square. Test with production-sized data."},{"q":"An import script bypasses the app and inserts a loan with a negative amount. What would have stopped it?","options":["Validation in the app","A `CHECK (Amount > 0)` constraint","A faster index","A shorter transaction"],"answer":1,"why":"App rules only guard the app. Constraints are checked for every writer, including imports and fix scripts."},{"q":"Why should a transaction avoid waiting on a person or a web call?","options":["Web calls cannot be rolled back","Write locks are held until COMMIT, so others wait","It uses more disk","It stops statistics updating"],"answer":1,"why":"Locks last until commit or rollback. Do slow preparation first, then open the transaction, write and commit quickly."}],"cheat":[{"rule":"Think in sets: one statement for all rows, loops last.","why":"SQL Server is built for many rows at once; a loop pays per-row overhead."},{"rule":"Make rules constraints, not just app checks.","why":"Every importer, script and future app gets checked too."},{"rule":"Measure logical reads before and after a change.","why":"Gut feel about performance is often wrong; plans and reads show what happened."},{"rule":"Keep transactions short; prepare first, then write and commit.","why":"Write locks are held until commit and block other sessions."},{"rule":"Make every deploy safe to rerun and to roll back.","why":"A deploy that fails halfway needs an existence check and a tested rollback script."}]},"integrity":{"quiz":[{"q":"A column is `Status VARCHAR(20) NOT NULL DEFAULT 'Draft'`. An INSERT explicitly supplies `NULL` for Status. What happens?","options":["Status becomes Draft","The insert is rejected by NOT NULL","Status stays NULL silently","The default is ignored and the row is skipped"],"answer":1,"why":"DEFAULT only fills a gap when the column is left out. An explicit NULL stays NULL, then NOT NULL rejects it."},{"q":"`CHECK (ApprovedDate >= AppliedDate)` and a loan with NULL `ApprovedDate`. What happens?","options":["Rejected, because NULL is not valid","Accepted, because CHECK only rejects FALSE","SQL Server fills today’s date","It depends on the index"],"answer":1,"why":"NULL makes the test UNKNOWN, and CHECK lets UNKNOWN through. Add NOT NULL if a value is required."},{"q":"After a bulk load, a foreign key shows `is_not_trusted = 1`. What is the real cost?","options":["New rows are no longer checked","Bad rows may exist and the optimiser ignores the constraint","The table becomes read-only","The key is dropped"],"answer":1,"why":"Enabled means new rows are checked; trusted means all existing rows were verified too. Untrusted loses the safety and the join-elimination speed."},{"q":"You delete borrower 5001 and the delete is very slow. `Loan.BorrowerId` has a foreign key but no index. Why?","options":["Foreign keys are always slow","SQL Server must scan Loan to check no child rows exist","The parent key is not unique","Deletes need a table lock"],"answer":1,"why":"SQL Server indexes the parent key but not the child column. Without an index, checking for children scans the whole child table."}],"cheat":[{"rule":"If it must always be true, make it a constraint.","why":"Imports, fix scripts and future apps skip app code; constraints check every row."},{"rule":"Name every constraint: `PK_`, `UQ_`, `FK_`, `CK_`, `DF_`.","why":"System-generated names differ per server and break deploy scripts."},{"rule":"Index every foreign key column on the child side.","why":"Parent deletes and key updates otherwise scan the whole child table."},{"rule":"Re-trust after `NOCHECK` or bulk loads with `WITH CHECK CHECK CONSTRAINT`.","why":"Untrusted constraints may hide bad rows and are ignored by the optimiser."},{"rule":"Prefer `NO ACTION` over `CASCADE` for money data.","why":"CASCADE can silently wipe years of child rows from one mistaken delete."}]},"speed":{"quiz":[{"q":"A cursor updates 50,000 arrears loans one at a time. Why is a single set-based `UPDATE` faster?","options":["Cursors are banned","One statement avoids 50,000 rounds of per-statement overhead","Set-based code skips the WHERE clause","Cursors lock fewer rows"],"answer":1,"why":"Each cursor iteration pays statement and logging overhead. One set-based statement lets SQL Server process all rows together."},{"q":"Your query calls a scalar function per row on 9,000 rows and cannot run in parallel. What is the usual fix?","options":["Add more CPU cores","Rewrite it as an inline table-valued function with `CROSS APPLY`","Add `SELECT *`","Raise the cost threshold"],"answer":1,"why":"A non-inlined scalar function runs once per row and blocks parallelism. An inline TVF is merged into the plan like a view."},{"q":"`SELECT DISTINCT l.LoanId FROM Loan l JOIN Fee f ...` is used to find loans with at least one fee. What is better?","options":["Add another DISTINCT","`WHERE EXISTS (SELECT 1 FROM Fee ...)`","Use `GROUP BY` on every column","Use a cursor"],"answer":1,"why":"The join multiplies rows and DISTINCT sorts them away again. EXISTS asks the real question and stops at the first match."},{"q":"November loans were loaded yesterday but a query on them gets a terrible plan. What should you suspect?","options":["Too many indexes","Stale statistics","A missing primary key","A page split"],"answer":1,"why":"Statistics say how many rows have each value. If they predate the load, SQL Server plans as if there are almost none."}],"cheat":[{"rule":"Read the actual execution plan before changing anything.","why":"It shows scans, fat arrows and costly steps so you fix the real problem."},{"rule":"Replace cursors and loops with one set-based statement.","why":"Set-based work avoids per-row overhead."},{"rule":"Prefer inline TVFs over scalar functions in big queries.","why":"Scalar functions run per row and can block parallel plans; inline TVFs merge into the plan."},{"rule":"Select only the columns you need, not `SELECT *`.","why":"Fewer columns means less data moved and lets a narrow index cover the query."},{"rule":"Use `EXISTS` instead of `JOIN` plus `DISTINCT` for yes/no questions.","why":"It avoids multiplying rows then sorting duplicates away."}]},"patterns":{"quiz":[{"q":"What is the key difference between `SUM(Amount) OVER (PARTITION BY AppId)` and `GROUP BY AppId`?","options":["OVER is slower but identical","OVER keeps every row and adds the group total beside it","GROUP BY keeps every row","OVER needs a join"],"answer":1,"why":"GROUP BY collapses each group into one row. A window function keeps the individual rows and writes the group answer onto each."},{"q":"`WHERE ApplicantId NOT IN (SELECT ApplicantId FROM Liability)` returns nothing. One liability row has a NULL `ApplicantId`. What is the fix?","options":["Use `NOT EXISTS`","Add `DISTINCT`","Use `ORDER BY`","Convert to `UNION`"],"answer":0,"why":"NOT IN with a NULL in the list becomes UNKNOWN for every row. NOT EXISTS compares row by row and is not fooled by a NULL."},{"q":"You need the top 2 liabilities per application. Which pattern fits?","options":["A plain `GROUP BY`","`DISTINCT`","`CROSS APPLY` with a `SELECT TOP (2) ... ORDER BY` inside","A scalar function"],"answer":2,"why":"APPLY runs the small query once per outer row, using that row’s AppId, so TOP and ORDER BY apply per group."},{"q":"You delete duplicates with `ROW_NUMBER() OVER (PARTITION BY Email ORDER BY CreatedDate DESC)` in a CTE and `DELETE ... WHERE rn > 1`. What remains?","options":["The oldest row per Email","No rows","Every row","The newest row per Email"],"answer":3,"why":"Numbering is newest first, so number 1 is the newest copy. Everything with rn greater than 1 is deleted, leaving one row per Email."}],"cheat":[{"rule":"Use `OVER (PARTITION BY ...)` when you need totals without collapsing rows.","why":"Every row stays and gets the group answer beside it."},{"rule":"Dedupe with `ROW_NUMBER`, then delete where `rn > 1` through the CTE.","why":"Each copy gets its own number, so you keep exactly one."},{"rule":"Use `CROSS APPLY` for top N per group.","why":"The inner query runs per outer row and can reference it."},{"rule":"Write `NOT EXISTS`, not `NOT IN`, for anti-joins.","why":"A single NULL in a NOT IN list silently returns zero rows."},{"rule":"Use `OUTPUT` to capture old and new values from a change.","why":"It gives an audit trail without a second query."}]},"windows":{"quiz":[{"q":"Three brokers tie for 2nd place on money lent. Which function gives them rank 2, 2, 2 and the next broker rank 5?","options":["`ROW_NUMBER`","`RANK`","`DENSE_RANK`","`NTILE`"],"answer":1,"why":"RANK repeats on ties then skips numbers. DENSE_RANK would give 2, 2, 2, 3. ROW_NUMBER never repeats."},{"q":"You add `SUM(Amount) OVER (ORDER BY PaidDate)` with no frame. Two payments share a date. What happens?","options":["Each shows its own running total","An error is raised","Both show the same total, including the later same-day row","The second is skipped"],"answer":2,"why":"The default frame is RANGE, which includes all rows tied on the ORDER BY value. Use `ROWS UNBOUNDED PRECEDING` plus a unique order for a true running total."},{"q":"`LAST_VALUE(Volume) OVER (ORDER BY LoanMonth)` returns the current row’s value, not the last one. Why?","options":["LAST_VALUE is buggy","ORDER BY is ignored","The default frame ends at the current row","It needs PARTITION BY"],"answer":2,"why":"With ORDER BY and no frame, the window stops at the current row. Use `ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING`, or FIRST_VALUE with reversed order."},{"q":"You want the top 3 loans per broker. Why does `WHERE ROW_NUMBER() OVER (...) \u003c= 3` fail with Msg 4108?","options":["Window functions only work in SELECT or ORDER BY, because WHERE runs earlier","ROW_NUMBER needs GROUP BY","The limit must be 2","The column is NULL"],"answer":0,"why":"Window values are computed in the SELECT step, after WHERE. Number rows in a CTE, then filter on the number outside."}],"cheat":[{"rule":"Always write the frame: `ROWS UNBOUNDED PRECEDING` for running totals.","why":"The hidden default RANGE frame groups ties and is slower in row mode."},{"rule":"Make window `ORDER BY` unique with a tiebreaker like the key.","why":"Tied rows can be ordered arbitrarily, so results may change between runs."},{"rule":"Filter window results in an outer query, never in `WHERE`.","why":"Windows are computed at SELECT, after WHERE has finished."},{"rule":"Use `100.0` and `col * 1.0` for percentages and averages.","why":"Integer arithmetic truncates the result."},{"rule":"Add a POC index: partition columns, order columns, then `INCLUDE`.","why":"Rows arrive pre-sorted, so the plan skips the Sort and its memory grant."}]},"ctes":{"quiz":[{"q":"A CTE that scans 1,000,000 loans is referenced three times in one statement. What happens?","options":["It runs once and the result is reused","SQL Server pastes it in at each use, so the work may repeat","It is cached in tempdb automatically","It fails"],"answer":1,"why":"A CTE is a named subquery, not saved data. For a result needed several times, load a #temp table once."},{"q":"You create `CREATE VIEW dbo.vLoan AS SELECT * FROM dbo.Loan`, then add a column to Loan. What does the view show?","options":["The new column automatically","Not the new column until refreshed","An error immediately","Only the new column"],"answer":1,"why":"A view saves its column list at creation time. Name the columns and use `WITH SCHEMABINDING`, or run `sp_refreshview`."},{"q":"Why is an inline table-valued function usually better than a multi-statement one?","options":["It can use loops","It stores data permanently","The optimiser sees inside it and uses real statistics","It ignores parameters"],"answer":2,"why":"An inline TVF is expanded into the query like a view with parameters. A multi-statement TVF is a black box with a fixed row-count guess."},{"q":"What does `WITH SCHEMABINDING` on a view do for you?","options":["Speeds up every query","Stores the view’s rows","Disables the optimiser","Refuses table changes that would break the view, at deploy time"],"answer":3,"why":"Dropping a column the view uses is refused with a clear error, instead of breaking a report later. Storing rows needs an indexed view."}],"cheat":[{"rule":"Use a CTE for readability, a `#temp` table for reuse.","why":"A CTE re-runs at every reference; a #temp table does the work once and has statistics."},{"rule":"Never `SELECT *` in a view; name the columns.","why":"A star view freezes the column list at creation and goes stale."},{"rule":"Add `WITH SCHEMABINDING` to important views and functions.","why":"Breaking table changes fail at deploy with a clear error."},{"rule":"Keep view nesting to one or two levels.","why":"Every layer is expanded into one huge query, and the optimiser may give up and pick a poor plan."},{"rule":"Prefer inline TVFs over multi-statement functions.","why":"Multi-statement ones get a fixed row-count guess and hide their work from the optimiser."}]},"sargable":{"quiz":[{"q":"A report filters loans with `WHERE YEAR(CreatedDate) = 2026` and there is an index on `CreatedDate`. Why is it slow?","options":["SQL Server must compute `YEAR()` for every row before comparing, so it scans instead of seeking","YEAR returns text, so it can never match a date","Indexes only work on columns that are also in the SELECT list","YEAR is slow itself, but the index is still used for a seek"],"answer":0,"why":"The index is sorted by the raw date, not by `YEAR(date)`. With the column wrapped in a function, the engine has to compute it row by row, so the seek becomes a scan."},{"q":"Which rewrite lets SQL Server seek on `CreatedDate` for all of 2026?","options":["`WHERE CreatedDate LIKE '%2026%'`","`WHERE CreatedDate >= '20260101' AND CreatedDate \u003c '20270101'`","`WHERE CONVERT(varchar(4), CreatedDate, 120) = '2026'`","`WHERE DATEPART(year, CreatedDate) = 2026`"],"answer":1,"why":"A range on the bare column follows the index signposts straight to the 2026 rows. The other three wrap the column in a function or string pattern, so they scan."},{"q":"A query passes an `NVARCHAR` parameter and compares it to a `VARCHAR` column. What usually happens?","options":["The parameter is converted down to `VARCHAR` and the seek still works","SQL Server throws a type-mismatch error","The column side is converted up to `NVARCHAR` for every row, so you usually get a scan","Nothing: the types are treated as identical"],"answer":2,"why":"`NVARCHAR` ranks higher than `VARCHAR`, so the column values get converted. That is a function on the column in disguise. Match parameter types to column types."},{"q":"You compare the logical reads of the two versions of the date query. What does a large drop in reads show?","options":["The server was less busy the second time","The query returned fewer rows","The data was cached in memory","Fewer pages were touched because the engine navigated the B-tree instead of reading everything"],"answer":3,"why":"A seek reads only the pages holding matching rows. A scan reads the whole index. Logical reads are stable, so the drop reflects real work saved."}],"cheat":[{"rule":"Never wrap an indexed column in a function inside `WHERE`.","why":"The engine must compute the function per row before comparing, which turns a seek into a scan."},{"rule":"Rewrite date filters as `>= start AND \u003c next_start` ranges.","why":"A range on the raw column uses the index order and follows the signposts directly."},{"rule":"Match parameter data types to column data types exactly.","why":"A higher-ranked type on the parameter makes SQL Server convert the column, which usually scans."},{"rule":"Move the calculation to the other side of the comparison.","why":"Compute on the constant or parameter once, and leave the column untouched so the index stays usable."}]},"triage":{"quiz":[{"q":"You want to compare two versions of a slow query. Which measure is the most reliable?","options":["Logical reads from `SET STATISTICS IO ON`","Wall-clock duration of one run","How fast it feels in the app","Whichever ran first after a restart"],"answer":0,"why":"Duration shifts with cache state and server load. Logical reads track the actual work and stay the same run to run."},{"q":"Session 74 is blocked by 61, and 61 is blocked by 52. Session 52 is not blocked and shows as sleeping with an open transaction. What is the right move?","options":["Kill session 74, since it is at the back of the queue","Fix or end the transaction held by 52, the head blocker","Add an index to the table 74 is querying","Restart the instance"],"answer":1,"why":"The head blocker is the cause. Killing the waiters just creates new ones. A forgotten open transaction on 52 holds the locks everyone else is waiting for."},{"q":"Why might you not find a sleeping head blocker by looking only in `sys.dm_exec_requests`?","options":["That DMV only lists blocked sessions","Sleeping sessions are hidden from all DMVs","A sleeping session has no active request, so it only appears as someone else’s `blocking_session_id`","The DMV is cleared every minute"],"answer":2,"why":"`sys.dm_exec_requests` lists running requests. An idle session holding an open transaction has none, so you spot it as the id other rows point at."},{"q":"The top wait type on the server is 38% of total wait time. What should you do with that fact?","options":["Ignore it, waits are always normal","Add memory straight away","Clear the wait stats and move on","Use it to decide where to look first, then find the queries causing it"],"answer":3,"why":"Aggregate waits tell you what the server spends its time waiting on, so they point the investigation. They do not prove the fix on their own."}],"cheat":[{"rule":"Measure logical reads with `SET STATISTICS IO, TIME ON`, not by feel.","why":"Reads are stable across runs. Duration depends on cache and load."},{"rule":"Find the head blocker, not the longest waiter.","why":"The head blocker is not blocked itself. Fixing it clears the whole queue."},{"rule":"Check for sleeping sessions with open transactions.","why":"A forgotten uncommitted transaction holds locks while looking idle."},{"rule":"Start from wait stats to see where the server spends its time.","why":"They show whether the pain is CPU, I/O, locks or memory before you dig into queries."},{"rule":"Turn on Query Store so plan history survives restarts.","why":"The plan cache is lost on restart and memory pressure; Query Store keeps it."}]},"plans":{"quiz":[{"q":"An operator shows an estimate of 1 row but 100,000 actual rows. Why does that matter?","options":["Every plan choice (seek vs scan, join type, memory grant) was made to fit the estimate, so the plan may be badly wrong","It only changes how the plan looks, not how it runs","SQL Server automatically re-plans mid-query to fix it","It means the query returned wrong results"],"answer":0,"why":"The optimizer picks the plan before running. A recipe built for 1 row, repeated for 100,000 rows, is slow and can spill. This is the root of most bad plans."},{"q":"You need to see where a long-running `DELETE` would spend its effort, without actually running it. Which do you use?","options":["An actual plan","An estimated plan","Live Query Statistics","`SET STATISTICS XML ON`"],"answer":1,"why":"An estimated plan is built without running the query, so it is safe for dangerous statements. The other options run the query."},{"q":"The plan says Query 1 costs 5% of the batch and Query 2 costs 95%. Which is the correct response?","options":["Tune Query 2 only, since the plan has spoken","Cost % is exact, so trust it","Treat cost % as a hint and confirm with `SET STATISTICS IO, TIME ON`","Rewrite both without measuring"],"answer":2,"why":"Cost % is an estimate made before anything ran. A scalar UDF can look nearly free to the optimizer yet run per row. Real reads and time tell the truth."},{"q":"A seek shows Number of Rows Read = 50,000 but Actual Number of Rows = 10. What is happening?","options":["Nothing, a seek always reads few rows","The table has no index","The query returned duplicates","The seek predicate only narrowed to a wide range, and a residual predicate filtered most rows out, so it does nearly a scan’s work"],"answer":3,"why":"A Seek Predicate jumps to a range, then the Predicate checks every row in it. Reading 50,000 to keep 10 means the index key does not match the filter well."}],"cheat":[{"rule":"Compare estimated and actual rows on every operator.","why":"A big gap marks where the plan went wrong. Everything to its left inherited the bad guess."},{"rule":"Tune with actual plans; use estimated plans only when you cannot run it.","why":"Estimated plans show guesses only. Actual plans add real row counts."},{"rule":"Open the SELECT operator’s properties first.","why":"It holds the memory grant, parallelism and warnings for the whole query."},{"rule":"Check Number of Executions on the inner side of Nested Loops.","why":"A cheap step repeated 500,000 times is expensive."},{"rule":"Treat cost % as a hint and confirm with `STATISTICS IO, TIME`.","why":"Cost % is an estimate computed before the query runs and can be badly wrong."}]},"statistics":{"quiz":[{"q":"A histogram step covers ages 26 to 29, and you query `WHERE Age = 27`, which is not the step’s `RANGE_HI_KEY`. How does SQL Server estimate the rows?","options":["It uses `AVG_RANGE_ROWS` for that step, an average guess for any in-between value","It reads the table to count them exactly","It always guesses 1 row","It uses `EQ_ROWS` of the next step"],"answer":0,"why":"Only the step’s top value is known exactly. Values between steps get `RANGE_ROWS / DISTINCT_RANGE_ROWS`, an average that can miss for unusual values."},{"q":"A table has 5 million orders, about 2,000 added per day, and stats were last updated 11 days ago. Users query today’s orders and get a poor plan. What is the likely cause?","options":["The table is too small for statistics","The histogram does not cover the newest values (the ascending key problem)","The index is fragmented","`AUTO_CREATE_STATISTICS` is off"],"answer":1,"why":"New dates sit past the last histogram step until the next update. The legacy estimator guesses about 1 row for them, which leads to lookups and small memory grants."},{"q":"Why is the 20% change rule a problem on a billion-row table, and what replaced it?","options":["It updates too often; a fixed 500 rows replaced it","It never updates; trace flags are required forever","It waits for 200 million changes; the threshold now scales down with table size (`SQRT(1000 * rows)`, level 130+)","It updates only at midnight"],"answer":2,"why":"With the old rule, new data could be invisible to the histogram for weeks. From compatibility level 130 the threshold shrinks relative to table size, so big tables refresh sooner."},{"q":"Broker B777’s 5,000 loans were loaded together and sit in a few pages. Default sampling gives wildly wrong estimates. What helps?","options":["Turn off `AUTO_UPDATE_STATISTICS`","Lower the compatibility level","Reorganize the index","`UPDATE STATISTICS ... WITH FULLSCAN` (or a bigger persisted sample)"],"answer":3,"why":"Sampling reads some pages and scales up, so clumped values can be missed or over-counted. A bigger sample or `FULLSCAN` reads enough to see them."}],"cheat":[{"rule":"Keep `AUTO_CREATE_STATISTICS` and `AUTO_UPDATE_STATISTICS` on.","why":"They are the safety net. Anything your job forgets would otherwise stay stale."},{"rule":"Run `UPDATE STATISTICS` after big loads.","why":"A large import may not trip the automatic threshold yet, so plans ignore the new rows."},{"rule":"Refresh date and IDENTITY column stats more often on big tables.","why":"New rows land past the last histogram step, so the newest data gets only a guess."},{"rule":"Use `FULLSCAN` or `PERSIST_SAMPLE_PERCENT` for skewed or clumped data.","why":"A small sample can miss or over-count values packed into few pages."},{"rule":"Turn on Query Store before raising the compatibility level.","why":"A new CE helps most queries but regresses a few. Query Store lets you fix just those."}]},"sniffing":{"quiz":[{"q":"`usp_LoansByState` is fast for TAS but crawls for NSW, and the code never changes. What is the most likely cause?","options":["The cached plan was built for the first parameter value and is reused for all","NSW is a reserved word","The proc is recompiled on every call","The server clock is wrong"],"answer":0,"why":"The first call compiles a plan for its value and later calls reuse it. A lookup-by-lookup plan suits 1,200 rows but is terrible for 1.2 million."},{"q":"Which fix gives the right plan for the specific value passed each call, at the cost of some CPU per call?","options":["`OPTION (OPTIMIZE FOR UNKNOWN)`","`OPTION (RECOMPILE)`","Clearing the plan cache nightly","Adding more RAM"],"answer":1,"why":"`RECOMPILE` builds a fresh plan every call using the actual value. `OPTIMIZE FOR UNKNOWN` gives one average plan that fits neither extreme well."},{"q":"You run `DBCC FREEPROCCACHE` and the proc is fast again for a while. Is the problem fixed?","options":["Yes, permanently","Yes, because skewed data was removed","No, the next call that compiles just sniffs a new value and the problem can return","Only for NSW"],"answer":2,"why":"Clearing the cache only picks a new first caller. If a rare value compiles the plan, the same skew problem comes back."},{"q":"What does Parameter Sensitive Plan optimization (SQL Server 2022, compatibility level 160) do?","options":["Removes all statistics","Forces one plan forever","Disables parameter sniffing entirely","Caches several plans per query for different parameter value ranges"],"answer":3,"why":"PSP lets one query keep a few plan variants and picks one by the value passed. It solves the simple skew cases without code changes."}],"cheat":[{"rule":"Suspect sniffing when a proc is sometimes fast, sometimes slow, same code.","why":"The cached plan was built for one value and suits others badly."},{"rule":"Use `OPTION (RECOMPILE)` for infrequent or reporting procs.","why":"It builds the right plan per value, at small CPU cost that rarely matters when calls are few."},{"rule":"Split known-skewed values into separate sub-procs.","why":"Each branch caches its own plan suited to its data size."},{"rule":"Do not rely on clearing the plan cache as a fix.","why":"Whichever value runs first compiles the next plan, so the issue can return."},{"rule":"On SQL Server 2022, try compatibility level 160 for simple skew.","why":"PSP caches multiple plans per query automatically."}]},"querystore":{"quiz":[{"q":"A query was 50 ms for months and is 8 seconds today. No code changed. What does Query Store help you do?","options":["See both plans for the query side by side and force the good one","Delete the statistics","Roll back the SQL Server version","Rewrite the query automatically"],"answer":0,"why":"Query Store keeps each plan the query used plus runtime stats. You can compare them and use `sp_query_store_force_plan` to pin the good plan."},{"q":"Query Store silently stops recording new data. Which is a common cause?","options":["Someone enabled `CAPTURE_MODE = AUTO`","It ran out of storage and switched to `READ_ONLY`","It only records on weekends","The database was restored"],"answer":1,"why":"When storage is full and cleanup can’t keep up, it flips to `READ_ONLY` without an error. Alert on `actual_state_desc` not being `READ_WRITE`."},{"q":"You forced plan A, then someone dropped the index plan A needs. What happens?","options":["The query errors out","The index is recreated automatically","Forcing fails quietly, SQL Server picks its own plan, and the failure is only noted in the plan’s columns","The forced plan keeps working from a cache"],"answer":2,"why":"The forced plan cannot be followed without its index, so SQL Server compiles a normal plan and records `last_force_failure_reason_desc`. Review forced plans regularly."},{"q":"You cannot change the app’s SQL but need `OPTION (RECOMPILE)` on one query. What fits?","options":["Plan forcing","Dropping Query Store","Editing the plan cache","Query Store hints with `sp_query_store_set_hints` (SQL Server 2022+ and Azure SQL)"],"answer":3,"why":"Query Store hints attach a hint to a query id without touching code. Forcing pins a plan, which is a different tool for a different problem."}],"cheat":[{"rule":"Use `QUERY_CAPTURE_MODE = AUTO` for production.","why":"`ALL` stores thousands of one-off queries and can fill the store."},{"rule":"Alert when `actual_state_desc` is not `READ_WRITE`.","why":"A full store silently stops recording with no error."},{"rule":"Review forced plans monthly via `last_force_failure_reason_desc`.","why":"Forcing can quietly stop working, for example if its index was dropped."},{"rule":"Fix the root cause, then unforce the plan.","why":"A forced plan is frozen, so the optimizer cannot adapt as data grows."},{"rule":"Keep Query Store on in production, and on before upgrades.","why":"Overhead is small, and it is your baseline for finding regressions after a compat level change."}]},"spills":{"quiz":[{"q":"A Sort has a yellow warning triangle: it used tempdb. What most likely caused it?","options":["The memory grant was sized from an estimate that was too low","The disk is full","The index is unique","The query uses `ORDER BY`"],"answer":0,"why":"The grant is booked before running, based on expected rows. If real rows are far higher, the sort runs out of memory and spills to disk."},{"q":"What is the downside of a memory grant that is far too big?","options":["The query fails","Unused memory sits idle while other queries queue for it","It forces a spill","Nothing, extra is free"],"answer":1,"why":"Granted memory is reserved even if unused, so other queries may wait on `RESOURCE_SEMAPHORE`. Over-granting hurts concurrency just as under-granting hurts speed."},{"q":"Where should you look first to fix repeated spills in one plan?","options":["Server hardware only","The network","The row estimate: statistics, sargability, `#temp` instead of `@table`","Collation settings"],"answer":2,"why":"The grant comes from the estimate, so a better estimate gives a better grant. Fresh statistics and sargable filters improve it."},{"q":"Which DMV shows queries holding or waiting for memory grants right now?","options":["`sys.dm_os_wait_stats`","`sys.indexes`","`sys.dm_db_missing_index_details`","`sys.dm_exec_query_memory_grants`"],"answer":3,"why":"It lists requested, granted and used memory per session, so you can see who waits for a grant and who got far more than they used."}],"cheat":[{"rule":"Spot spills via the yellow warning on Sort or Hash Match.","why":"It says the operator used tempdb for lack of memory."},{"rule":"Fix spills by fixing the row estimate.","why":"Grants are sized from estimated rows, so better estimates give properly sized grants."},{"rule":"Prefer `#temp` tables over `@table` for large sets.","why":"`#temp` gets statistics, so estimates and grants are more accurate."},{"rule":"Watch for `RESOURCE_SEMAPHORE` waits.","why":"They mean queries are queueing for memory grants."}]},"indexing":{"quiz":[{"q":"A query selects `Amount, BorrowerId` with `WHERE Status = 'Open'` and uses an index on `(Status)` only. Matching rows cost a lot. Why?","options":["Each row needs a Key Lookup into the clustered index to get the missing columns","Indexes cannot filter on text","The clustered index is disabled","`Status` is too short to index"],"answer":0,"why":"A nonclustered index holds only its key plus the clustered key. Other columns require a trip back to the table per row. `INCLUDE (Amount, BorrowerId)` removes those trips."},{"q":"For `WHERE Status = 'Open' AND CreatedDate > @d`, which key order gives the tightest seek?","options":["`(CreatedDate, Status)`","`(Status, CreatedDate)`","Two separate single-column indexes always beat both","Order does not matter"],"answer":1,"why":"Equality column first, range column last. With `(CreatedDate, Status)` the seek only narrows on the date, then checks `Status` row by row."},{"q":"An index has thousands of updates and near-zero seeks or scans in `sys.dm_db_index_usage_stats`. What is it?","options":["Essential, as updates prove it is used","A columnstore index","A strong candidate to drop (after checking a full business cycle)","A filtered index"],"answer":2,"why":"Every write must maintain the index, so lots of writes with no reads is pure cost. Still confirm over a full cycle, because a rare report may use it."},{"q":"The missing-index DMV suggests a new index with a high impact number. Should you create it as-is?","options":["Yes, it is calculated for the whole workload","Yes, but only on Mondays","No, missing-index data is always wrong","No, it is a hint for one query, ignores existing indexes and write cost, and often suggests near-duplicates"],"answer":3,"why":"Suggestions are designed per query in isolation. Review them against current indexes and consider widening an existing one instead."}],"cheat":[{"rule":"Put equality columns first in the key, range columns last.","why":"The seek narrows through equalities, then runs one tight range."},{"rule":"Use `INCLUDE` for columns you only select to remove key lookups.","why":"They live in the leaf level so no trip to the clustered index is needed."},{"rule":"Use filtered indexes when queries target a small slice like open loans.","why":"The index is smaller, faster and cheaper to maintain."},{"rule":"Drop indexes that are written to but never read.","why":"Every insert and update pays for them with nothing gained."},{"rule":"Treat missing-index suggestions as hints, not orders.","why":"They ignore existing indexes and write cost, and often produce duplicates."}]},"ixstrategy":{"quiz":[{"q":"Index key `(Broker, Status, Month)`. Query: `Broker = 'B1' AND Status > 'A'` plus `Month = 3`. How far can the seek narrow?","options":["All three columns","Through Broker and the Status range, then `Month` is checked row by row","Only Broker","None, it must scan"],"answer":1,"why":"A seek uses columns left to right while each is an equality. The first range column (Status) is the last one the seek can use. Later columns only filter rows inside it."},{"q":"Why is a Key Lookup plan fine for 20 matching rows but not for 40,000 of 100,000 loans?","options":["Lookups are free until 50,000 rows","SQL Server cannot do lookups on large tables","Lookups cost about 3 reads each, so past a tipping point scanning the table is cheaper","Scans are always slower"],"answer":2,"why":"Each lookup repeats random page reads. Once the matching rows reach roughly a quarter to a third of the table’s page count, reading everything once is cheaper, often sooner than people expect."},{"q":"An index shows zero reads in `sys.dm_db_index_usage_stats`, but the server was restarted 2 days ago. What is the safe conclusion?","options":["Drop it now","It is definitely a duplicate","Rebuild it","Not enough history: the counters reset on restart and rare jobs like quarter-end reports may use it"],"answer":3,"why":"Usage stats reset on restart, and 2 days cannot see a monthly or quarterly job. Check uptime and review over a full business cycle. Also unique indexes enforce rules without reads."},{"q":"Fill factor 70 is set server-wide. Why is that usually a mistake?","options":["It leaves empty space in every index, even ever-increasing and read-only ones that never split","It makes indexes unique","It disables page splits globally for good","It only affects heaps"],"answer":0,"why":"Empty space costs more pages to read and cache. Set fill factor per index only where random inserts cause splits, and measure density before and after."}],"cheat":[{"rule":"Order keys as equality columns, then the range column, then INCLUDE.","why":"Equalities and one range narrow the seek, and INCLUDE covers the select list so there is no key lookup."},{"rule":"Widen an existing index before adding a new one.","why":"One index serving three queries costs less to maintain than three indexes."},{"rule":"Check uptime and a full business cycle before dropping an index.","why":"Usage stats reset on restart and rare reports look unused."},{"rule":"Pick a narrow, unique, static, ever-increasing clustered key.","why":"The key is copied into every nonclustered index, and changing it rewrites them all."},{"rule":"Set fill factor per index, not server-wide.","why":"Only random-insert indexes need free space. Elsewhere it just wastes pages."}]},"columnstore":{"quiz":[{"q":"Why does a columnstore segment compress so well?","options":["It deletes duplicate rows","It holds one column, so values are similar and dictionary, bit-packing and run-length tricks work","It stores only the first 100 rows","It uses the same format as a heap"],"answer":1,"why":"Each segment holds a single column, so values look alike. Alike values squash down far smaller than whole rows mixing every type."},{"q":"Fact data is loaded in random date order. A report asks for March only. What happens?","options":["Rowgroups for other months are skipped for free","The query uses a seek","Segment elimination barely helps, since every rowgroup’s min/max spans the whole year","The data is auto-sorted"],"answer":2,"why":"Elimination relies on each segment’s min and max. If each rowgroup holds all months, none can be skipped. Loading in date order gives tight ranges."},{"q":"You delete 300,000 rows from compressed rowgroups. What actually happens to them?","options":["They are physically removed immediately","They move to the delta store","The index is rebuilt automatically","They are marked in a delete bitmap but still stored and scanned"],"answer":3,"why":"Compressed rowgroups are read-only, so deletes are ticks in a bitmap. The space is not freed until `REORGANIZE` or a rebuild, so watch `deleted_rows`."},{"q":"A job inserts rows one at a time all day into a clustered columnstore table. What is the effect?","options":["Rows pile up in open delta rowgroups, uncompressed with no min/max labels until the tuple mover compresses them","They compress instantly","Inserts are blocked","They go straight to compressed rowgroups"],"answer":0,"why":"Small inserts go to the delta store, an ordinary rowstore b-tree. Only batches of 102,400 rows or more skip it and go straight to compressed rowgroups."}],"cheat":[{"rule":"Use columnstore for big read-heavy analytics, not single-row OLTP.","why":"It reads whole compressed columns fast but has no sorted order for single-row lookups."},{"rule":"Load in batches of 102,400+ rows.","why":"Large batches skip the delta store and go straight to compressed rowgroups."},{"rule":"Load data in date order, or use an ordered clustered columnstore index.","why":"Tight min/max ranges let segment elimination skip most rowgroups."},{"rule":"Watch `deleted_rows`; reorganize or rebuild above about 10%.","why":"Deleted rows still take space and still get scanned."},{"rule":"Confirm the plan shows Batch execution mode.","why":"Row mode on a columnstore scan loses much of the speedup."}]},"joinalgo":{"quiz":[{"q":"A query joins 5 loans to a 40-million-row table that has an index on the join column. Which operator is usually the best fit?","options":["Hash Match, because it handles big tables","Nested Loops, because one side is small and the other has an index to look up in","Merge Join, because indexes always make both sides sorted","All three cost the same, so the choice never matters"],"answer":1,"why":"Nested Loops does one quick index lookup per row on the small side. Hash Match would build and probe a big structure for no reason."},{"q":"An execution plan shows a Hash Match that was given too little memory. What is the likely side effect?","options":["It silently drops rows that don’t fit","It switches itself to a Nested Loops join","It spills to tempdb and gets slower","It sorts the data first for free"],"answer":2,"why":"Hash Match needs a memory grant for its trays. If the grant is too small it spills to tempdb, which is much slower than memory."},{"q":"Why can a Merge Join suddenly become expensive?","options":["Because it needs a memory grant for the build side","Because SQL Server has to add a Sort when the inputs don’t arrive already sorted","Because it only works on tables with fewer than 100 rows","Because it reads every row twice by design"],"answer":1,"why":"Merge Join is cheap when both inputs come sorted from indexes. If SQL Server must add a Sort first, that sort can cost more than the join."},{"q":"The optimiser estimated 10 rows but 1,000,000 arrive and it picked Nested Loops. What went wrong?","options":["Nested Loops can’t run on more than 1,000 rows","A bad row estimate made it choose a strategy meant for small inputs","The join column had no data type","SQL Server ignored your join condition"],"answer":1,"why":"The optimiser plans from its estimate. A wrong estimate picks an operator built for small inputs, then it does a million lookups."}],"cheat":[{"rule":"You write what to join; the optimiser picks the operator.","why":"Nested Loops, Hash Match and Merge Join each win in different situations, so you rarely force one."},{"rule":"Nested Loops: small outer side plus an index on the inner side.","why":"Each outer row costs one index lookup, which is cheap when there are few rows."},{"rule":"Hash Match suits big, unsorted inputs but needs a memory grant.","why":"Too little memory means a spill to tempdb and a slow query."},{"rule":"Merge Join wants both inputs already sorted on the join column.","why":"An extra Sort in the plan can cost more than the join itself."},{"rule":"Wrong join choice? Check row estimates first.","why":"Bad estimates, not the operators themselves, are the usual cause."}]},"splits":{"quiz":[{"q":"Why do inserts into a clustered index keyed on `NEWID()` cause more page splits than an `IDENTITY` key?","options":["GUIDs are larger than INT, so they never fit","Random keys land in the middle of already-full pages, which then have to split","IDENTITY keys are cached, so SQL Server skips the write","GUIDs can’t be sorted, so every page is rebuilt"],"answer":1,"why":"IDENTITY always appends to the last page. Random GUIDs hit pages anywhere in the index, and full pages must split."},{"q":"What does a page split actually do?","options":["Moves half the rows of a full page to a new page, costing extra writes and log","Deletes the oldest rows to make space","Compresses the page so more rows fit","Locks the whole table until it finishes"],"answer":0,"why":"Half the rows move to a brand-new page. That means extra I/O and log, and leaves half-empty pages for later reads to wade through."},{"q":"You must keep a GUID key. What is a sensible way to reduce page splits?","options":["Use `NEWID()` but add `NOLOCK`","Use `NEWSEQUENTIALID()` as the default, or leave free space with a lower `FILLFACTOR`","Store the GUID as text instead","Drop the primary key"],"answer":1,"why":"A sequential GUID is ever-increasing so inserts go at the end. A lower fill factor leaves room on each page so fewer splits happen."},{"q":"After many random inserts, pages are on average about 60% full. What is the main cost?","options":["Data is lost","More pages to read for the same rows, so scans are slower","Queries return rows in random order","Statistics stop updating"],"answer":1,"why":"Partly empty pages hold fewer rows, so every later read touches more pages for the same data."}],"cheat":[{"rule":"Prefer ever-increasing clustered keys like `IDENTITY` or an insert date.","why":"New rows always go on the last page, so pages fill fully and rarely split."},{"rule":"Avoid `NEWID()` as a clustered key.","why":"Random values land mid-index, forcing splits, extra log writes and half-empty pages."},{"rule":"Need a GUID? Use `NEWSEQUENTIALID()`.","why":"It is increasing, so inserts append instead of splitting pages."},{"rule":"Leave room with `FILLFACTOR` when you can’t avoid random inserts.","why":"Free space on each page means an insert doesn’t have to split it straight away."}]},"tempdata":{"quiz":[{"q":"What is the key difference between a #temp table and a table variable (before SQL Server 2019)?","options":["#temp tables can’t be indexed","#temp tables have statistics; table variables don’t, so the optimiser guesses 1 row","Table variables are stored only in memory","#temp tables disappear after each statement"],"answer":1,"why":"Statistics let the optimiser see real row counts. Without them, a big table variable is planned as if it had one row."},{"q":"You join 50,000 rows in a table variable (SQL Server 2016) to dbo.Loan. What is the likely problem?","options":["The query errors with an out-of-rows message","The optimiser expects 1 row and may pick Nested Loops, which is slow for 50,000","The join returns only 1 row","SQL Server converts it to a #temp table automatically"],"answer":1,"why":"With a guess of 1 row, a plan built for tiny input gets a huge one. Use a #temp table, or rely on 2019+ deferred compilation."},{"q":"A transaction inserts a log row into a @table variable, then rolls back. What happens to the row?","options":["It is rolled back with everything else","It survives, which makes table variables handy for logging inside a failed transaction","The ROLLBACK fails","It moves to tempdb permanently"],"answer":1,"why":"Table variables are not affected by ROLLBACK, unlike #temp tables. That quirk is useful for keeping error logs."},{"q":"A CTE is referenced twice in one query. How many times does its query run?","options":["Once, because the CTE is stored","Possibly twice, because a CTE is not materialised","Never; CTEs can only be used once","Once per column selected"],"answer":1,"why":"A CTE is just a named query that is expanded where used. If you need the result twice, put it in a #temp table."}],"cheat":[{"rule":"Use a #temp table when the row count is large or unknown.","why":"It gets statistics, so the optimiser can pick a sensible join."},{"rule":"Use a @table variable for small sets only, or for logging that must survive ROLLBACK.","why":"Contents survive a ROLLBACK, but column statistics are missing."},{"rule":"Start temp-table scripts with `DROP TABLE IF EXISTS #Ids;`.","why":"This makes re-runs safe (SQL Server 2016+)."},{"rule":"Don’t expect a CTE to cache its result.","why":"It is not materialised, so a CTE used twice runs twice."},{"rule":"On SQL Server 2019+ (compatibility level 150), table variables get a better row estimate.","why":"Deferred compilation uses the real row count at first compile, but there are still no column statistics."}]},"types":{"quiz":[{"q":"You add 0.1 to a FLOAT ten times and compare the total to 1. What happens?","options":["Equal, because 10 x 0.1 is 1","Not equal, because 0.1 can’t be stored exactly in binary","An overflow error","Equal only on 64-bit servers"],"answer":1,"why":"FLOAT is binary, and 0.1 has no exact binary form. Tiny errors pile up, so money belongs in `DECIMAL`."},{"q":"A DATETIME column stores '2026-03-31 23:59:59.999'. What actually ends up stored?","options":["The exact value","1 April 2026 00:00:00.000, because DATETIME rounds to about 3 ms steps","30 March 2026","NULL"],"answer":1,"why":"DATETIME rounds milliseconds to end in 0, 3 or 7, so .999 rounds up to midnight and lands on the next day."},{"q":"What is the safest way to filter for everything in March 2026?","options":["`\u003c= '2026-03-31 23:59:59.999'`","`>= '20260301' AND \u003c '20260401'`","`BETWEEN '20260301' AND '20260331'`","`MONTH(CreatedDate) = 3`"],"answer":1,"why":"A half-open range works for every date type and catches the whole last day. BETWEEN can miss it, and wrapping the column in a function blocks index use."},{"q":"An NVARCHAR parameter is compared with an indexed VARCHAR column. Why can this be slow?","options":["NVARCHAR strings are always longer","The column can be converted row by row to the higher type, which often prevents an index seek","SQL Server rejects the comparison","The index is rebuilt each time"],"answer":1,"why":"NVARCHAR outranks VARCHAR, so the column side may be converted. With SQL collations that usually turns a seek into a scan. Match the parameter type to the column."}],"cheat":[{"rule":"Store money in `DECIMAL`, never `FLOAT`.","why":"FLOAT is binary and can’t hold most decimal fractions exactly, so errors build up."},{"rule":"Use `DATETIME2` for new columns, not `DATETIME`.","why":"DATETIME rounds milliseconds and '23:59:59.999' can jump to the next day."},{"rule":"Filter dates with `>= start AND \u003c next start`.","why":"This is safe for every date type and covers the whole last day."},{"rule":"Match parameter types to column types.","why":"A mismatch can convert the column and turn an index seek into a full scan."}]},"dates":{"quiz":[{"q":"A birth date column has no time of day in the business rules. Which type fits best?","options":["`DATETIME`","`DATE`","`DATETIME2(7)`","`VARCHAR(10)`"],"answer":1,"why":"`DATE` is 3 bytes and has no hidden midnight, so `= '20260304'` matches. Text dates sort wrongly and accept nonsense."},{"q":"A British-language login runs `WHERE OldCreated >= '2026-03-01'` on a DATETIME column. What can go wrong?","options":["Nothing; ISO format is always safe","It may be read as year-day-month, giving 3 January","SQL Server refuses to run it","It is read as 1 March, always"],"answer":1,"why":"For DATETIME, 'YYYY-MM-DD' follows the session’s DATEFORMAT. `'20260301'` or a typed DATE parameter is safe everywhere."},{"q":"`DATEDIFF(YEAR, '20251231', '20260101')` returns 1. Why?","options":["It rounds up","It counts calendar year boundaries crossed, not full years","It is a bug fixed in 2022","It counts leap years only"],"answer":1,"why":"DATEDIFF counts boundaries, so one day apart can still be one year. For ages, subtract 1 if the birthday hasn’t occurred yet."},{"q":"Due dates are built with `@due = DATEADD(MONTH, 1, @due)` from a loan settled on 31 January. What happens?","options":["Every due date stays on the 31st","After February it drifts to the 28th forever","It errors in February","It skips February"],"answer":1,"why":"Adding a month to 31 Jan clips to 28 Feb, and chaining keeps the 28th. Use `DATEADD(MONTH, n, @settled)` from the start date instead."}],"cheat":[{"rule":"Use `DATE` when time of day doesn’t matter.","why":"No hidden midnight to break equality checks, and only 3 bytes."},{"rule":"Write literals as 'YYYYMMDD' or 'YYYY-MM-DDThh:mm:ss'.","why":"These read the same under every language and DATEFORMAT."},{"rule":"Remember `DATEDIFF` counts boundaries, not whole units.","why":"Ages and full months need a correction, or an under-18 slips through."},{"rule":"Build schedules from the start date, not the previous due date.","why":"Chaining `DATEADD(MONTH, 1, ...)` loses the 31st once clipped."},{"rule":"Store UTC; convert with `AT TIME ZONE` only for display.","why":"UTC has no daylight-saving jumps so sorting and subtraction stay right."}]},"transactions":{"quiz":[{"q":"With `XACT_ABORT OFF`, a foreign key violation hits the second of three statements in a transaction. What happens by default?","options":["Everything is rolled back automatically","Only the failing statement fails; later statements run and COMMIT saves a partial change","The connection closes","SQL Server retries the statement"],"answer":1,"why":"Many errors abort just the statement. `SET XACT_ABORT ON` makes them roll back the whole transaction."},{"q":"In the standard CATCH block, why is `THROW;` placed after the rollback?","options":["To undo the rollback","To re-raise the original error so the caller knows the work failed","To stop the transaction counting","To clear `@@TRANCOUNT`"],"answer":1,"why":"Without it the error is swallowed and the caller thinks everything worked. Bare `THROW;` keeps the original number, message and line."},{"q":"What does turning on RCSI (`READ_COMMITTED_SNAPSHOT`) change?","options":["Writers no longer lock rows","Readers get the last committed version from the version store and don’t wait for writers","Dirty reads become allowed","Transactions commit faster"],"answer":1,"why":"Readers see a consistent committed copy kept in tempdb. Writers still lock each other, but readers and writers stop blocking."},{"q":"Why use `UPDLOCK, HOLDLOCK` in an upsert's existence check?","options":["To make the SELECT faster","To lock the key range so no other session can insert between the check and the write","To avoid using a transaction","To skip locked rows"],"answer":1,"why":"Without it two sessions can both see 'missing' and both insert. HOLDLOCK locks the range even for rows that don’t exist yet."}],"cheat":[{"rule":"Start every writing proc with `SET XACT_ABORT ON` and `SET NOCOUNT ON`.","why":"Runtime errors then roll back the whole transaction, and extra row-count messages are suppressed."},{"rule":"Use TRY/CATCH: `IF @@TRANCOUNT > 0 ROLLBACK; THROW;`.","why":"Rolls back safely, then passes the real error to the caller."},{"rule":"Turn on RCSI for busy OLTP databases, after checking tempdb.","why":"Readers stop waiting for writers, but old row versions live in tempdb."},{"rule":"Keep `NOLOCK` away from money.","why":"It can read uncommitted rows and skip or repeat rows without any warning."},{"rule":"Upsert with `UPDLOCK, HOLDLOCK` inside a transaction.","why":"Locks the key range so another session can’t slip in between the check and the write."}]},"datafix":{"quiz":[{"q":"You expected 212 rows but the UPDATE inside your transaction changed 640. What should you do?","options":["COMMIT anyway; the fix probably still worked","ROLLBACK and investigate","Run the UPDATE again to be sure","Wait for the locks to expire"],"answer":1,"why":"A count mismatch is the cheapest warning you get. Roll back first, then find out why, before anything is saved."},{"q":"You highlight only the `UPDATE ... SET` lines of a fix script and press F5, missing the next line with `WHERE`. What runs?","options":["Nothing; SSMS needs the full script","Just the highlighted text, so the UPDATE runs on every row and the guard is skipped","The whole script anyway","Only the WHERE line"],"answer":1,"why":"With a selection, F5 runs only that text. Run fix scripts whole, with nothing highlighted, so the WHERE and the guard both run."},{"q":"Why must `SET @Actual = @@ROWCOUNT` come on the very next line after the UPDATE?","options":["`@@ROWCOUNT` is lost when the batch ends","Almost any other statement, like PRINT or BEGIN TRAN, resets it","Variables can’t be set later","It makes the UPDATE faster"],"answer":1,"why":"`@@ROWCOUNT` only describes the most recent statement. Copy it into a variable immediately, then test the variable."},{"q":"An `UPDATE ... FROM ... JOIN` matches two import rows to one loan. What happens?","options":["Error 8672 stops it","It updates the loan once using one of the matches, with no guarantee which","Both values are averaged","The loan is updated twice, in order"],"answer":1,"why":"UPDATE silently picks one match. De-duplicate the source first (for example `ROW_NUMBER()`); MERGE would stop with error 8672 instead."}],"cheat":[{"rule":"Look, change, count, decide: SELECT first, then change in a transaction.","why":"A SELECT is harmless, and until COMMIT the change can still be undone."},{"rule":"Write the SELECT row count down; use it as `@Expected`.","why":"Code can’t check 'about two hundred', but it can stop on a mismatch."},{"rule":"Capture `@@ROWCOUNT` on the next line, then COMMIT or ROLLBACK straight away.","why":"Other statements reset it, and open transactions hold locks."},{"rule":"Save old values with `OUTPUT deleted...` into a ticket-named table.","why":"After COMMIT, ROLLBACK can’t help, so you need your own undo."},{"rule":"Make the source one row per target before `UPDATE ... FROM`.","why":"Duplicate matches update with an arbitrary value and no error."}]},"locking":{"quiz":[{"q":"Why does the U (update) lock exist?","options":["To let many sessions update the same row at once","To stop two readers both upgrading to X and deadlocking, since only one session can hold U","To skip locking entirely","To make reads faster than S"],"answer":1,"why":"Readers can still share, but only one session can hold U on a row. That stops the classic read-then-update deadlock."},{"q":"A single UPDATE touches 8,000 rows in dbo.Loan. What may SQL Server do?","options":["Fail with a lock error","Escalate to one table lock, blocking other sessions on the table","Convert the rows to read-only","Release locks as it goes"],"answer":1,"why":"After about 5,000 locks on one table it tries to swap them for a table lock. Batch big writes in chunks under that limit."},{"q":"Two sessions read a balance of $500, each add $100 in the app and save $600. What is this bug called and what avoids it?","options":["A dirty read; use NOLOCK","A lost update; do the maths in one `UPDATE`, use `UPDLOCK`, or a rowversion check","A phantom; use SERIALIZABLE only","A deadlock; retry"],"answer":1,"why":"Both reads saw the same value, so the second write overwrote the first. `Balance = Balance + @Amount` is the simplest cure."},{"q":"Several workers pull jobs from one table with `UPDLOCK`. They queue up behind each other. What helps?","options":["Add `NOLOCK`","Add `READPAST` so each worker skips locked rows and takes the next free job","Use `TABLOCK`","Use `HOLDLOCK`"],"answer":1,"why":"Without READPAST everyone waits for the first ready row. READPAST skips locked rows, but results may omit them."}],"cheat":[{"rule":"Keep transactions short; never wait for a user or API inside one.","why":"Write locks last until COMMIT, so everyone needing those rows waits too."},{"rule":"Touch tables in the same order in every proc.","why":"Opposite orders create deadlocks."},{"rule":"Index the WHERE clause of your writes.","why":"A scan locks far more rows than a seek, causing more blocking."},{"rule":"Batch big changes to stay under about 5,000 locks per statement.","why":"Past that, SQL Server may lock the whole table and freeze everyone."},{"rule":"Use hints as scalpels; don’t sprinkle `NOLOCK`.","why":"A hint hides blocking by returning wrong answers instead of fixing it."}]},"deploy":{"quiz":[{"q":"Why must a CI/CD deploy script be idempotent?","options":["So it runs faster","Because pipelines may run it more than once, and the second run must do nothing harmful","So it avoids using transactions","So it only works on empty databases"],"answer":1,"why":"Retries, re-deploys and half-patched environments all rerun scripts. Existence checks make a second run harmless."},{"q":"A script runs `ALTER TABLE dbo.Loan ADD NewCol INT NULL;` with no guard. What happens on the second run?","options":["It quietly does nothing","It fails because the column already exists","It adds a second column","It drops the first one"],"answer":1,"why":"Adding an existing column is an error. Guard with `IF COL_LENGTH('dbo.Loan','NewCol') IS NULL`."},{"q":"Which statement is already safe to re-run (SQL Server 2016 SP1+)?","options":["`CREATE PROCEDURE dbo.usp_X AS ...`","`CREATE OR ALTER PROCEDURE dbo.usp_X AS ...`","`INSERT dbo.LoanStatus VALUES ('WD','Withdrawn')`","`CREATE INDEX IX_Loan_Status ON dbo.Loan (Status)`"],"answer":1,"why":"`CREATE OR ALTER` creates or replaces. The others fail or duplicate on a second run unless guarded by an existence check."}],"cheat":[{"rule":"Guard every change with an existence check.","why":"The second run then does nothing instead of failing."},{"rule":"Use `COL_LENGTH` for columns, `sys.indexes` for indexes, `NOT EXISTS` for seed rows.","why":"Each checks whether the change is already there."},{"rule":"Use `CREATE OR ALTER` for procs (2016 SP1+) and `DROP TABLE IF EXISTS` (2016+).","why":"Both are built-in safe-to-rerun forms."},{"rule":"Test by running the script twice.","why":"A script that survives two runs will survive retries."}]},"dynamic":{"quiz":[{"q":"Why is `sp_executesql` with parameters safer than building SQL with `+ @State +`?","options":["It encrypts the query","Values stay as data and can’t become code, and one cached plan is reused","It runs faster only on small tables","It ignores quotes"],"answer":1,"why":"A parameter is never parsed as SQL, so `' OR 1=1 --` is just text. Concatenation lets the value rewrite the query."},{"q":"A search proc takes a table name from the user. Why can’t a parameter do this?","options":["Table names are too long","Object names can’t be parameters, so use `QUOTENAME()` on the name","Parameters only work with numbers","It can, with `@t`"],"answer":1,"why":"Parameters carry values, not identifiers. `QUOTENAME()` wraps the name in brackets so it can’t break out of the identifier."},{"q":"A user enters `'; DROP TABLE Loan; --` as State. What happens with concatenation, and with `sp_executesql`?","options":["Both run the DROP","Concatenation may run the DROP; the parameterised version just searches for that text","Neither runs it","Only the parameterised version runs the DROP"],"answer":1,"why":"Concatenation closes the string and starts a new command. The parameter stays sealed, so it’s only a value that matches nothing."}],"cheat":[{"rule":"Pass values with `sp_executesql` parameters, never by concatenation.","why":"Parameters stay data, so injected text can’t run as code."},{"rule":"Wrap object names in `QUOTENAME()`.","why":"Names can’t be parameters, and brackets stop identifier breakouts."},{"rule":"Declare dynamic SQL as `NVARCHAR(MAX)`.","why":"`sp_executesql` needs Unicode text and long queries must not be truncated."},{"rule":"Parameters also let SQL Server reuse one cached plan.","why":"Concatenating compiles a new plan for every distinct string."}]},"security":{"quiz":[{"q":"Ben is in the `reporting` role, which has `GRANT SELECT ON SCHEMA::dbo`. Someone also ran `DENY SELECT ON dbo.Salary TO interns`, and Ben is also in `interns`. Can Ben read `dbo.Salary`?","options":["Yes, the schema GRANT is broader than a single-table DENY","Yes, because he has two roles and the GRANT came first","No, any DENY beats every GRANT","It depends on which role he joined last"],"answer":2,"why":"Permissions add up from all roles, then one rule decides: any DENY wins over any GRANT. The wider schema GRANT does not override the narrower DENY."},{"q":"An app login only has `EXECUTE` on `dbo.GetLoan`, and it has no `SELECT` on `dbo.Loan`. Why does the proc still work?","options":["Proc and table have the same owner, so the ownership chain skips the table check","`EXECUTE` quietly includes `SELECT` on every table","Procs always run as sysadmin","SQL Server caches the data so no table permission is needed"],"answer":0,"why":"When the proc and table share an owner, SQL Server trusts the owner and skips the table check. Dynamic SQL or a different owner breaks the chain, and the check returns."},{"q":"The app’s password leaks. Which login setup limits the damage most?","options":["`db_owner` in the loans database","`db_datareader` plus `db_datawriter`","`sysadmin`, but with a long password","`EXECUTE` on the `api` schema only"],"answer":3,"why":"With only `EXECUTE` on procs, a thief can do only what those procs allow. Reader/writer lets them dump or change any table, and db_owner or sysadmin hands over far more."},{"q":"Support staff see masked incomes (dynamic data masking) but can run their own queries. Is the income protected?","options":["Yes, masking encrypts the stored value","No, they can still narrow down the value with `WHERE Income > 100000` style guesses","Yes, they cannot filter on a masked column","Only if they also lack `SELECT` on the schema"],"answer":1,"why":"Masking only changes what results display. The real data is still there, so yes/no questions in a `WHERE` clause can reveal it. It is a sticker, not a safe."},{"q":"Brokers should see only their own loans. What does a row-level security filter predicate do when broker B1 runs `SELECT * FROM dbo.Loan`?","options":["Returns an error for rows that belong to others","Returns all rows but masks the values","Silently removes other brokers’ rows from the result","Only works if every query includes `WHERE BrokerId = ...`"],"answer":2,"why":"SQL Server adds the filter automatically to every query, so other rows are simply not there and no error appears. That is the point: callers cannot forget the filter."}],"cheat":[{"rule":"Grant permissions to roles on schemas, not to people on single tables.","why":"People come and go. You edit one role’s members, and new tables in the schema are covered automatically."},{"rule":"Give apps `EXECUTE` on procs only, never `db_owner` or `sysadmin`.","why":"Assume the password will leak. Proc-only access caps what a thief can do."},{"rule":"Use one login per app per environment, and never reuse the prod password in test.","why":"Test servers are guarded less, and one login per app shows in the audit exactly who did what."},{"rule":"Remember any `DENY` beats any `GRANT`; `REVOKE` just removes an earlier grant or deny.","why":"REVOKE is not the same as saying no. It only takes back what was handed out before."},{"rule":"Treat masking as cosmetic; use row-level security or permissions for real protection.","why":"Masked data can still be inferred with `WHERE` guesses. Pick the encryption or audit feature that matches the threat."}]},"backup":{"quiz":[{"q":"Server dies Thursday 14:37. You have a Sunday full, nightly differentials and 15-minute log backups. Which restore chain is right?","options":["Sunday full, every differential, then all logs","Sunday full, then the newest differential, then log backups after it in order","Only the newest differential, then logs","Sunday full, then the log backups from Sunday onward, skipping differentials"],"answer":1,"why":"Each differential replaces the one before it, so only the latest is needed. Then every log backup after it is replayed in order. Using all differentials is unnecessary."},{"q":"A developer takes an ad-hoc full backup on Tuesday without `COPY_ONLY`, then deletes the file. What goes wrong?","options":["Later differentials are based on that deleted full, so they can’t be restored without it","Nothing, full backups are independent","The log chain is reset and point-in-time restore is impossible","The next scheduled full backup fails"],"answer":0,"why":"A differential holds changes since the latest full. If that full was the one-off and it is gone, the differentials depend on a file you no longer have. `COPY_ONLY` avoids this."},{"q":"A FULL-recovery database has no log backups and the log disk fills up. What is the correct fix?","options":["Shrink the log file","Switch to SIMPLE and forget about it","Restart SQL Server","Start taking log backups (or find the open transaction) so the log can be reused"],"answer":3,"why":"In FULL, log space is only freed after a log backup. Shrinking only treats the symptom and the log will grow again. Moving to SIMPLE drops point-in-time restore."},{"q":"Someone ran `DELETE` without a `WHERE` at 14:02. What is the safest way to recover the rows?","options":["Restore over the live database with `STOPAT` just before 14:02","Run `DBCC CHECKDB` with `REPAIR_ALLOW_DATA_LOSS`","Restore to a new copy with `STOPAT`, then insert the missing rows into the live table","Restore the last full backup over the live database"],"answer":2,"why":"Overwriting live data loses all good work after the stop time. Restoring to a copy and merging back keeps everything that happened since."},{"q":"The backup job reports success every night. What proves the backup is usable?","options":["Restoring it on a test server and running `DBCC CHECKDB`","The job status is green","The `.bak` file is large","`RESTORE VERIFYONLY` passes"],"answer":0,"why":"Success only means the file was written. VERIFYONLY checks readability and checksums but is not proof it restores. A real restore plus CHECKDB is."}],"cheat":[{"rule":"Get RPO and RTO numbers from the business before designing backups.","why":"They decide backup frequency, storage and whether a standby is needed. Without them you guess."},{"rule":"Use `WITH CHECKSUM` on every backup.","why":"Damaged pages are caught at backup time, not on the day you need to restore."},{"rule":"Use `COPY_ONLY` for one-off backups.","why":"Ad-hoc fulls can silently become the base for later differentials."},{"rule":"Never skip `NORECOVERY` on restores until the final file.","why":"NORECOVERY means wait, more is coming. Only the last restore uses `RECOVERY` to open the database."},{"rule":"Follow 3-2-1 and keep one copy immutable or offline.","why":"Ransomware deletes backups first. One copy on separate storage and off-site survives."},{"rule":"Test restores on a schedule and time them.","why":"Only a drill shows your real RTO and finds missing certificates or broken chains."}]},"ha":{"quiz":[{"q":"A DBA runs `DELETE FROM dbo.Loan` with no `WHERE` on the primary of an Availability Group. What happens on the replicas?","options":["Replicas keep the rows as a safety net","Only the asynchronous replica gets the delete","The AG blocks the delete","The delete is copied to them within moments, so you still need backups"],"answer":3,"why":"HA faithfully replicates every change, including bad ones. It protects against a server dying, not against mistakes or ransomware. You need both HA and backups."},{"q":"Why combine a synchronous replica in the same data centre with an asynchronous one in another region?","options":["Async is safer, sync is only for testing","Sync gives zero-loss automatic failover nearby; async avoids slowing every commit with a long-distance wait","Both must be sync or failover fails","Async replicas can be written to by apps"],"answer":1,"why":"Synchronous waits for the secondary to save the data, which is cheap on a fast local network. Over long distances that wait would slow every commit, so DR uses async."},{"q":"Why should an app connect to the AG listener rather than to `SQL-A` by name?","options":["The listener makes queries faster","The listener encrypts traffic","After failover, `SQL-A` may be a secondary, while the listener always points at the current primary","Server names are not allowed in connection strings"],"answer":2,"why":"The listener is a virtual name that follows whichever replica is primary. A hard-coded server name breaks the moment a failover happens."},{"q":"On a replica, the log send queue is growing. What does it tell you?","options":["Failover will take longer to finish replaying","Data the primary has not yet sent is at risk if it crashes, so your real RPO is worsening","The replica is offline for good","Backups are failing"],"answer":1,"why":"The send queue is unsent changes that would be lost in a crash (RPO). The redo queue, received but not replayed, affects how long failover takes (RTO)."},{"q":"A 4-hour planned patching downtime per year is counted against a 99.99% availability target. What is the issue?","options":["99.99% allows only about 53 minutes a year, so you need a standby to patch with failover","None, 99.99% allows several hours","Planned maintenance never matters for availability targets","99.99% only counts unplanned crashes"],"answer":0,"why":"With planned downtime counted, 99.99% allows roughly 53 minutes a year, so patching needs a second server you can fail over to."}],"cheat":[{"rule":"Treat HA as server-death protection, never as a backup.","why":"Replicas copy mistakes within milliseconds. Only a backup can undo a bad delete."},{"rule":"Connect apps to the listener with `MultiSubnetFailover=True`.","why":"The listener follows the primary, and the setting tries all subnets so reconnect after failover is fast."},{"rule":"Keep synchronous replicas close, and make remote ones asynchronous.","why":"Every sync commit waits for a network round trip."},{"rule":"Make apps retry on connection errors after failover.","why":"Failover drops connections and rolls back open transactions. A short back-off turns an outage into a slow page."},{"rule":"Copy logins and Agent jobs to every replica (or use a contained AG, 2022+).","why":"AGs move databases only. A missing login makes the app fail even though the database is up."},{"rule":"Alert on send and redo queue growth, not just up or down.","why":"They are your real RPO and RTO slipping quietly."}]},"batching":{"quiz":[{"q":"Why can one giant `DELETE` of 30 million rows hurt a server?","options":["It uses too much CPU only","SQL Server refuses deletes over a million rows","It deletes rows twice for safety","It is one huge transaction, so the log cannot be truncated until it ends and locks may escalate to a table lock"],"answer":3,"why":"Everything is logged and held until the statement finishes, and past roughly 5,000 locks SQL Server may swap to a table lock that blocks others. Batches commit and release both."},{"q":"In the loop `DELETE TOP (4000) ... IF @@ROWCOUNT = 0 BREAK;`, what is the `@@ROWCOUNT` check for?","options":["Counting total rows for a report","Rolling back the last batch","Stopping the loop once a batch deletes nothing","Making the delete faster"],"answer":2,"why":"When a batch deletes zero rows, there is nothing left to purge, so the loop exits. Without it the `WHILE 1 = 1` would run forever."},{"q":"What is the `WAITFOR DELAY` between batches for?","options":["It lets other sessions and log backups get a turn","It is required syntax for `TOP`","It avoids deadlocks entirely","It keeps the log from being written"],"answer":0,"why":"A short pause gives other queries and log backups room to run between batches. Batching only frees log space if recovery is SIMPLE or log backups happen regularly."}],"cheat":[{"rule":"Delete or update big tables in small batches (a few thousand rows).","why":"Each batch commits quickly, so locks are released and log space can be reused."},{"rule":"Break the loop when `@@ROWCOUNT = 0`.","why":"That is the signal that no matching rows remain."},{"rule":"Add a short `WAITFOR DELAY` between batches.","why":"Gives other sessions and log backups a chance to run."},{"rule":"Ensure SIMPLE recovery or frequent log backups while batching.","why":"Otherwise committed batches still cannot free their log space."}]},"partitioning":{"quiz":[{"q":"Is partitioning mainly a way to make every query faster?","options":["Yes, it always speeds up reads","Yes, but only on small tables","No, it only saves disk space","No, it is mainly for data management: fast loads and removals and per-slice maintenance"],"answer":3,"why":"A well-indexed table is often just as fast. The big wins are loading and removing millions of rows instantly and maintaining one slice at a time."},{"q":"A query uses `WHERE YEAR(OrderDate) = 2026` on a table partitioned by `OrderDate`. What happens?","options":["Partition elimination still works","SQL Server opens every partition because it cannot tell which hold matches","The query fails","Only the newest partition is read"],"answer":1,"why":"Wrapping the partition column in a function breaks elimination, like it breaks an index seek. Use a plain range such as `OrderDate >= '20260101' AND OrderDate \u003c '20270101'`."},{"q":"Why is `ALTER TABLE ... SWITCH PARTITION` so fast at archiving a month?","options":["It compresses the rows first","It runs in the background after returning","It changes metadata only, so no rows are copied or logged individually","It skips the lock"],"answer":2,"why":"SWITCH just re-points the partition to another table. Rows are not moved. It still needs a schema lock, which can queue behind a long query."},{"q":"You use `SPLIT RANGE` to add next month’s boundary, but that partition already holds data. What is the risk?","options":["No risk, it is metadata only","SQL Server physically moves and logs every affected row, possibly slower than the DELETE","The split silently fails","It deletes the existing rows"],"answer":1,"why":"SPLIT and MERGE are cheap only on empty partitions. Keep an empty partition at each end and add the next boundary early."},{"q":"Why must a unique index on a partitioned table include the partition column?","options":["Each partition can only check duplicates within itself, so the column keeps equal keys in the same partition","For speed only","SQL Server requires it for clustered indexes only","It does not need to"],"answer":0,"why":"Without the partition column, the index cannot be aligned, which blocks SWITCH. With it, equal keys can never sit in different partitions."}],"cheat":[{"rule":"Partition by the column most queries filter on, usually a date.","why":"If queries ignore it, every query opens every partition."},{"rule":"Do not partition small tables; good indexes beat partitions there.","why":"Below tens of millions of rows it adds complexity, not speed."},{"rule":"Filter on the bare partition column with a range, no functions.","why":"Functions or conversions on the column stop partition elimination."},{"rule":"Use `SWITCH` to archive or load; keep empty partitions at both ends.","why":"SWITCH is metadata only. SPLIT and MERGE on partitions with data move and log every row."},{"rule":"Rebuild one partition at a time with `REBUILD PARTITION = n`.","why":"Old months rarely change. Rebuilding only the busy one is faster and logs less."}]},"totals":{"quiz":[{"q":"You want per-state subtotals and a grand total over `State, Status`. Which `GROUP BY` fits?","options":["`GROUP BY CUBE (State, Status)`","`GROUP BY State, Status`","`GROUP BY GROUPING(State)`","`GROUP BY ROLLUP (State, Status)`"],"answer":3,"why":"ROLLUP adds a subtotal for each State plus a grand total. CUBE would also add subtotals per Status across all states, which you did not ask for."},{"q":"In a ROLLUP result, a row shows `NULL` in `State`. How do you tell a subtotal row from real NULL data?","options":["You can not tell","Check `State IS NULL`","Check `GROUPING(State) = 1`","Count the rows"],"answer":2,"why":"`GROUPING(col)` returns 1 only where that column was rolled up. A real NULL in the data gives 0."},{"q":"Why prefer one `GROUP BY ROLLUP` over three queries glued with `UNION ALL`?","options":["It usually reads the table once and builds every level from the same rows","UNION ALL is not allowed with aggregates","ROLLUP uses less memory always","UNION ALL removes duplicates"],"answer":0,"why":"Three glued queries read the table three times. One GROUP BY can compute detail, subtotals and total in a single pass."}],"cheat":[{"rule":"Use `ROLLUP` for hierarchical subtotals plus a grand total.","why":"Replaces several `UNION ALL` queries with one pass over the table."},{"rule":"Use `CUBE` when you need subtotals for every combination of columns.","why":"CUBE adds each column’s subtotal across the others, which ROLLUP does not."},{"rule":"Use `GROUPING SETS` to pick exactly the levels you want.","why":"Avoids computing levels you will not display."},{"rule":"Test `GROUPING(col) = 1` to label subtotal rows.","why":"Separates a rolled-up NULL from a genuine NULL in the data."}]},"more":{"quiz":[{"q":"Why does `OFFSET 980 ROWS FETCH NEXT 20 ROWS ONLY` get slower on later pages?","options":["The index gets fragmented","The result set grows","FETCH is slower than TOP","It still reads the skipped rows, then discards them"],"answer":3,"why":"OFFSET reads and throws away every earlier row, so page 50 costs about 50 times page 1. Keyset paging seeks past the last seen Id so every page costs the same."},{"q":"Two procs deadlock: one updates `Loan` then `Fee`, the other `Fee` then `Loan`. What is the best fix?","options":["Add `WAITFOR DELAY` to one","Make both touch tables in the same order, keep transactions short, and retry on error 1205","Run them at the same time more often","Switch to `NOLOCK`"],"answer":1,"why":"Opposite order is the classic cause. A consistent order means one session just waits in line. Retrying handles the rare victim, whose work was rolled back cleanly."},{"q":"`WHERE CreatedDate BETWEEN '20260301' AND '20260331'` on a datetime column misses most of 31 March. Why?","options":["`BETWEEN` excludes the end value","Dates are compared as text","`'20260331'` means midnight at the start of the day, so later times that day fall outside","BETWEEN only works on integers"],"answer":2,"why":"With a time component, the end value is the first instant of 31 March. Use `>= '20260301' AND \u003c '20260401'` instead."},{"q":"`DECLARE @Short VARCHAR(5) = NULL; SELECT ISNULL(@Short, 'Not provided');` returns what?","options":["`Not provided`","`Not p`","NULL","An error"],"answer":1,"why":"`ISNULL` takes the type and length of its first argument, so the text is cut to 5 characters. `COALESCE` does not truncate."},{"q":"In gaps and islands, why does subtracting `ROW_NUMBER()` from the month number group a streak?","options":["Inside a streak both go up by 1, so the difference stays constant; a missing month changes it","It sorts the months","It counts the missing rows","It removes duplicates"],"answer":0,"why":"Consecutive months and row numbers rise together, so their difference is the same. A gap makes the month jump ahead and the difference changes, starting a new group."}],"cheat":[{"rule":"Page with keyset (`WHERE Id > @Last`), not `OFFSET`, for deep paging.","why":"OFFSET re-reads skipped rows. Keyset seeks, so every page costs the same."},{"rule":"Touch tables in the same order, keep transactions short, and retry on 1205.","why":"Opposite lock order causes deadlocks. The victim is rolled back cleanly, so retrying usually works."},{"rule":"Use half-open date ranges (`>= start AND \u003c next start`), not `BETWEEN`.","why":"Midnight end values miss most of the last day when times are present."},{"rule":"Prefer `COALESCE` over `ISNULL` when text length matters.","why":"`ISNULL` can silently truncate to the first argument’s length."},{"rule":"Add a `ROWVERSION` column to stop lost updates.","why":"A save only succeeds if nobody changed the row since you read it."},{"rule":"Avoid `FORMAT()` on large result sets; use `CONVERT` or format in the app.","why":"FORMAT hands every value to .NET and can be 10 to 50 times slower."}]},"features":{"quiz":[{"q":"What does a temporal table (`SYSTEM_VERSIONING = ON`, SQL Server 2016+) give you?","options":["Automatic backups","Faster inserts","Row-level security","Automatic old row versions, so you can query the table as it was at any moment"],"answer":3,"why":"SQL Server copies each old version into a history table. You can then query with a point in time, like a time machine for rows."},{"q":"Why use `TRY_CAST(Amount AS DECIMAL(18,2)) IS NULL` on an import table?","options":["It fixes the bad values","It converts all values to NULL","It returns NULL for bad values instead of failing the whole query, so you can find them","It is faster than `CAST` always"],"answer":2,"why":"`CAST` errors on the first bad value. `TRY_CAST` returns NULL, so you can list the rows that would not convert."},{"q":"How does an indexed persisted computed column help a filter on `YEAR(CreatedDate)`?","options":["It stores the result so the index has something to seek on","It makes YEAR faster to calculate","It hides the function from the optimizer","It removes the need for any index"],"answer":0,"why":"A function wrapped on a column blocks index seeks. Persisting and indexing the expression gives SQL Server a real column to seek on."},{"q":"Why put `SET NOCOUNT ON` at the top of a procedure?","options":["It makes the proc run in a transaction","It disables error handling","It speeds up joins","It stops extra rows-affected messages that some clients mistake for result sets"],"answer":3,"why":"Those messages can confuse ADO-style clients into thinking extra result sets arrived, which breaks the app."}],"cheat":[{"rule":"Use `TRY_CAST` / `TRY_CONVERT` to clean imports without failing.","why":"Bad values become NULL instead of aborting the query."},{"rule":"Use `STRING_AGG` (2017+) instead of `FOR XML PATH` tricks.","why":"Easier to read and does not mangle characters like &."},{"rule":"Index a persisted computed column to make a function filter sargable.","why":"SQL Server can seek on the stored result."},{"rule":"Use `sys.partitions` for quick row counts instead of scanning with `COUNT(*)`.","why":"Row counts are already kept per partition, though they can be slightly off mid-change."},{"rule":"Put `SET NOCOUNT ON` at the top of every procedure.","why":"Stops extra messages that some clients read as result sets."}]},"habits":{"quiz":[{"q":"A query is slow. What is the best first step?","options":["Add an index on every column in the `WHERE`","Read the actual execution plan for scans, key lookups and big estimate gaps","Restart the server","Add `NOLOCK`"],"answer":1,"why":"The actual plan shows what really happened. Guessing at indexes often fixes the wrong thing."},{"q":"A proc has `BEGIN TRAN`, two updates and a `TRY/CATCH`, but no `SET XACT_ABORT ON`. The client times out mid-proc. What can go wrong?","options":["Nothing, TRY/CATCH covers every case","The proc will not compile","The CATCH block never runs, so the transaction can stay open holding locks, or partly applied","The transaction commits twice"],"answer":2,"why":"A client timeout (attention) skips CATCH. With XACT_ABORT ON the transaction is rolled back instead. TRY/CATCH then lets you log and report errors."},{"q":"Why write deploy scripts that check whether something already exists?","options":["It makes the script shorter","Deploys get re-run after timeouts, and an idempotent script skips finished steps instead of crashing halfway","SQL Server requires it","It speeds up the deploy"],"answer":1,"why":"Re-runs are common. A script safe to run twice leaves the database in a known state instead of half changed."},{"q":"Why is `WHERE CAST(IndexedCol AS varchar(20)) = @x` a problem?","options":["Wrapping the indexed column stops SQL Server seeking straight to rows, so it may check every row","`CAST` is deprecated","It returns wrong results","It locks the table"],"answer":0,"why":"Predicates should be sargable: leave the indexed column bare and match parameter types to column types."}],"cheat":[{"rule":"Read the actual execution plan before guessing at a fix.","why":"It shows scans, key lookups and estimate gaps that reveal the real cause."},{"rule":"Keep predicates sargable and match parameter types to column types.","why":"Functions or type mismatches on the column can force checking every row."},{"rule":"Use `SET XACT_ABORT ON` plus `TRY/CATCH` in every writing proc.","why":"XACT_ABORT rolls back even when CATCH never runs (timeouts, aborts); CATCH lets you log the error."},{"rule":"Triage with Query Store and `sp_WhoIsActive`, not guesswork.","why":"Query Store shows past slow queries and plans; `sp_WhoIsActive` shows what runs and waits now."},{"rule":"Write every deploy script so it can safely run twice.","why":"Existence checks skip finished steps after a timeout or half-failure."}]},"agentjobs":{"quiz":[{"q":"A job step runs `EXEC dbo.usp_ApplyLateFees` inside `BEGIN TRY ... END TRY BEGIN CATCH PRINT ERROR_MESSAGE(); END CATCH`. Last night the procedure hit an error. What does job history show?","options":["Failed, and the operator gets an email","Succeeded, and nobody is emailed","Retry, because Agent always retries errors","Nothing, because the step was skipped"],"answer":1,"why":"The CATCH block handled the error and the batch ended normally, so Agent saw a successful step. Retries, the on-failure action and the email only react to errors that reach Agent: log, then `THROW;`."},{"q":"Step 2 of 3 fails. Its on-failure action is 3 (go to the next step), and step 3 succeeds and quits reporting success. What is the job outcome?","options":["Failed, because one step failed","Canceled","Succeeded; only the step 2 row in history shows the failure","Retry"],"answer":2,"why":"The job outcome comes from the last step that ran and the action it took. Monitoring should look at step rows with `run_status = 0`, not just the job outcome row."},{"q":"A job has `@notify_level_email = 2` and an operator with a working mailbox. It failed last night but no email arrived, and the history message says \"NOTE: Failed to notify\". What is the most likely cause?","options":["`@notify_level_email = 2` means on success only","Operators can only be paged, not emailed","Emails are only sent for severity 25 errors","Agent has no mail profile: enable it under Agent Properties, Alert System, then restart Agent"],"answer":3,"why":"Agent sends mail through Database Mail, but it needs its own mail profile switched on in the Alert System settings, followed by an Agent restart. Database Mail can work for you while Agent still can't send."},{"q":"The nightly fee job usually takes 20 minutes. Tonight it is still running when its next scheduled start arrives. What does Agent do?","options":["Skips that scheduled run, because the job is already running","Starts a second copy alongside the first","Kills the running copy and starts again","Queues the run to start the moment the first finishes"],"answer":0,"why":"Agent never runs two copies of the same job at once, so that run simply doesn't happen and nothing is written as a failure. Watch for long-running jobs, and use `sp_getapplock` to stop other callers overlapping."}],"cheat":[{"rule":"A step only fails if the error reaches Agent: log it, then `THROW;`.","why":"An error caught and not re-thrown looks like success, so retries, failure actions and emails never fire."},{"rule":"Steps should quit reporting failure; check step rows with `run_status = 0` too.","why":"A \"go to next step\" failure is hidden by a last step that succeeds, and only the step row shows it."},{"rule":"Every job: `@notify_level_email = 2`, a team operator, and Agent's mail profile enabled.","why":"Every link must be in place. Miss one and a failed job tells nobody."},{"rule":"Own jobs with `sa` or a dedicated login, never a person.","why":"When that person leaves and their account is disabled, the job starts failing."},{"rule":"Azure SQL Database and Express have no Agent; Managed Instance does.","why":"Use Elastic Jobs in Azure SQL Database and Task Scheduler with `sqlcmd` on Express."}]},"contracts":{"quiz":[{"q":"A C# API returns a BIGINT loan id as the JSON number `9007199254740993`. What does `JSON.parse` give the browser?","options":["9007199254740993, exactly","9007199254740992, with no error","A BigInt","A SyntaxError, because the number is too big"],"answer":1,"why":"JS numbers hold every whole number exactly only up to 9,007,199,254,740,991 (2^53 − 1). Bigger ones are silently rounded to the nearest number they can hold. Send big ids as strings."},{"q":"Two fees, 0.10 and 0.20, come from DECIMAL(18,2) columns as JSON numbers, and the page adds them. It gets `0.30000000000000004`. What is the best fix?","options":["Change the columns to FLOAT so both sides match","Call `Math.round` on every number the API sends","Send money as strings (or whole cents) and do money maths on the server or in cents","Use `toFixed(2)` and compare the text"],"answer":2,"why":"JS numbers are binary floating point, so 0.1 and 0.2 can't be stored exactly. Strings or integer cents keep the value exact; format it only for the screen."},{"q":"A DATETIME2 holds `2026-03-31 09:00:00`, meaning 9 am Sydney time, and the API sends `\"2026-03-31T09:00:00\"`. What does `new Date()` give a browser in London?","options":["9:00 on 31 March London time, which is 10 hours after the real deadline","23:00 on 30 March, the correct London time","An Invalid Date","9:00 on 31 March UTC"],"answer":0,"why":"A date-time string with no offset is read as the browser's own local time. The real moment, 9 am Sydney (UTC+11), is 23:00 on 30 March in London (BST, UTC+1). Store UTC and send it with a Z, or use DATETIMEOFFSET."},{"q":"The API is set to `WhenWritingNull`, the TypeScript type says `middleName: string | null`, and the page checks `middleName !== null`. A borrower has no middle name. What shows on screen?","options":["Ana Reyes","Nothing: TypeScript refuses to compile it","The API throws a serialisation error","Ana undefined Reyes"],"answer":3,"why":"The null property is left out of the JSON, so it arrives as undefined, and `undefined !== null` is true. Always send nulls, or test with `== null` / `??`, which catch both."}],"cheat":[{"rule":"BIGINT ids and money travel as strings (or money as whole cents).","why":"JS numbers round whole numbers above 2^53 − 1 and can't hold 0.10 exactly, with no error either way."},{"rule":"Every moment carries an offset: UTC with `Z`, or DATETIMEOFFSET. `DateTime.SpecifyKind(..., Utc)` on what SqlClient returns.","why":"A time with no offset is read as each browser's local time, so the deadline moves by hours."},{"rule":"Calendar dates (DATE, `DateOnly`) stay strings like `\"2026-03-31\"` in JS.","why":"`new Date(\"2026-03-31\")` is midnight UTC, which is still the day before west of Greenwich."},{"rule":"Always send nulls: `\"middleName\": null`, and `INCLUDE_NULL_VALUES` with FOR JSON.","why":"A missing property becomes undefined in JS, and code checking `=== null` misses it."},{"rule":"Return DTOs, not entities; add fields, never rename or retype them; prove it with one contract test of edge values.","why":"The table can then change without breaking clients, and the test catches every hand-over bug after each change."}]},"appcode":{"quiz":[{"q":"At the lunchtime peak every page fails with \"Timeout expired... all pooled connections were in use and max pool size was reached\". The SQL Server itself is at 5% CPU. What is the most likely cause?","options":["The server needs more CPU","Some code opens connections without `using` or Close(), so they never go back to the pool","Max Pool Size is too small and should be 1,000","The CommandTimeout of 30 seconds is too short"],"answer":1,"why":"That message comes from the app's pool, not from SQL Server: all 100 connections are checked out. On a quiet server that almost always means leaked connections. A bigger pool only fills up later."},{"q":"The column `Borrower.Surname` is `VARCHAR(50)` and indexed. The app uses `cmd.Parameters.AddWithValue(\"@Surname\", \"Smith\")`. What does SQL Server receive?","options":["A `varchar(50)` parameter, matching the column","The text 'Smith' pasted into the query","An `nvarchar(5)` parameter: the column may be converted row by row, and each new length gets its own cached plan","An `nvarchar(max)` parameter, which is always safe"],"answer":2,"why":"AddWithValue guesses the type from the .NET value: a string becomes nvarchar sized to that value. Use `Parameters.Add(\"@Surname\", SqlDbType.VarChar, 50)` to match the column."},{"q":"A proc takes 40 s from the web app but under 1 s when you run the same EXEC in SSMS. What is the usual explanation?","options":["SSMS has a faster network connection to the server","ARITHABORT ON makes queries faster","The app is sending the query as text instead of a proc call","SSMS has ARITHABORT ON and the app has it OFF, so SSMS compiles its own plan while the app reuses one sniffed for a different value"],"answer":3,"why":"ARITHABORT is part of the plan cache key, so SSMS can't reuse the app's plan. The setting itself rarely changes speed; the real cause is parameter sniffing, and that is what to fix."},{"q":"A call to `dbo.Payment_Apply` times out after 30 s. Is it safe to simply run it again?","options":["Only if the payment is idempotent (for example a RequestId the proc checks), because the server may already have committed it","Yes, a timeout means nothing was saved","Yes, SQL Server always rolls back on a timeout","No, timeouts can never be retried"],"answer":0,"why":"The timeout is the app giving up. The server might have finished and committed just before, or might still be holding an open transaction. Without a RequestId check, a retry can charge the borrower twice."}],"cheat":[{"rule":"Every SqlConnection in `using` / `await using`: open late, close early, one connection string.","why":"Disposing hands the connection back to the pool even after an exception, and one string means one pool."},{"rule":"Never concatenate values into SQL. Use `Parameters.Add(name, SqlDbType, size)` matching the column, not `AddWithValue`.","why":"Parameters stop injection, and the right type and size avoid hidden conversions and plan-cache bloat."},{"rule":"Connect Timeout defaults to 15 s, CommandTimeout to 30 s. Fix slow queries instead of raising them, and never use 0 in web code.","why":"A bigger timeout hides the problem and holds locks longer; 0 waits forever."},{"rule":"Fast in SSMS, slow in the app: different cached plans (ARITHABORT), really parameter sniffing.","why":"Run `SET ARITHABORT OFF` in SSMS to see the app's plan, then fix the sniffing, not the setting."},{"rule":"TransactionScope: set ReadCommitted and AsyncFlow, keep one connection, call Complete(). Retry only transient errors on idempotent work.","why":"The defaults are SERIALIZABLE and no async flow, a second open connection escalates, and blind retries can double-charge."}]},"cases":{"quiz":[{"q":"A repayment schedule built with a recursive CTE works for a 12-month loan, but a 360-month loan fails with error 530. What is the fix?","options":["Switch the money columns from DECIMAL to FLOAT","Add `OPTION (MAXRECURSION 360)` to the statement, because the default limit is 100 levels","Split the loan into three 120-month schedules","Wrap the CTE in a TRY/CATCH block"],"answer":1,"why":"A recursive CTE stops after 100 levels of recursion by default. A 360-month schedule needs 359 levels, so the query has to raise the limit with `OPTION (MAXRECURSION ...)` (0 means no limit). Test the longest term you allow, not just the typical one."},{"q":"The nightly accrual job failed halfway and a teammate simply runs it again for the same business date. What stops loans being charged interest twice?","options":["SQL Agent refuses to run a job twice on the same day","The job's TRY/CATCH block","A key on `(LoanId, AccrualDate)`, plus inserting only the loans that don't have a row for that date yet","Rounding each day's interest to cents"],"answer":2,"why":"Idempotency comes from the data, not from people being careful. `NOT EXISTS` makes the re-run quietly insert 0 rows for loans already done, and the primary key guarantees a second row for the same loan and date can never be saved."},{"q":"Upfront commission rates are stored with only a start date: 0.65% from 2025-01-01 and 0.60% from 2026-04-01. Which rate does a loan that settled on 2026-04-01 get?","options":["0.60%: the latest rate whose start date is on or before the settlement date","0.65%: a new rate only applies from the day after it starts","Both rows match, so the broker is paid twice","Neither: the query needs an end date to decide"],"answer":0,"why":"The rate in force on a date is the latest one with `EffectiveFrom \u003c= SettledOn`, found with `TOP (1) ... ORDER BY EffectiveFrom DESC`. Because each row ends where the next begins, two rates can never overlap, and a key on `(Kind, EffectiveFrom)` stops two starting the same day."},{"q":"A broker's statement for March was sent, then you find one commission line on it was 50.00 too high. What is the right fix?","options":["Update the line to the right amount and resend March","Delete the line and rebuild March's statement","Change the rate in the rate table and rerun March","Leave March alone and add a -50.00 Adjustment line that goes on April's statement"],"answer":3,"why":"A sent statement is history: the broker, their accountant and the tax office all hold March as it was sent. A visible correction on the next statement keeps every copy in agreement, which is why a trigger refuses edits to lines on a sent statement."}],"cheat":[{"rule":"Before any SQL, rewrite the ask as inputs, outputs, rules and one worked example with real numbers.","why":"The worked example becomes the first test, and a misunderstanding is found in a meeting instead of in production."},{"rule":"Every business number (365, 24 months, who gets the odd cent) is a decision with an owner. Write it down and keep it in one named place.","why":"A number buried in code turns into policy nobody agreed to, and nobody can find it when it changes."},{"rule":"Decide where rounding happens and who absorbs the leftover cents; make the last payment clear the balance to exactly 0.00.","why":"Two correct-looking methods differ by cents, and borrowers, brokers and auditors compare to the cent."},{"rule":"Make every repeatable step idempotent with a key: one accrual per loan per day, one upfront line per loan.","why":"Jobs re-run and people double-click. A key turns a double charge into a harmless 0 rows."},{"rule":"Copy the inputs (rate, balance, base) into each money row, and never edit money someone has been told about: add an adjustment.","why":"Live tables change, but a statement or schedule already sent must stay explainable and match everyone's copy."}]},"cardinality":{"quiz":[{"q":"A script runs `DECLARE @State CHAR(3) = 'TAS'; SELECT ... FROM dbo.Loan WHERE State = @State;` with no hints. How does SQL Server estimate the rows?","options":["From the histogram step for 'TAS'","From the density: total rows divided by the number of distinct states","A fixed guess of 1 row","A fixed guess of 30% of the table"],"answer":1,"why":"The batch is compiled before the DECLARE runs, so the value is unknown. For `=` the optimizer uses the density, the row count of an average value. `OPTION (RECOMPILE)` lets it see 'TAS' and use the histogram."},{"q":"On 1,000,000 loans, `City = 'Sydney'` has selectivity 0.20 and `State = 'NSW'` has 0.30. What does the new CE (compatibility level 120+) estimate for both filters together?","options":["60,000","About 109,545","200,000","300,000"],"answer":1,"why":"Exponential backoff takes the most selective filter in full and the square root of the next: 1,000,000 × 0.20 × √0.30 ≈ 109,545. The legacy CE multiplies them: 60,000. The true answer is 200,000, because every Sydney loan is in NSW."},{"q":"A query joins to a multi-statement table-valued function in a database at compatibility level 130. How many rows does the optimizer assume the function returns?","options":["1","100","30% of the base table","The real count, measured first"],"answer":1,"why":"Level 130 uses the new CE, whose fixed guess for a multi-statement TVF is 100 rows (the legacy CE guessed 1). Interleaved execution, which measures the real count first, needs SQL Server 2017+ at compatibility level 140."},{"q":"After an overnight load, a query on the newest `PaidOn` dates is estimated at 1 row but returns 60,000, and the Sort spills. What should you try first?","options":["`OPTION (HASH JOIN)` to force a better join","Set the database to compatibility level 110","Update the statistics on `PaidOn`, and do it after every big load","Add `MAXDOP 1` to the query"],"answer":2,"why":"Fix the guess, not the plan. The new rows are past the histogram's last step, so fresh statistics give the optimizer the real numbers and it picks the right join and memory grant by itself."}],"cheat":[{"rule":"In the actual plan, compare Estimated with Actual Number of Rows. A gap of 10× or more is where to start.","why":"Every join, seek or scan and memory grant was chosen to fit the estimate. A big miss means the plan was built for a different job."},{"rule":"Legacy CE (compat 110 or lower) multiplies selectivities; the new CE (SQL Server 2014+, compat 120+) uses exponential backoff: s1 × s2^(1/2) × s3^(1/4) × s4^(1/8).","why":"Both assume how filters relate. Linked columns like City and State fool both, the legacy CE more."},{"rule":"Local variables are guessed from density, not the histogram; `OPTION (RECOMPILE)` lets the optimizer see the value.","why":"The batch is compiled before the variable is set, so it can only plan for an average value."},{"rule":"Table variables were guessed at 1 row before SQL Server 2019 (compat 150 fixes it); multi-statement TVFs at 1 or 100 rows. Prefer #temp tables and inline functions.","why":"Fixed guesses ignore your real data. #temp tables have statistics, and the optimizer can see inside inline functions."},{"rule":"Fix the guess, not the plan: statistics, filtered stats, #temp, smaller steps, RECOMPILE, bare columns, and only then per-query hints.","why":"Better information lets the optimizer adapt as data changes. A forced plan or a database-wide switch stays frozen and can hurt other queries."}]},"history":{"quiz":[{"q":"In a temporal table, loan 1042's rate changed from 6.49 to 6.19 at exactly 2026-03-01 14:00:00 UTC. What does `FOR SYSTEM_TIME AS OF '2026-03-01T14:00:00'` return for that loan?","options":["The 6.49 version only","The 6.19 version only","Both versions","No rows, because the time falls between versions"],"answer":1,"why":"AS OF returns a version when `ValidFrom \u003c= t AND ValidTo > t`. The old version's ValidTo is 14:00, so `ValidTo > t` is false; the new version's ValidFrom is 14:00, so `ValidFrom \u003c= t` is true. Each moment belongs to exactly one version."},{"q":"A loan table is system-versioned, with no extra columns. An auditor asks who changed the rate last week. What can the temporal table tell you?","options":["The login, from the hidden period columns","The login, from the history table's extra columns","When it changed and what it changed from and to, but not who","Nothing, because history is only kept for a day"],"answer":2,"why":"The period columns only hold UTC times. To know who, add an `UpdatedBy` column that every update fills in (it is then kept in history too), or use a trigger audit table."},{"q":"A mobile app keeps a local copy of the loans and needs to know which rows to download again since its last sync, including deleted ones. Which tool fits best?","options":["Change Tracking","Change Data Capture","SQL Server Audit","A `WHERE UpdatedAt > @LastSync` filter"],"answer":0,"why":"Change Tracking returns the keys that changed (I, U or D) since the version the app sends, each once. It is light and made for syncing. An `UpdatedAt` filter never sees deleted rows, and CDC is heavier than a sync needs."},{"q":"CDC is enabled on `dbo.Loan`. The nightly warehouse load has found no changes for two days, and the transaction log keeps growing. What is the most likely cause?","options":["CDC only captures inserts","The SQL Server Agent capture job isn't running","The cleanup job deleted the changes too early","Temporal tables and CDC can't be used together"],"answer":1,"why":"On SQL Server, CDC needs SQL Server Agent: the capture job reads the log into the change tables. If it stops, nothing new is captured, and the log can't be truncated until CDC has read it."}],"cheat":[{"rule":"Pick the tool by the question: last change (audit columns), as it was on a date (temporal), who and old/new (trigger audit), changed rows for ETL (CDC), what to re-sync (Change Tracking), who read it (SQL Server Audit), prove it (ledger, 2022+).","why":"Each tool is cheap for its own question and poor at the others."},{"rule":"Temporal `AS OF t` returns the version where `ValidFrom \u003c= t AND ValidTo > t`, in UTC.","why":"At the exact moment of a change you get the new version, never both, and a local time gives the wrong version silently."},{"rule":"Temporal tables don't record who: add an `UpdatedBy` column, and for web apps fill it from `SESSION_CONTEXT(N'AppUser')`.","why":"The period columns only hold times, and a shared app login can't tell one person from another."},{"rule":"Set `HISTORY_RETENTION_PERIOD` (2017+ / Azure SQL) and use HIDDEN period columns.","why":"History grows with every update, and HIDDEN keeps `SELECT *` and old INSERTs working unchanged."},{"rule":"CDC needs the Agent capture and cleanup jobs on SQL Server; Change Tracking needs a primary key and a minimum-valid-version check.","why":"A stopped capture job grows the log, and an app whose version is too old must reload everything."}]},"review":{"quiz":[{"q":"You are reviewing a new procedure. In which order should you read it?","options":["Style first, because it is quickest to spot","Speed first, because slow code annoys users","Correctness, then safety, then speed, then style","Any order, as long as you read it once"],"answer":2,"why":"A fast, tidy query that returns the wrong rows is still wrong, and safety bugs lose data. Style is cheapest to fix, so it comes last."},{"q":"A proc runs `SELECT @LoanId = LoanId FROM dbo.Loan WHERE StatusId = 3;` and then charges a fee to `@LoanId`. 400 loans have `StatusId = 3`. What happens?","options":["Error: the subquery returned more than one value","All 400 loans get a fee","One loan gets a fee, with no error","No loan gets a fee, because the variable is NULL"],"answer":2,"why":"A variable holds one value. `SELECT @x = ...` over many rows quietly keeps one of them, and which one isn't guaranteed. Only `SET @x = (SELECT ...)` raises the more-than-one-value error."},{"q":"`dbo.Fee` has a trigger that inserts into an audit table with its own IDENTITY column. After `INSERT dbo.Fee ...`, which gives the new FeeId?","options":["`@@IDENTITY`","`SCOPE_IDENTITY()`, or `OUTPUT inserted.FeeId INTO` a table variable","`SELECT MAX(FeeId) FROM dbo.Fee`","`@@ROWCOUNT`"],"answer":1,"why":"`@@IDENTITY` is the last identity made anywhere in the session, so it returns the trigger's audit id. `MAX(FeeId)` can pick up another session's row."},{"q":"A search proc filters `WHERE p.PaidAt BETWEEN @From AND @To`, where `PaidAt` is DATETIME2 and `@To` is a DATE. What is the problem?","options":["Payments made after midnight on the last day are missed","BETWEEN can't compare DATE with DATETIME2","It returns payments from the day after @To","Nothing, BETWEEN is the best choice for dates"],"answer":0,"why":"`@To` becomes midnight at the start of that day, so later payments that day fall outside. Use `PaidAt >= @From AND PaidAt \u003c DATEADD(DAY, 1, @To)`."}],"cheat":[{"rule":"Review in four passes: correctness, safety, speed, style.","why":"Wrong answers and lost data matter most; layout is cheapest to fix, so it shouldn't eat the attention the big bugs need."},{"rule":"Ask of every change: NULL? Zero rows? Many rows? Runs twice? Two at once?","why":"These five cases are where tested-on-one-row code breaks quietly in production."},{"rule":"Flag `NOT IN` on NULLable columns, WHERE on a LEFT JOIN's right table, and BETWEEN on date-times.","why":"All three give wrong rows with no error, so only a reviewer or a test will catch them."},{"rule":"Flag writes without `SET XACT_ABORT ON` and TRY/CATCH, and UPDATE/DELETE without a WHERE or row-count guard.","why":"Without them an error can save half a change, or one missing line can change every row."},{"rule":"For anything touching a big table, read the actual plan before approving.","why":"The code says what it asks for; the plan shows scans, lookups and bad estimates that only appear at real size."}]},"debugging":{"quiz":[{"q":"You add one JOIN to a report query. COUNT(*) goes from 4 to 6, but COUNT(DISTINCT LoanId) stays at 4. What happened?","options":["Two loans were added to the table while you ran it","The JOIN fanned out: some loans matched more than one row, so they now appear more than once","The JOIN dropped two loans that had no match","COUNT(*) counts NULLs twice"],"answer":1,"why":"A JOIN returns one row per matching pair. Same number of distinct loans but more rows means some loans are repeated, and any SUM after this point counts every copy."},{"q":"A report of total payments is too big, because each payment is repeated once per borrower on joint loans. Which fix is right?","options":["Change `SUM(p.Amount)` to `SUM(DISTINCT p.Amount)`","Add `DISTINCT` to the SELECT","Sum the payments per loan first (a CTE with `GROUP BY LoanId`), then join that one row per loan","Wrap the amount in `ISNULL(p.Amount, 0)`"],"answer":2,"why":"Aggregating the many side down to one row per loan means nothing can multiply. SUM(DISTINCT) would also merge two real payments of the same amount, so the total would end up too small."},{"q":"The app says 41 payments in November. You run the query in SSMS with `'20261101'` to `'20261201'` and get 44. What should you check first?","options":["The exact parameter values and types the app sent, captured from the real call","Whether the server needs more memory","Whether the query needs an index","Whether SSMS rounds numbers differently"],"answer":0,"why":"A different result for the same question usually means different inputs. Capture the real call (Extended Events or app logs) and replay it with the same values and types before suspecting the SQL."},{"q":"Query A (the report) and query B (a simpler version written another way) should return the same rows. How do you list exactly where they differ?","options":["Compare their row counts","`A EXCEPT B` and `B EXCEPT A`, both directions","`A UNION B` and look for duplicates","`A INTERSECT B` only"],"answer":1,"why":"A EXCEPT B shows rows only A has (extra or wrong rows), B EXCEPT A shows rows only B has (missing rows). Equal counts can still hide different rows."}],"cheat":[{"rule":"Pin it down first: expected vs actual number, one example row, and the exact parameters (with types) the app sent.","why":"You need a target to aim at, and the bug often only shows with the inputs the app really used."},{"rule":"Start FROM the driving table and add one JOIN at a time, checking `COUNT(*)`, `COUNT(DISTINCT key)` and the total after each.","why":"A count that jumps is fan-out (duplicates); a key count that drops is an inner JOIN or WHERE removing rows."},{"rule":"Fan-out fix: aggregate the many side to one row per key before joining, or use `EXISTS`. Never DISTINCT.","why":"DISTINCT hides the copies but the join still multiplies, and it can merge real rows that happen to be equal."},{"rule":"Check with a second query written differently, then `EXCEPT` both ways and reconcile totals by group.","why":"Two queries built differently rarely share a bug, and the differing rows or group point straight at it."},{"rule":"Fix the SQL cause, not the C#, then keep the check as a test and write the root cause down.","why":"Every other report using the same SQL stays wrong otherwise, and a saved check catches the bug if it comes back."}]},"deadlocks":{"quiz":[{"q":"Session B has been waiting 40 seconds for a row that session A locked during a long `UPDATE`. What is going on?","options":["Blocking: B is in a queue and carries on when A commits","A deadlock: any wait over 5 seconds is one","A deadlock that the lock monitor will end by killing B","A deadlock, because two sessions want the same row"],"answer":0,"why":"Blocking is a line: B waits for A, and A is not waiting for B. It ends when A finishes. A deadlock is a circle, and the lock monitor breaks it within a few seconds."},{"q":"Two sessions deadlock. A has `DEADLOCK_PRIORITY LOW` and has used 60 KB of log. B is `NORMAL` and has used 300 bytes. Who is the victim?","options":["B, because it is cheaper to roll back","A, because priority is checked before rollback cost","Whichever started second","Both are rolled back"],"answer":1,"why":"The lowest `DEADLOCK_PRIORITY` loses first. Rollback cost (log used) only decides between sessions with the same priority, and a full tie is settled at random."},{"q":"Two sessions run `SELECT ... WITH (HOLDLOCK)` on the same loan row, then `UPDATE` that row, and they deadlock. What is the best fix?","options":["Add `NOLOCK` to the SELECT","Raise one session to `DEADLOCK_PRIORITY HIGH`","Read with `UPDLOCK` so only one session can reserve the row","Run the UPDATE before BEGIN TRAN"],"answer":2,"why":"Both hold S locks and both need X, which can't be granted while the other's S is there. Only one session can hold U, so the second waits at its read instead of forming a circle."},{"q":"A database has `READ_COMMITTED_SNAPSHOT` on. Which deadlock can still happen?","options":["A plain SELECT doing a key lookup against an UPDATE","None, RCSI stops all deadlocks","A plain SELECT against any writer","Two UPDATE transactions changing Loan and Fee in opposite order"],"answer":3,"why":"RCSI stops plain reads from taking shared locks, so reader-vs-writer deadlocks go away. Writers still lock the rows they change, so two writers in opposite order can still form a circle."}],"cheat":[{"rule":"Blocking is a queue; a deadlock is a circle.","why":"A queue clears when the holder commits. A circle never clears by itself, so SQL Server kills one session with error 1205."},{"rule":"Victim = lowest `DEADLOCK_PRIORITY`, then least log used, then random.","why":"SQL Server sacrifices the session you marked as least important, otherwise the one cheapest to undo."},{"rule":"Touch tables in the same order; read-then-write with `UPDLOCK`.","why":"These two habits prevent the two most common deadlock shapes: opposite order and both-read-then-both-write."},{"rule":"Find deadlocks in `system_health` as `xml_deadlock_report` events.","why":"It runs by default, and the graph names the victim, the statements and the locks each session held and wanted."},{"rule":"On 1205, roll back, retry the whole transaction a few times with a short pause, then `THROW`.","why":"The victim's whole transaction was undone, so only a full rerun is correct, and giving up loudly exposes a real design problem."}]},"modelling":{"quiz":[{"q":"The Loan table stores `BrokerName` and `BrokerPhone` on every loan. Harbour Home Loans changes its number, and only some loans get updated. Which step of normalisation was skipped?","options":["Step 1 (1NF): a cell holds a list","Step 2 (2NF): a fact depends on only part of a two-column key","Step 3 (3NF): BrokerPhone is a fact about BrokerName, not about the loan","None: storing it on each loan is normal"],"answer":2,"why":"The phone depends on another non-key column (the broker), not on the loan's key. It belongs in a Broker table, stored once, with Loan pointing at the broker."},{"q":"A loan can have several borrowers, and the same person can be the primary borrower on one loan and a guarantor on another. Where does the `Role` column belong?","options":["In a LoanBorrower junction table, one row per loan-and-borrower pair","In the Borrower table","In the Loan table, as Role1, Role2, Role3","In a comma list on the Loan, like 'Primary,Guarantor'"],"answer":0,"why":"The role is a fact about the pairing, not about the person or the loan alone. Many-to-many links need a junction table, and facts about the pair live there."},{"q":"At settlement, the current rate from `dbo.RateCard` is copied onto the loan as `RateAtSettlement`. A reviewer says this breaks normalisation. What is the best answer?","options":["They are right: join to RateCard instead","Store it as FLOAT so it can't drift","Copy it, and also update it whenever RateCard changes","It is a deliberate snapshot: the rate on settlement day is its own fact and must not change when the rate card does"],"answer":3,"why":"Copy on purpose, never by accident. The rate card will change; the loan's contract rate won't. Updating the copy later would rewrite history."},{"q":"An INT IDENTITY column goes 1041, 1042, then jumps to about 2001 after the server restarts. What should you do?","options":["Run DBCC CHECKDB: the table is corrupt","Nothing: identity values are cached and can be lost on restart, and gaps are normal","Reseed the identity back to 1043","Switch the key to NEWID() so it can't happen again"],"answer":1,"why":"IDENTITY and SEQUENCE never promise gap-free numbers. Rollbacks and restarts both leave gaps. Code must not depend on the numbers being consecutive."}],"cheat":[{"rule":"One fact, one place: no lists in a cell (1NF), facts about the whole key (2NF), nothing but the key (3NF).","why":"A fact stored twice is eventually changed in one place only, and then nobody knows which copy is right."},{"rule":"Many-to-many needs a junction table (LoanBorrower); facts about the pair, like `Role`, live there.","why":"Neither side can hold a list of the other, and the role belongs to the pairing, not to either side."},{"rule":"Surrogate primary key, plus a UNIQUE constraint on the natural key.","why":"The surrogate never changes and stays narrow; the UNIQUE constraint still stops the same broker being entered twice."},{"rule":"IDENTITY by default; SEQUENCE to get the id first or share a series; NEWSEQUENTIALID() for rows made on many servers; NEWID() only off the clustered key.","why":"Narrow, ever-increasing keys append at the end of the index, while random GUIDs split pages."},{"rule":"Copy on purpose, never by accident: snapshots and stored totals get a clear name, a same-transaction sync and a drift check.","why":"A copy without an owner quietly drifts from the truth, and reports go wrong without any error."}]},"semijoins":{"quiz":[{"q":"A report uses `WHERE b.BorrowerId IN (SELECT BorrowerId FROM dbo.Broker)`. `dbo.Broker` has no `BorrowerId` column, yet the query runs without error and returns every borrower. Why?","options":["The optimiser rewrites the IN into a JOIN, which returns every borrower","The unknown column binds to the outer table, so the test becomes `b.BorrowerId = b.BorrowerId`","SQL Server skips invalid column names inside subqueries and treats the filter as empty","The Broker table must be empty, and an empty subquery makes IN true"],"answer":1,"why":"A column not found in the inner table is looked up in the outer query, as correlated subqueries allow. The comparison is always true. Writing `br.BorrowerId` with an alias would raise Msg 207."},{"q":"A nightly import loads one loan with `BorrowerId = NULL`. Your report `WHERE b.BorrowerId NOT IN (SELECT l.BorrowerId FROM dbo.Loan AS l)` now returns zero rows, with no error. What happened?","options":["NOT IN raises a hidden error when the subquery contains a NULL, so it returns nothing","The NULL loan joins to every borrower, so every borrower now counts as having a loan","SQL Server converts the NULL to 0, which matches no borrower, so the filter fails","For each borrower, `\u003c> NULL` is UNKNOWN, so the NOT IN condition is never TRUE"],"answer":3,"why":"NOT IN means `\u003c> a AND \u003c> b AND \u003c> NULL`. Comparing to NULL is UNKNOWN, so no row passes. `NOT EXISTS` only looks for matching rows and ignores the NULL."},{"q":"A colleague's `SELECT DISTINCT b.BorrowerId, b.Name ... JOIN dbo.Loan ... WHERE l.Status = 'Arrears'` returns the right borrowers. Why might you still prefer `EXISTS`?","options":["The JOIN still builds a row per arrears loan, then an extra Sort or Hash step removes the repeats","DISTINCT returns wrong rows whenever a borrower has several loans","EXISTS always runs ten times faster than any JOIN","DISTINCT stops the optimiser from using an index on Loan"],"answer":0,"why":"The join multiplies rows, then DISTINCT pays for a Sort or Hash to throw the copies away. EXISTS never creates them. DISTINCT can also hide a join on the wrong column."},{"q":"You find borrowers with no loans using `LEFT JOIN dbo.Loan AS l ... WHERE l.SettledDate IS NULL`. Borrowers with open, unsettled loans show up wrongly. What is the fix?","options":["Switch to an INNER JOIN so only matched rows are tested","Add DISTINCT so each borrower appears once","Test `l.LoanId IS NULL`, because the key is NULL only when no loan matched","Move the filter into the ON clause as `l.SettledDate IS NULL`"],"answer":2,"why":"A nullable column like `SettledDate` is NULL in many real matches too, so matched borrowers look unmatched. The primary key is NULL only when the LEFT JOIN found no row."}],"cheat":[{"rule":"Use EXISTS for has-a-match questions; JOIN only when you need the other table's columns.","why":"EXISTS returns each row once and can stop at the first match. A JOIN repeats rows for every match."},{"rule":"Write NOT EXISTS instead of NOT IN over a subquery.","why":"One NULL in the subquery makes NOT IN return no rows, with no error. NOT EXISTS is unaffected."},{"rule":"Qualify every subquery column with its table alias.","why":"An unknown name silently binds to the outer query. A qualified one fails loudly with Msg 207."},{"rule":"Treat DISTINCT after a JOIN as a smell; find why duplicates appear.","why":"DISTINCT adds a Sort or Hash step and can hide a join on the wrong column."},{"rule":"In LEFT JOIN ... IS NULL, test the other table's key column.","why":"A nullable column is NULL in real matches too. The key is NULL only when nothing matched."}]},"json":{"quiz":[{"q":"A report runs `JSON_VALUE(Doc, '$.applicants')` on a document that clearly contains an applicants array, and gets NULL with no error. What is going on?","options":["`JSON_VALUE` only returns single values, so in lax mode an array gives NULL; use `JSON_QUERY` or `OPENJSON`","The document is invalid JSON, so every path returns NULL","The path needs a lowercase `$.Applicants` to match the collation","`JSON_VALUE` can't read arrays longer than 4,000 characters"],"answer":0,"why":"`JSON_VALUE` returns scalars only. Asked for an object or array, lax mode hands back NULL and strict mode raises an error. `JSON_QUERY` returns the fragment; `OPENJSON` turns it into rows."},{"q":"An import must reject any document with no broker id, rather than load a NULL broker. Which read does that?","options":["`JSON_VALUE(Doc, '$.broker.id')`","`JSON_QUERY(Doc, '$.broker.id')`","`JSON_VALUE(Doc, 'strict $.broker.id')`","`ISJSON(Doc)`"],"answer":2,"why":"Lax mode turns a missing property into NULL, which slips through quietly. Strict mode raises an error for a missing path, stopping the bad document. `ISJSON` only checks syntax."},{"q":"You add `BrokerId AS CAST(JSON_VALUE(Doc, '$.broker.id') AS INT)` and index it. The dashboard still scans with `WHERE JSON_VALUE(Doc, '$.broker.id') = '17'`. Why?","options":["Computed columns can only be indexed if `PERSISTED`","The query compares raw text, not the indexed INT expression, so the index can't answer it","`JSON_VALUE` is non-deterministic, so the index is ignored","Indexes can't seek on a value of 17"],"answer":1,"why":"The index holds INT values of the CAST expression. A text comparison is a different expression, so it isn't matched. Query `BrokerId = 17` or the identical CAST expression to get a seek."},{"q":"An API endpoint uses `FOR JSON PATH, WITHOUT_ARRAY_WRAPPER` and works in testing with one loan. In production a query returns two loans. What does the app receive?","options":["A valid array with two objects","An error from SQL Server about the extra row","Only the first loan, the second is dropped","`{...},{...}` with no brackets, which is not valid JSON"],"answer":3,"why":"WITHOUT_ARRAY_WRAPPER just removes the surrounding brackets. With more than one row the objects are comma-separated with nothing around them, so the app's parser fails."}],"cheat":[{"rule":"Store JSON as NVARCHAR, NOT NULL, with CHECK (ISJSON(Doc) = 1).","why":"ISJSON(NULL) is NULL, which a CHECK lets through; NOT NULL closes that gap."},{"rule":"Use JSON_VALUE for scalars, JSON_QUERY for objects and arrays.","why":"The wrong reader returns NULL in lax mode or an error in strict, easily mistaken for missing data."},{"rule":"Use strict paths for must-have fields.","why":"Lax turns a missing or mistyped property into a quiet NULL; strict stops the document."},{"rule":"Index a JSON value via a computed column, and query that exact expression.","why":"The optimiser matches the indexed expression; a text comparison against its source is a different question."},{"rule":"Build JSON with FOR JSON or JSON_OBJECT, never string concatenation.","why":"They escape quotes, backslashes and line breaks; hand-built strings break on odd data."}]},"lostupdates":{"quiz":[{"q":"Ana and Ben open loan 1042 (rate 6.19, status Active). Ana saves rate 5.89. Then Ben saves status Hardship with `UPDATE dbo.Loan SET Rate = @Rate, Status = @Status WHERE LoanId = 1042`, sending his whole form. What is in the row?","options":["Rate 5.89, status Hardship: SQL Server merges the two saves","Ben gets a blocking error because Ana saved first","Rate 6.19, status Hardship: Ana's rate is silently lost","Rate 5.89, status Active: Ben's save is ignored"],"answer":2,"why":"Ben's form still held the 6.19 he loaded, and his UPDATE writes every field. Both saves report 1 row affected, so nobody sees an error. That is a lost update."},{"q":"What is stored in a `rowversion` column?","options":["An 8-byte binary number from a database-wide counter, set on every insert and update of the row","The date and time the row was last changed","A per-row counter that starts at 1 and goes up by 1 on each update","The login of the last person who changed the row"],"answer":0,"why":"rowversion (old name: timestamp, deprecated) is binary(8) taken from one counter shared by the whole database. It only means \"different from before\": it is not a date, and the numbers jump rather than going up by 1 per row."},{"q":"A save proc runs `UPDATE dbo.Loan SET ... WHERE LoanId = @Id AND RowVer = @RowVer;` and `@@ROWCOUNT` is 0. What should it do?","options":["Nothing: 0 rows is not an error","Run the UPDATE again without the RowVer check so the save goes through","Wait a second and retry the same UPDATE in a loop","Check whether the loan still exists, then THROW a \"not found\" or a \"changed by someone else\" error the API turns into 404 or 409"],"answer":3,"why":"0 rows means the row was either deleted or changed since the user read it. Each needs its own error so the app can show the right screen. Saving without the check, or retrying, just makes the last saver win again."},{"q":"Two sessions run `SELECT @Bal = RedrawBalance ...` then `UPDATE ... SET RedrawBalance = @Bal - @Amount` at the same moment, taking 30 and 50 from 100. The balance ends at 50. What is the simplest reliable fix?","options":["Add `WITH (NOLOCK)` to the SELECT","One statement: `UPDATE dbo.Loan SET RedrawBalance = RedrawBalance - @Amount WHERE LoanId = @Id AND RedrawBalance >= @Amount`, then check `@@ROWCOUNT`","Wrap both statements in BEGIN TRAN / COMMIT under the default READ COMMITTED","Add a rowversion column to dbo.Loan"],"answer":1,"why":"A single UPDATE reads and changes the row while holding its lock, so the second session starts from the first one's result (20 left). A plain transaction doesn't help: under READ COMMITTED the read's shared lock is released straight away."}],"cheat":[{"rule":"Edit forms: read `RowVer` with the data, send it back, save with `WHERE Id = @Id AND RowVer = @RowVer`.","why":"The save only succeeds if nobody changed the row since the user loaded it, so nobody's change is silently overwritten."},{"rule":"Check `@@ROWCOUNT` on the line right after the UPDATE: 0 means deleted (404) or changed (409, or 412 with If-Match).","why":"A WHERE that matches nothing is not an error. Without the check, the user is told \"saved\" and their change is gone."},{"rule":"Never hold a transaction open while a user thinks.","why":"Each web request borrows a connection and hands it back. A transaction held for minutes blocks everyone and may never end if the tab is closed."},{"rule":"EF Core: `[Timestamp]` / `IsRowVersion()`, set the property's `OriginalValue` to the version the client sent, catch `DbUpdateConcurrencyException`.","why":"Without the OriginalValue line EF compares against the version it just loaded, which always matches, so the check never fires."},{"rule":"Do the maths in one UPDATE (`SET Balance = Balance - @x WHERE ... AND Balance >= @x`); upsert with a unique constraint plus `UPDLOCK, HOLDLOCK`.","why":"Read-then-write and check-then-insert both have a gap two sessions can slip through at once."}]},"outbox":{"quiz":[{"q":"The app saves a loan, commits, then calls the credit bureau's API. The app is restarted by a deploy between the COMMIT and the call. What happens?","options":["The COMMIT is undone, because the work wasn't finished","The loan is saved but the credit check is never requested, and nothing records that it was due","SQL Server sends the request when the app comes back","The bureau gets the request twice"],"answer":1,"why":"This is the dual-write problem: two systems, no shared commit. Writing the message to a `dbo.Outbox` row in the same transaction as the loan closes the gap."},{"q":"Two outbox workers both run `SELECT TOP (5) ... FROM dbo.Outbox WHERE ProcessedAt IS NULL ORDER BY Id` at the same moment, send the rows, then mark them done. What goes wrong, and what fixes it?","options":["Nothing: SQL Server never lets two sessions read the same row","One worker gets a deadlock error every time; add NOLOCK","Both get the same 5 rows and each message is sent twice; claim with one `UPDATE ... OUTPUT` using `UPDLOCK, READPAST, ROWLOCK`","The second worker waits forever; add a bigger CommandTimeout"],"answer":2,"why":"A plain SELECT holds no lock after it reads, so both see the same rows. A single claim statement with UPDLOCK and READPAST locks the rows it takes and makes the other worker skip them."},{"q":"The worker sends a message, then crashes before it sets `ProcessedAt`. The message is sent again later. How should the receiver cope?","options":["Record the MessageId in an Inbox table with a unique key, in the same transaction as the work, and ignore ids it has already seen","It can't: the outbox guarantees exactly-once delivery, so this never happens","Generate a new MessageId on every retry so the copy looks fresh","Delete the outbox row before sending, so it can never be sent twice"],"answer":0,"why":"The outbox gives at-least-once delivery. A receiver that remembers MessageIds turns duplicates into no-ops, so the effect happens once. Deleting before sending would bring back the lost-message problem."},{"q":"One outbox message has failed 5 times because its payload has an invalid postcode. What is the best handling?","options":["Keep retrying every 2 seconds until it works","Delete it quietly so it stops causing errors","Retry it inside the original loan transaction","Move it to a dead-letter table and alert a person"],"answer":3,"why":"A poison message will never succeed on its own. Moving it aside stops it wasting retries, and an alert makes sure someone fixes the data and resends it."}],"cheat":[{"rule":"Don't call an API inside a transaction, and don't trust a call made straight after COMMIT.","why":"ROLLBACK can't undo a web call, and a crash after COMMIT loses the call. Write a `dbo.Outbox` row in the same transaction instead."},{"rule":"Insert the business row and the outbox row in one transaction.","why":"SQL Server's all-or-nothing commit then covers both: no saved loan without its message, no message without its loan."},{"rule":"Claim outbox rows with one `UPDATE ... OUTPUT` using `UPDLOCK, READPAST, ROWLOCK` and a lease in `NextAttemptAt`.","why":"Two workers never take the same row, and a worker that dies simply lets its lease run out."},{"rule":"Delivery is at least once: make the receiver idempotent with the MessageId.","why":"A crash after sending but before marking done means a resend. An Inbox table with a unique MessageId ignores the copy."},{"rule":"Back off between retries, dead-letter after a few tries, and alert on the oldest waiting row.","why":"A stuck message or a stopped worker raises no error by itself. Rows quietly piling up is the only sign."}]},"orm":{"quiz":[{"q":"Lazy loading is switched on. A page loads 50 loans with `ToListAsync()`, then loops over them reading `loan.Borrower.FullName`. Every loan has a different borrower. How many queries reach SQL Server?","options":["1","2","50","51"],"answer":3,"why":"One query loads the 50 loans, then each first touch of `loan.Borrower` lazy loads that borrower with its own query: 1 + 50 = 51. `Include(l => l.Borrower)` or a `Select` projection does it in one query."},{"q":"The Loan table has 50,000 rows and 12 are in arrears. What does `db.Loans.ToList().Where(l => l.Status == \"Arrears\")` send to SQL Server?","options":["`SELECT ... FROM [Loan] WHERE [Status] = 'Arrears'`, returning 12 rows","`SELECT ... FROM [Loan]` with no WHERE, returning all 50,000 rows","`SELECT COUNT(*) FROM [Loan]`","Nothing: EF Core 3.0+ throws an error"],"answer":1,"why":"`ToList()` runs the query at that point, so the `Where` after it is plain C# on objects in memory. SQL Server is asked for every row. Put `Where` before `ToList()` so it becomes part of the SQL."},{"q":"A query uses `.Include(l => l.Payments).Include(l => l.Documents)` for one loan with 10 payments and 5 documents. As a single query, how many rows come back, and what does `AsSplitQuery()` (EF Core 5+) change?","options":["15 rows; nothing changes","50 rows; split, it sends 3 queries returning 16 rows in total","16 rows; split, it sends 1 query","50 rows; split, it removes the JOINs and returns 1 row"],"answer":1,"why":"Two sibling collections join side by side, so every payment pairs with every document: 10 × 5 = 50 rows, each repeating the loan columns. Split queries load the loan, the payments and the documents separately: 1 + 10 + 5 = 16 rows over 3 round trips."},{"q":"`Ref` has an index. Why is `.Where(l => l.Ref.ToLower() == reference)` slow on a big table?","options":["EF Core runs ToLower in C# after downloading every row","It becomes `WHERE LOWER([l].[Ref]) = @reference`, a function on the column, so SQL Server can't seek the index","LOWER is not allowed in SQL Server","The parameter is sent as an integer"],"answer":1,"why":"EF Core translates `ToLower()` to `LOWER()` around the column, which is non-sargable: SQL Server has to compute it for every row. With a case-insensitive collation, `l.Ref == reference` already ignores case and can seek."}],"cheat":[{"rule":"Queries per page must not grow with rows: replace lazy loading or a query-per-row loop with `Include`, or better a `Select` projection.","why":"1 + N queries means N extra round trips, and N grows with every row the page lists."},{"rule":"Read-only pages: project only the columns shown, or use `AsNoTracking()` when you need whole entities.","why":"Fewer columns travel faster and can use a covering index, and tracking is wasted work when nothing is saved."},{"rule":"Filter before `ToList()`: keep queries `IQueryable`, and use `CountAsync()` / `AnyAsync()` instead of `ToList().Count`.","why":"Anything after `ToList()` or `AsEnumerable()` runs in C# after every row has crossed the network."},{"rule":"Keep columns bare in `Where`: no `ToLower()`, `.Year` or NVARCHAR parameters against VARCHAR columns (`IsUnicode(false)`).","why":"A function or conversion on the column side turns an index seek into a scan."},{"rule":"See the SQL with `ToQueryString()` and `LogTo` (EF Core 5+); drop down with `FromSql` (7+) or `ExecuteUpdate`/`ExecuteDelete` (7+), always parameterised.","why":"Every ORM trap is obvious in the SQL, and set-based SQL with parameters is fast and safe from injection."}]},"perfcases":{"quiz":[{"q":"A proc declares `@Ref NVARCHAR(50)` and filters `WHERE LoanRef = @Ref`. `LoanRef` is `VARCHAR(20)` with the collation `SQL_Latin1_General_CP1_CI_AS` and has a unique index. What does the actual plan most likely show?","options":["An Index Seek, because the index is unique","An Index Scan with `CONVERT_IMPLICIT` applied to the LoanRef column on every row","A Key Lookup for every row in the table","An error, because the types don't match"],"answer":1,"why":"NVARCHAR has higher data type precedence, so the VARCHAR column is converted, and with a SQL collation that stops the seek. Declaring `@Ref VARCHAR(20)` puts the conversion on the parameter instead, once, and the seek comes back."},{"q":"Query Store shows two plans for a broker loan list: a seek + Key Lookup plan (avg 32 ms, max 1,620 ms) and a scan plan (avg 480 ms). One huge broker is slow on the first plan; small brokers are slow on the second. Which fix removes the cause?","options":["Force the scan plan in Query Store","Clear the plan cache whenever the big broker complains","A covering index, so a seek with no lookups is the best plan for every broker","OPTIMIZE FOR the big broker's BrokerId"],"answer":2,"why":"The best plan depends on the value only because of the Key Lookups. Without them, one seek plan is right for 38 rows and for 200,000, so it no longer matters which value was sniffed. Forcing or OPTIMIZE FOR just choose who suffers."},{"q":"On SQL Server 2017 (compatibility level 140), a report's Sort reads from a table variable. The plan says Estimated rows 1, Actual rows 1,800,000, and the Sort has a spill warning. What is the most direct fix?","options":["Stage the rows in a #temp table, which has statistics","Add more tempdb data files","UPDATE STATISTICS on the table variable","Add an index hint to the Sort"],"answer":0,"why":"Before SQL Server 2019 (level 150) a table variable is estimated at 1 row, so the Sort books memory for 1 row and spills. A #temp table has statistics, so the grant fits. Table variables have no statistics to update."},{"q":"STATISTICS TIME for a slow report says `CPU time = 4210 ms, elapsed time = 21700 ms`. What does the gap tell you?","options":["The CPU is too slow and needs upgrading","The query spent most of its time waiting (for example on tempdb, disk or locks), not working","STATISTICS TIME is unreliable and should be ignored","The query read too many pages"],"answer":1,"why":"Elapsed time minus CPU time is time spent waiting. Here it pointed to a Sort spilling to tempdb. Logical reads were modest, so reading less would not have helped."}],"cheat":[{"rule":"Work every slow query in seven steps: symptom, measure, read the plan, root cause, fix, prove, takeaway.","why":"Measuring and reading the plan before fixing stops you tuning the wrong query or hiding the real cause."},{"rule":"Reproduce with the real proc, the real parameter types and production-sized data.","why":"A copied query with your own DECLARE, or a small test table, can be a different, faster query and hide the bug."},{"rule":"In the plan, find the first estimated-vs-actual gap from the right, and read every warning (CONVERT_IMPLICIT, spills, compiled vs runtime parameter values).","why":"Every operator to the left inherits the first wrong guess, and SQL Server often names the problem in a warning."},{"rule":"Prefer fixes that remove the cause (matching types, covering index, #temp table) over hints, forced plans or more hardware.","why":"Hiding a symptom leaves the cause to come back, and hints and forced plans need looking after as data grows."},{"rule":"Prove it: same test before and after, comparing logical reads, CPU time and elapsed time, then watch Query Store.","why":"Numbers show the fix worked and by how much, and re-testing the fast case shows you didn't just move the pain."}]},"plancontrol":{"quiz":[{"q":"A report filters `WHERE YEAR(DueDate) = 2025` and scans the whole Loan table. What should you try first?","options":["Add `OPTION (RECOMPILE)`","Force an older plan in Query Store","Rewrite it as a date range so an index can seek","Add `WITH (NOLOCK)`"],"answer":2,"why":"Fix the cause first. The function hides the column from the index; a date range fixes it for good, with no hint to maintain."},{"q":"A vendor app query regressed on SQL Server 2022 and you can't change its SQL. Which tool adds `OPTION (RECOMPILE)` to just that query from the outside?","options":["`sp_query_store_set_hints`","`sp_query_store_force_plan`","`ALTER DATABASE ... SET COMPATIBILITY_LEVEL`","`sp_recompile`"],"answer":0,"why":"Query Store hints (SQL Server 2022+) attach a query hint to one query by its query_id, without touching the app's code."},{"q":"A forced plan used an index that has since been dropped. What happens when the query runs?","options":["The query fails with an error","The query runs on a plan the optimizer picks, and force_failure_count goes up","SQL Server recreates the index","Query Store unforces the plan and emails the DBA"],"answer":1,"why":"Forcing fails silently: the query still runs, and only `force_failure_count` and `last_force_failure_reason_desc` (e.g. NO_INDEX) in `sys.query_store_plan` show it."},{"q":"Why are `FORCE ORDER` and join hints like `INNER LOOP JOIN` dangerous?","options":["They only work on SQL Server 2005","They turn off Query Store","They pin the join order or join method for the whole query, whatever the data size","They take locks on every table"],"answer":2,"why":"A loop join that is quick for 50 rows crawls for 5 million, and these hints stop the optimizer switching when the data grows."}],"cheat":[{"rule":"Climb the ladder from the bottom: fix the cause, query hint, Query Store forced plan or hint, plan guide last.","why":"Each rung takes more freedom from the optimizer, so use the lightest one that works."},{"rule":"`OPTION (RECOMPILE)` gives a fresh plan per run, but every run pays for a compile.","why":"On a query that runs thousands of times a minute the compile CPU can cost more than the bad plan."},{"rule":"`USE HINT ('DISABLE_PARAMETER_SNIFFING')` and friends need SQL Server 2016 SP1+; list them with `sys.dm_exec_valid_use_hints`.","why":"Named hints replace obscure trace flags for one query."},{"rule":"Check forced plans with `is_forced_plan`, `force_failure_count` and `last_force_failure_reason_desc` in `sys.query_store_plan`.","why":"A failed forcing doesn't error, so these columns are the only way to notice it."},{"rule":"`NOLOCK` is not a speed hint.","why":"It can read rows twice or miss them; fix the blocking or the slow query instead."}]},"explore":{"quiz":[{"q":"On day one you want row counts for all 400 tables in a busy production database. What is the best way?","options":["Run `SELECT COUNT(*)` against each table in a loop","Sum `row_count` from `sys.dm_db_partition_stats` (or `rows` from `sys.partitions`) for index_id 0 or 1","Run `sp_help` on every table","Read the row count column of `INFORMATION_SCHEMA.TABLES`"],"answer":1,"why":"The partition metadata already holds the row counts, so the query returns in a second without reading any table. COUNT(*) on every table reads every row on a busy server. INFORMATION_SCHEMA.TABLES has no row count, and sp_help is one table at a time."},{"q":"`Loan.Status` keeps changing overnight. Which writer would a LIKE search over `sys.sql_modules.definition` never find?","options":["A trigger on Payment that updates Loan.Status","A proc that runs `UPDATE dbo.Loan SET Status = ...` through sp_executesql with the SQL written out in a string","A T-SQL step of a SQL Agent job","A view that reads Loan.Status"],"answer":2,"why":"Job steps are stored in msdb (msdb.dbo.sysjobsteps), not in the database's modules, so you must search them separately. Triggers and procs are modules, and a text search can even read SQL written out inside a string."},{"q":"There is no foreign key between Fee and Loan, but Fee has a `LoanId` column. How do you check the guess that it points to `Loan.LoanId`?","options":["Trust the name: LoanId always means Loan","Add the foreign key on production and see if it fails","Check the types match and count Fee rows whose LoanId has no matching Loan row","Look it up in INFORMATION_SCHEMA.REFERENTIAL_CONSTRAINTS"],"answer":2,"why":"A name is only a guess. Matching types and zero orphans are strong evidence the link is real; many orphans mean ask before you join. Adding a constraint on production is a change, not exploring, and REFERENTIAL_CONSTRAINTS only lists FKs that exist."},{"q":"`sys.dm_db_index_usage_stats` shows an index with 0 seeks, 0 scans and 0 lookups. The server was restarted yesterday. What should you conclude?","options":["The index is unused: drop it","Nothing yet: the counters reset on restart, so a monthly report may still need it","The stats are broken: rebuild the index","The table has no data"],"answer":1,"why":"Index usage stats only count since the last restart (or since the database came online). One day of numbers can't show the month-end job. Check sqlserver_start_time and look over a full business cycle, or in Query Store."}],"cheat":[{"rule":"Map, links, code, writes, shape, live: in that order, starting from your ticket's table.","why":"Each step narrows where to look next, so you never read code for tables you don't need."},{"rule":"Row counts from `sys.dm_db_partition_stats` / `sys.partitions` (index_id 0 or 1), never COUNT(*) on every table.","why":"Metadata answers in a second; COUNT(*) reads every row of every table."},{"rule":"No FK? Guess from names, then prove with matching types and an orphan count.","why":"A wrong join guess drops or doubles rows without any error."},{"rule":"Find writers in four places: dependencies, `sys.sql_modules`, `msdb.dbo.sysjobsteps` and the app repo. Check `sys.triggers` too.","why":"Each sees writers the others miss, and dynamic SQL that builds names at run time hides from all of them."},{"rule":"Explore read-only, on a copy if you can. Read unknown procs with `sp_helptext`, never run them. No NOLOCK.","why":"Running code to learn it can send emails or move money, and NOLOCK can give wrong counts."}]},"rowgoals":{"quiz":[{"q":"Which of these does NOT set a row goal?","options":["`SELECT TOP (10) ...`","`WHERE EXISTS (SELECT 1 FROM dbo.Payment ...)`","`OPTION (FAST 20)`","`SELECT COUNT(*) FROM dbo.Loan`"],"answer":3,"why":"A count must read every qualifying row, so there is no early stop. TOP, EXISTS and FAST n all need only some rows."},{"q":"1,000,000 loans, 1,000 of them defaulted. Roughly how many rows does a row goal expect an ordered scan to read for `TOP (1) ... WHERE Status = 'Defaulted'`?","options":["1","1,000","500,000","1,000,000"],"answer":1,"why":"It assumes defaults are spread evenly: 1,000,000 / 1,000 x 1 = about 1,000 rows before the first match."},{"q":"A TOP (1) query estimated 1,000 rows on its scan but actually read 1,998,001. The plan XML shows `EstimateRowsWithoutRowGoal=\"2000000\"`. What happened?","options":["Statistics were out of date","The row goal assumed matches were spread evenly, but they were clustered at the end of the scan","The query ran in parallel","The index was fragmented"],"answer":1,"why":"The estimate without the row goal was right; the row goal scaled it down, betting on an early stop that never came."},{"q":"What is the lightest lasting fix for a slow `TOP (1) ... WHERE Status = 'Defaulted' ORDER BY ApprovedOn`?","options":["`OPTION (FAST 1)`","Add `TOP 100 PERCENT` to a view","An index on `(Status, ApprovedOn)`","`WITH (NOLOCK)`"],"answer":2,"why":"With that index the first row of the defaulted slice is the answer, so the plan seeks and reads one row. No guess is left to go wrong."}],"cheat":[{"rule":"`TOP`, `OFFSET ... FETCH`, `EXISTS` / `IN` / `NOT EXISTS` and `OPTION (FAST n)` set a row goal.","why":"The optimizer plans to stop early, assuming matching rows are spread evenly."},{"rule":"Estimated rows tiny, actual rows huge on a TOP or EXISTS plan: suspect the row goal.","why":"On SQL Server 2016 SP2+ / 2017 CU3+, `EstimateRowsWithoutRowGoal` in the plan XML confirms it."},{"rule":"First fix: an index that matches the filter and the `ORDER BY`.","why":"Then the first row read is the right row, whatever the data looks like."},{"rule":"`OPTION (USE HINT ('DISABLE_OPTIMIZER_ROWGOAL'))` for one query (SQL Server 2016 SP1+).","why":"Costs the full work; saves clustered data but loses the fast early stop."},{"rule":"`TOP` always with a unique `ORDER BY`.","why":"Without one you get any n rows, and they can change between runs."}]},"retention":{"quiz":[{"q":"Borrowers are soft-deleted with `DeletedAt`, and `dbo.Borrower` has `UNIQUE (Email)`. A deleted borrower signs up again with the same email. What happens, and what is the fix?","options":["It works: UNIQUE ignores soft-deleted rows","Error 2627, because the deleted row still holds the email. Fix: a unique filtered index `WHERE DeletedAt IS NULL`","Error 547, because of a foreign key. Fix: ON DELETE CASCADE","It works, but the old row is overwritten"],"answer":1,"why":"SQL Server doesn't know what `DeletedAt` means, so the UNIQUE constraint still sees the old email. A UNIQUE constraint can't have a filter, but a unique filtered index can, and it only checks live rows."},{"q":"After soft delete was added, the monthly loan-book report shows more money than finance expects. There is no error. What is the most likely cause?","options":["The report query forgot `WHERE DeletedAt IS NULL`, so it adds up deleted loans too","SUM ignores NULLs","The filtered index is out of date","Soft-deleted rows are counted twice"],"answer":0,"why":"A soft-deleted row is still a normal row to SQL Server. Any query that forgets the filter counts it. Put the filter in one place: a view everyone reads, or a row-level security filter predicate (2016+)."},{"q":"A borrower asks you to delete their personal data, but the loan and payment records must be kept. What is the usual approach?","options":["DELETE the Borrower row and its loans","Soft-delete the Borrower row, which hides it","Anonymise the personal columns, keep the loan and payment rows, then clean the copies in history, archive and log tables","Do nothing until the backups expire"],"answer":2,"why":"Anonymising removes the person but keeps the money trail. Soft delete hides the row but keeps every personal column. And history tables, archives, logs, copies and backups hold the same data, so they need handling too."},{"q":"You are writing a nightly purge job for old web session logs. Where should the number of months to keep come from?","options":["Whatever keeps the database under its size limit","A decision by the business or legal team, stored in a policy table the job reads","Seven years: the standard for all data","The developer's best guess, hard-coded in the job"],"answer":1,"why":"How long to keep data is a legal and business decision, and it differs by kind of data and country. Storing it as data makes it reviewable, and the job should stop with an error if the policy row is missing."}],"cheat":[{"rule":"Soft delete with `DeletedAt datetime2 NULL` plus `DeletedBy`, not just an `IsDeleted` bit.","why":"NULL still means live, and the date also answers \"when?\" for undo, retention jobs and complaints."},{"rule":"Read live rows through a view or a row-level security filter; make Email unique with `CREATE UNIQUE INDEX ... WHERE DeletedAt IS NULL`.","why":"Every forgotten filter gives a wrong answer with no error, and a plain UNIQUE rule blocks re-using a deleted row's email."},{"rule":"Archive with `DELETE ... OUTPUT deleted.* INTO` in batches; purge on a schedule, children before parents, skipping legal holds.","why":"One statement moves each row completely or not at all, and small nightly batches keep locks and log growth small."},{"rule":"Privacy request on a record you must keep: anonymise the personal columns, then clean history, archive, logs and copies.","why":"Soft delete hides the person but keeps their data, and every copy is another place the request applies to."},{"rule":"Soft delete undo is one UPDATE; hard delete undo is a backup restore.","why":"A purged row only exists in backups, so purge only what the retention policy says, and test your restores."}]},"setops":{"quiz":[{"q":"You total payments with `SELECT SUM(Amount) FROM (SELECT LoanId, Amount, PaidOn FROM dbo.Payment UNION SELECT LoanId, Amount, PaidOn FROM archive.Payment) AS p`. Loan 7 had two genuine payments of 250 on the same day. What happens?","options":["Both payments are counted, because they are real rows","The query fails because of the duplicate","One payment is lost: UNION treats the two identical rows as one, so the total is 250 short","Both are counted only if the table has a primary key"],"answer":2,"why":"UNION removes duplicate rows across the whole result, and it can't tell a copy from two real events with the same values. `UNION ALL` keeps every row and also skips the de-duplicate sort or hash."},{"q":"Both broker lists contain a row `('Priya Shah', NULL)` for Name and Email. What does `SELECT Name, Email FROM #BrokerA INTERSECT SELECT Name, Email FROM #BrokerB` do with her?","options":["Returns her once: set operators treat two NULLs as equal","Leaves her out, because `NULL = NULL` is UNKNOWN","Returns her twice, once from each list","Raises an error because INTERSECT can't compare NULLs"],"answer":0,"why":"When set operators compare rows, two NULLs count as the same value. That is different from `=` in a WHERE or JOIN, where `NULL = NULL` is UNKNOWN and never matches."},{"q":"How does SQL Server read `SELECT Id FROM A UNION SELECT Id FROM B INTERSECT SELECT Id FROM C`?","options":["(A UNION B) INTERSECT C, left to right","A UNION (B INTERSECT C), because INTERSECT is evaluated first","It's a syntax error to mix the two","It picks whichever order is faster"],"answer":1,"why":"Parentheses come first, then INTERSECT, then UNION and EXCEPT from left to right. Write the brackets yourself when you mix them, so the meaning is obvious."},{"q":"To prove a refactored proc returns the same rows, you run `SELECT * FROM #Old EXCEPT SELECT * FROM #New` and get 0 rows. Is that enough?","options":["Yes: 0 rows means the results are identical","Yes, as long as both tables have the same columns","No: EXCEPT can't compare NULLs, so rows with NULL are skipped","No: also run `#New EXCEPT #Old` (rows only the new version returns) and compare `COUNT(*)` (EXCEPT ignores duplicate copies)"],"answer":3,"why":"One direction only finds rows that went missing from the new result. Extra rows show up only the other way round, and because EXCEPT returns distinct rows, an extra duplicate copy is only caught by comparing the counts."}],"cheat":[{"rule":"Default to `UNION ALL`; use `UNION` only when you want duplicates removed.","why":"UNION adds a sort or hash to de-duplicate, and it silently merges genuine identical rows such as two equal payments."},{"rule":"`INTERSECT` = rows in both, `EXCEPT` = rows in the first but not the second. Both return distinct rows, and `A EXCEPT B` is not `B EXCEPT A`.","why":"EXCEPT is one-directional: swapping the queries asks the opposite question."},{"rule":"Same number of columns, matched by position, compatible types; names come from the first query; one `ORDER BY` at the very end.","why":"SQL Server never matches columns by name, so swapped columns of the same type mix up data without an error."},{"rule":"Set operators treat `NULL` as equal to `NULL`; `=`, `NOT EXISTS` and `NOT IN` don't.","why":"That makes EXCEPT a NULL-safe whole-row comparison, while NOT IN with a NULL in the list returns no rows at all."},{"rule":"INTERSECT runs before UNION and EXCEPT: use parentheses when you mix them.","why":"`A UNION B INTERSECT C` means `A UNION (B INTERSECT C)`, which is rarely what was meant."}]},"procs":{"quiz":[{"q":"A classic ADO app calls a proc that runs three INSERTs and then a SELECT. The SELECT returns rows, yet the app fails with \"Operation is not allowed when the object is closed\". What is the likely cause?","options":["The proc name is not schema-qualified","The proc lacks `SET NOCOUNT ON`, so a row-count message arrives before the result set","The proc has too many parameters","The proc used `RETURN 0` instead of `THROW`"],"answer":1,"why":"Without `NOCOUNT ON`, each INSERT sends an \"(n rows affected)\" message. Classic ADO treats the first one as the first result, a closed recordset, and never reaches the real rows."},{"q":"`dbo.Loan_Search` uses `WHERE (@BrokerId IS NULL OR l.BrokerId = @BrokerId)`. With only `@BrokerId = 9` supplied, it scans the whole table despite a good index. Why?","options":["`SET NOCOUNT ON` disables index seeks","The proc is recompiled on every call, so no index is ever picked","One cached plan must also be right when the parameter is NULL, so it cannot seek on broker 9","`@@ROWCOUNT` is not set inside procs"],"answer":2,"why":"The plan is compiled once and reused for every filter combination, including \"all brokers\". `OPTION (RECOMPILE)` or dynamic SQL lets the plan fit the actual values."},{"q":"A deploy script changes a proc by running `DROP PROCEDURE` then `CREATE PROCEDURE`. Afterwards the app gets \"EXECUTE permission was denied\". What is the best fix for future deploys?","options":["Use `CREATE OR ALTER PROCEDURE`, which keeps the existing GRANTs","Add `SET NOCOUNT ON` to the proc","Rename the proc with an `sp_` prefix","Give the app SELECT rights on the tables"],"answer":0,"why":"Dropping a proc discards its permissions, so the new one has no `GRANT EXECUTE`. `CREATE OR ALTER` (2016 SP1+) keeps them and can be re-run safely."},{"q":"A payment proc's `CATCH` block runs `ROLLBACK` and `RETURN 0`. The app shows a green tick for failed payments. What should the block do instead?","options":["`RETURN NULL`, so the caller sees the failure","Skip the `ROLLBACK` so the caller can inspect the data","Use `SET NOCOUNT ON` to hide the error","Roll back, log the error, then `THROW` so the caller gets the real error"],"answer":3,"why":"`RETURN NULL` still becomes 0. `THROW` re-raises the original error so the app cannot miss it. Log after `ROLLBACK`, or the rollback undoes the log row too."}],"cheat":[{"rule":"Start every proc with `SET NOCOUNT ON`.","why":"Stops row-count messages that old drivers mistake for results and that pile up in loops. `@@ROWCOUNT` still works."},{"rule":"Name procs `Thing_Action`, never `sp_`.","why":"`sp_` names are looked up in the system databases first, so a same-named system proc would run instead of yours."},{"rule":"Rows as a result set, values as `OUTPUT`, status as `RETURN`.","why":"`RETURN` carries one INT and turns NULL into 0, so data sent through it can silently vanish."},{"rule":"For optional filters use `OPTION (RECOMPILE)` or dynamic SQL, not `IS NULL OR`.","why":"One cached plan must serve every filter combination, so the `(@p IS NULL OR col = @p)` form usually scans the table."},{"rule":"Roll back, log, then `THROW`; never swallow errors.","why":"A caught-and-ignored error tells the app a failed payment worked. Log after `ROLLBACK`, or it undoes the log row."}]},"strings":{"quiz":[{"q":"A script that builds a `#Names` table and joins it to `dbo.Borrower` runs fine on a developer laptop, but fails on production with Msg 468. The code is identical. What is the most likely cause?","options":["Production has more rows, so the join runs out of memory and reports a collation error.","`#Names` text columns take tempdb's collation, and on production that differs from the database's collation.","Msg 468 appears whenever a `#temp` table is joined to a table with an index.","Production needs `N'...'` literals in the `INSERT` into `#Names`."],"answer":1,"why":"A `#temp` table lives in tempdb and uses its collation, which is the server's. On the laptop everything matches; on production the two collations differ, so SQL Server refuses to guess."},{"q":"`Surname` has a case-insensitive index and you need exact-case matches for `Smith` on a 200,000-row table, still using the index. Which query does that best?","options":["`WHERE Surname COLLATE Latin1_General_CS_AS = 'Smith'`","`WHERE UPPER(Surname) = 'SMITH'`","`ALTER DATABASE` to a case-sensitive collation, then `WHERE Surname = 'Smith'`","`WHERE Surname = 'Smith' AND Surname = 'Smith' COLLATE Latin1_General_CS_AS`"],"answer":3,"why":"The plain predicate lets the case-insensitive index seek to the few candidates; the COLLATE predicate then filters them. Collating the column alone re-compares every row, and ALTER DATABASE leaves existing columns unchanged."},{"q":"Top-ups of loan 5521 are `LN-5521_A` and `LN-5521_B`. A search with `LIKE 'LN-5521_%'` also returns `LN-55210` and `LN-5521X`. Why, and what fixes it?","options":["`_` matches any single character; write `LIKE 'LN-5521[_]%'` or use `ESCAPE`.","`%` matches too much; replace it with `_`.","The collation is case-insensitive; switch to a BIN2 collation.","LIKE ignores the underscore entirely; use `=` with `OR`."],"answer":0,"why":"In LIKE, `_` is a wildcard for exactly one character, so 0 and X fit. Wrapping it as `[_]` or using `ESCAPE` makes it a literal underscore. No error is raised, which is why it goes unnoticed."},{"q":"In a Latin1 database, `SET @Name = '王芳'` into an `NVARCHAR(50)` variable returns `??`. Why does the `NVARCHAR` type not save it?","options":["`NVARCHAR` cannot store Chinese unless the database uses a `_UTF8` collation.","The case-insensitive collation strips characters it cannot compare.","A literal without `N` is `VARCHAR`, so it is squeezed through the code page before it reaches the variable.","The variable needs more than 50 bytes for two characters."],"answer":2,"why":"The literal is converted to the database's code page first, and characters not in it become `?` permanently. `N'王芳'` is Unicode from the start, so it arrives intact in `NVARCHAR`."}],"cheat":[{"rule":"Check server, database and column collation before trusting a text comparison.","why":"The same `=` can be TRUE on one server and FALSE on another; the query text won't tell you."},{"rule":"Declare `#temp` text columns with `COLLATE DATABASE_DEFAULT`.","why":"Otherwise they take tempdb's collation and can fail with Msg 468 on servers where it differs."},{"rule":"Put `COLLATE` on the side without the index.","why":"Changing the indexed column's collation forces every row to be re-compared, turning a seek into a scan."},{"rule":"Escape `_`, `%` and `[` in LIKE patterns when you mean them literally.","why":"`_` matches any one character, so unescaped patterns return extra rows with no error."},{"rule":"Use `N'...'` for Unicode literals and size `VARCHAR(n)` in bytes.","why":"A literal without N is VARCHAR and loses characters outside the code page; UTF-8 characters can take 2 to 4 bytes."}]},"styleguide":{"quiz":[{"q":"Inside a CATCH block you write `IF @@TRANCOUNT > 0 ROLLBACK` and then `THROW;` on the next line. Why does the guide insist on a semicolon after `ROLLBACK`?","options":["It makes the rollback faster","THROW requires the statement before it to end with a semicolon","Without it the rollback is skipped","Semicolons are required after every statement in all versions"],"answer":1,"why":"Most statements still run without a semicolon, but a few don't: the statement before THROW, the statement before a CTE's WITH, and MERGE itself. Ending every statement with one means you never have to remember which."},{"q":"A view is defined as `SELECT * FROM dbo.Loan`. Later a column `RatePct` is added to Loan. What does the view return?","options":["The old columns only, until the view is refreshed or altered","All columns including RatePct, automatically","An error until the view is dropped","RatePct only"],"answer":0,"why":"A view's column list is fixed when it is created, so `*` doesn't pick up new columns until `sp_refreshview` or ALTER VIEW. List the columns instead: the view then says exactly what it returns."},{"q":"`FROM dbo.Loan AS l, dbo.Borrower AS b WHERE l.Status = 'Arrears'` has lost its join condition. What happens?","options":["A syntax error","SQL Server guesses the join from the foreign key","Every arrears loan is paired with every borrower","Only loans with no borrower come back"],"answer":2,"why":"With the comma style, a forgotten WHERE line silently becomes a cross join. With `INNER JOIN ... ON`, leaving out the ON is a syntax error, so the mistake can't slip through."},{"q":"Which comment belongs in a stored procedure?","options":["`-- select the overdue loans` above a SELECT","`-- 12/03/2021 JS changed the sort` in the header","A commented-out old version of the query, just in case","`-- 3-day grace period before a payment counts as late (policy LP-7)`"],"answer":3,"why":"Good comments say why, which the code can't. Narrating the code adds nothing, change history belongs in source control, and old code is already kept there too."}],"cheat":[{"rule":"One clause per line, one column per line in long lists; pick trailing or leading commas and never mix them.","why":"Readers find the FROM or WHERE at a glance, and each change shows up as a one-line diff in review."},{"rule":"End every statement with `;`. It is required before `THROW`, before a CTE's `WITH`, and at the end of `MERGE`.","why":"Putting it everywhere means you never have to remember which statements need it, and Microsoft lists leaving it out as deprecated."},{"rule":"Short meaningful aliases (`l`, `b`, `br`), every column qualified, `AS` for column aliases.","why":"`l.Balance` explains itself; `a.Balance` makes the reader scroll back to decode letters."},{"rule":"Schema-qualify (`dbo.Loan`), list columns in SELECT and INSERT, and join with `INNER JOIN` / `LEFT JOIN ... ON`, never commas.","why":"Each removes a guess: which object, which columns, and how the tables connect."},{"rule":"Comments say why; a proc header says what it is for; history lives in source control. Format with a tool before review.","why":"The code already says what it does, and a formatter ends style arguments so reviewers can focus on logic."}]},"errors":{"quiz":[{"q":"`XACT_ABORT` is OFF and there is no TRY/CATCH. A batch runs `BEGIN TRAN`, inserts a loan, inserts a fee that breaks a CHECK constraint, inserts a payment, then `COMMIT`. What is saved?","options":["Nothing, because any error rolls back the transaction","The loan and the payment, but not the fee","Only the loan, because the batch stops at the error","All three rows, because CHECK errors are only warnings"],"answer":1,"why":"A CHECK violation (error 547) stops only that one statement. The next INSERT runs and the COMMIT saves what worked, so half the work is committed. `SET XACT_ABORT ON` would have rolled it all back."},{"q":"A proc has TRY/CATCH with `IF @@TRANCOUNT > 0 ROLLBACK; THROW;` but `XACT_ABORT` is OFF. The app gives up after its 30-second timeout while the proc is inside a transaction. What happens?","options":["CATCH runs and rolls the transaction back","SQL Server finishes the proc and then commits","CATCH never runs, and the transaction stays open with its locks until the connection is closed or reused","The transaction is committed up to the last finished statement"],"answer":2,"why":"A timeout is the client cancelling the request, not an error inside SQL Server, so CATCH never runs. Only `XACT_ABORT ON` makes the server roll back when the cancel arrives."},{"q":"Inside a CATCH block, `XACT_STATE()` returns -1. What can the code still do with the transaction?","options":["Only roll it back; any write or COMMIT fails with error 3930","COMMIT it, because `@@TRANCOUNT` is still 1","Roll back to a savepoint and carry on","Nothing at all; SQL Server has already ended it"],"answer":0,"why":"-1 means the transaction is doomed: it is still open, so `@@TRANCOUNT` is 1, but it can only be rolled back. Reads work; writes, COMMIT and savepoint rollbacks don't."},{"q":"A CATCH block runs `INSERT dbo.ErrorLog ...` and then `IF @@TRANCOUNT > 0 ROLLBACK; THROW;`, with `XACT_ABORT` OFF. After a CHECK failure, what is in `dbo.ErrorLog`?","options":["One row with the error","Two rows: the error and the rollback","Nothing, and the caller also gets no error","Nothing, because the ROLLBACK also removed the log row"],"answer":3,"why":"The log row was written inside the still-open transaction, so the ROLLBACK undid it too. Roll back first, then log; or keep notes in a table variable, which ignores ROLLBACK."}],"cheat":[{"rule":"Put `SET XACT_ABORT ON` in every proc that writes.","why":"Without it, a failed statement lets the rest run and commit, and a client timeout leaves the transaction open holding locks."},{"rule":"In CATCH: roll back, then log, then `THROW;`.","why":"A log row written before the rollback is undone with it, and skipping THROW hides the failure from the caller."},{"rule":"Check `XACT_STATE()`, not just `@@TRANCOUNT`; -1 means roll back only.","why":"A doomed transaction still has `@@TRANCOUNT` = 1, but any write or COMMIT fails with error 3930."},{"rule":"Only the proc that started the transaction commits or rolls it back.","why":"A ROLLBACK in an inner proc undoes the caller's work too and adds error 266 for the count mismatch."},{"rule":"End the line before `THROW` with a semicolon, and prefer THROW to RAISERROR.","why":"Without the `;` THROW can become a column alias and the error vanishes; RAISERROR ignores XACT_ABORT and doesn't stop the batch."}]},"testing":{"quiz":[{"q":"A tSQLt test fakes `dbo.Loan`, inserts two loans, runs the proc and passes. What is in the real `dbo.Loan` table afterwards?","options":["Exactly what was there before: the test's transaction is rolled back","The two test loans, until someone deletes them","Nothing: FakeTable emptied the real table for good","The two test loans, but only if the test failed"],"answer":0,"why":"tSQLt runs every test inside a transaction and rolls it back at the end, pass or fail. The fake table, the inserted rows and every change the proc made are all undone."},{"q":"After `EXEC tSQLt.FakeTable 'dbo.Loan';` a test inserts only `LoanId` and `Balance`, although the real table has many NOT NULL columns. Why does that work?","options":["tSQLt fills the other columns with defaults","The faked table is an empty copy without the constraints, so the other columns can stay empty","FakeTable switches off constraint checking for the whole database","It doesn't: the insert fails with error 515"],"answer":1,"why":"FakeTable swaps the table for an empty copy with no constraints (and no identity, defaults or computed columns unless you ask). The test only fills the columns it is about, which also means it is not testing the table's constraints."},{"q":"A plain T-SQL test checks `IF @Bal \u003c> 750 THROW 50900, 'FAIL', 1;`. A bug makes the proc set Balance to NULL. What happens?","options":["The test fails with 50900","SQL Server raises a conversion error","The test passes, because `NULL \u003c> 750` is UNKNOWN and the THROW is skipped","The transaction is rolled back automatically"],"answer":2,"why":"Any comparison with NULL gives UNKNOWN, and IF only runs its statement when the condition is TRUE. Write `IF @Bal IS NULL OR @Bal \u003c> 750` so a NULL fails the test."},{"q":"All five tests for `dbo.Loan_ApplyPayment` are green, but in production no Payment rows are being saved. What is the most likely explanation?","options":["tSQLt was installed on the wrong server","The tests ran too fast to notice","Green tests prove the bug must be somewhere else","No test checks the Payment table, so the bug was never looked for"],"answer":3,"why":"Green only means none of the tests you wrote found a problem. If nothing asserts on the Payment table (for example with `tSQLt.AssertEqualsTable`), a missing INSERT passes every test."}],"cheat":[{"rule":"Every unit test: arrange, act, assert. One behaviour per test, named like a sentence.","why":"When a small, well-named test goes red, its name tells you what broke before you read any code."},{"rule":"tSQLt: `FakeTable` to isolate, `SpyProcedure` for other procs, `AssertEquals` / `AssertEqualsTable` to check.","why":"The test then depends only on the code under test, and every change it makes is rolled back afterwards."},{"rule":"Call `tSQLt.ExpectException @ExpectedErrorNumber = ...` before the line that should fail.","why":"It marks where the error must happen, and naming the error stops a typo or missing table passing the test by accident."},{"rule":"Test the edges: NULL, 0 rows, many rows, 0, exact payoff, one cent over, duplicates.","why":"The middle case is the one the developer already tried. Real bugs sit on the edges."},{"rule":"Run tests on a build database made from source control; never install tSQLt on production.","why":"Automatic runs catch every change, and tSQLt's fakes and CLR assembly don't belong next to real money."}]},"triggers":{"quiz":[{"q":"A trigger copies `inserted` into variables and writes one audit row. A bulk `UPDATE` changes 200 loans. How many audit rows result?","options":["200, because the trigger fires once per row","1, for an arbitrary one of the 200 loans","0, because the trigger errors on multiple rows","200, but only if `RECURSIVE_TRIGGERS` is ON"],"answer":1,"why":"A trigger fires once per statement and `inserted` holds all 200 rows. Variable assignment keeps one value, from an undefined row, with no error. The other 199 changes go unaudited."},{"q":"A trigger logs rate changes using only `IF UPDATE(Rate)`. An app runs `UPDATE dbo.Loan SET Rate = Rate, Status = 'Review'` on 5 loans. What is logged?","options":["Nothing, because every rate value is identical","Only the loans whose rate differs from before","All 5 loans, as fake changes","An error, because two columns are in the SET list"],"answer":2,"why":"`UPDATE(Rate)` is true whenever `Rate` appears in the SET list, whatever the values. Only comparing `inserted` with `deleted` shows whether the rate really changed."},{"q":"A trigger on 500 loans looks up a credit score on a linked server for each row, and that server is down. What happens to the caller's `UPDATE`?","options":["It rolls back entirely, because an error in a trigger ends the caller's transaction","The 500 loans change and the trigger error is ignored","Only the row being processed is undone","It commits and the trigger retries later"],"answer":0,"why":"The trigger runs inside the caller's transaction and `XACT_ABORT` is on in triggers. A failure there rolls back the caller's change, so a remote outage breaks a local update."},{"q":"Total payments on a loan must never exceed its payoff amount, and payments arrive from the app, a bank file and fix scripts. Which fits best?","options":["A `CHECK` constraint on `LoanPayment.Amount`","A check inside the app's payment stored procedure","A `DEFAULT` constraint on `LoanPayment`","A set-based AFTER trigger joining `inserted` to `Loan`"],"answer":3,"why":"The rule spans rows and tables, and every writer must obey it. A `CHECK` can't see other rows and a procedure is bypassed by other writers. A set-based trigger covers all of them."}],"cheat":[{"rule":"Join to `inserted`; never copy it into variables.","why":"A trigger fires once per statement, so a variable keeps one row of many and the rest are silently missed."},{"rule":"Compare `inserted` with `deleted`; don't trust `UPDATE(col)` alone.","why":"`UPDATE(col)` is true whenever the column is in the SET list, even if the value is identical."},{"rule":"Keep triggers short; queue slow work instead of calling other systems.","why":"The caller waits with locks held, and a trigger error rolls back the caller's whole transaction."},{"rule":"Reject with `THROW`, not a bare `ROLLBACK`.","why":"A bare rollback gives the caller error 3609, which doesn't say which rule failed."},{"rule":"Use constraints first; keep triggers for cross-table rules every writer must obey.","why":"Constraints are declarative and trusted; triggers can be disabled or skipped by `TRUNCATE` and bulk loads."}]},"values":{"quiz":[{"q":"What happens when you run `SELECT * FROM (VALUES (1, 'A'), (2, 'C'));` with no alias and no column list after the brackets?","options":["It works, and the columns are called Column1 and Column2","It fails: a VALUES table in FROM needs a name and names for its columns","It works, but only on SQL Server 2022+","It inserts the two rows into a temp table"],"answer":1,"why":"A derived table must have an alias, and VALUES rows have no column names of their own. Write `(VALUES (1, 'A'), (2, 'C')) AS s (Id, Code)`."},{"q":"Borrower Ben has NULL in HomePhone, WorkPhone and MobilePhone. You turn the three columns into rows, once with `UNPIVOT` and once with `CROSS APPLY (VALUES ...)`. How many rows does Ben get?","options":["3 with UNPIVOT, 0 with VALUES","3 with both","0 with both","0 with UNPIVOT, 3 with VALUES (each Phone is NULL)"],"answer":3,"why":"UNPIVOT drops every NULL value, so a borrower with only NULLs disappears from the result. CROSS APPLY (VALUES ...) writes one row per column whatever it holds, so you decide what to filter out."},{"q":"What does `SELECT x FROM (VALUES (1), ('abc')) AS t (x);` do?","options":["Fails with a conversion error: INT has higher precedence, so 'abc' is converted to INT","Returns two rows, 1 and 'abc', as text","Returns 1 and NULL","Returns only the row 1"],"answer":0,"why":"Like UNION, each VALUES column gets one type, the one with the highest data type precedence across all rows. INT beats VARCHAR, and 'abc' can't become an INT (Msg 245)."},{"q":"A `JSON_QUERY((SELECT ... FROM (VALUES ...) AS h (...) WHERE h.Include = 1 FOR JSON PATH)) AS CreditHistory` column sits in an outer `FOR JSON PATH` query. No row has Include = 1. What does the outer JSON contain?","options":["\"CreditHistory\":[]","\"CreditHistory\":null","No CreditHistory property at all","\"CreditHistory\":\"\""],"answer":2,"why":"With no rows the subquery returns NULL, JSON_QUERY(NULL) is NULL, and FOR JSON leaves NULL properties out unless you add INCLUDE_NULL_VALUES."}],"cheat":[{"rule":"`FROM (VALUES (...), (...)) AS x (col1, col2)`: a throwaway table inside one query (SQL Server 2008+). Alias and column names are required.","why":"A derived table needs a name, and VALUES rows have no column names of their own."},{"rule":"Turn columns into rows with `CROSS APPLY (VALUES ('Home', b.HomePhone), ('Work', b.WorkPhone)) AS p (Kind, Phone)`.","why":"Unlike UNPIVOT it keeps NULLs, can move several columns per row, and follows normal type rules."},{"rule":"Max across columns: `(SELECT MAX(v) FROM (VALUES (a), (b), (c)) AS t (v))`; on SQL Server 2022+ use `GREATEST` / `LEAST`.","why":"MAX works down a column, not across a row. Both ways ignore NULLs and return NULL only when every value is NULL."},{"rule":"Each VALUES column gets one type by data type precedence, like UNION. A column that is NULL in every row is INT: `CAST(NULL AS date)` in one row.","why":"Mixed text and numbers fail with a conversion error, and an untyped all-NULL column becomes INT in `SELECT ... INTO`."},{"rule":"Shared or changing lists go in a real lookup table; lists from the app come in as a table-valued parameter, `STRING_SPLIT` or `OPENJSON`. `INSERT ... VALUES` takes at most 1,000 rows.","why":"Copies of a hard-coded list drift apart, user values glued into SQL invite injection, and huge constructors are slow to compile."}]},"upgrade":{"quiz":[{"q":"LoanDB is at compatibility level 130 on SQL Server 2016. You restore it on SQL Server 2022. What is its compatibility level now?","options":["160, the newest level for SQL Server 2022","Still 130: a restored database keeps its level until you change it","150, one step up","It has no level until you set one"],"answer":1,"why":"Restoring, attaching or upgrading in place keeps each user database's old compatibility level (unless it is below the lowest level the new engine supports). You raise it later, on purpose, with `ALTER DATABASE ... SET COMPATIBILITY_LEVEL`."},{"q":"Why should Query Store capture a baseline at the old compatibility level before you raise it?","options":["Query Store only works at the old level","So you can see which queries got slower afterwards, and force their old plan","Raising the level deletes Query Store data","The baseline makes the new level run faster"],"answer":1,"why":"With the old plans and run times recorded, the Regressed Queries report can compare before and after, and `sp_query_store_force_plan` can force a regressed query's last good plan. Without a baseline there is nothing to compare with or force."},{"q":"The upgrade to SQL Server 2022 went badly. Can you restore last night's SQL Server 2022 backup of LoanDB onto the old SQL Server 2016 server?","options":["Yes, if you set the compatibility level to 130 first","Yes, with RESTORE ... WITH REPLACE","No: an older engine can't restore a backup from a newer version","Only if the backup was compressed"],"answer":2,"why":"Opening a database on a newer engine upgrades its internal version for good, and an older engine can't read it. The compatibility level doesn't change that. Your way back is the untouched old server, so plan it before you start."},{"q":"In an Availability Group rolling upgrade, which order is right?","options":["Upgrade the primary first, then the secondaries","Upgrade the secondaries, fail over to an upgraded one, then upgrade the old primary","Upgrade every replica at the same time","Remove the Availability Group, upgrade, then create it again"],"answer":1,"why":"Data can flow from an older primary to newer secondaries, but not the other way. So the secondaries go first, a short failover moves the app, and the old primary is upgraded last."}],"cheat":[{"rule":"Engine version and compatibility level are separate switches. A restored or attached database keeps its old level.","why":"Changing one thing at a time tells you whether a problem came from the new engine or the new optimizer behaviour."},{"rule":"Recipe: new engine, old level, Query Store on, baseline over a full business cycle, raise the level, compare, force the last good plan.","why":"Query Store records the before and after plans, so a regression can be found and fixed in seconds."},{"rule":"Some features work at any level on the new engine (`IS [NOT] DISTINCT FROM` on 2022+); optimizer features wait for the level (PSP optimization needs 160).","why":"That is why new syntax may work right after the move while the plan changes only arrive when you raise the level."},{"rule":"Before upgrade day: test-restore backups, check deprecated features and trace flags, test on production-sized data. After: update statistics.","why":"Most upgrade surprises are found by a rehearsal on a realistic copy, not on the night."},{"rule":"The engine upgrade is one-way: a newer version's backup can't be restored on an older engine. Keep the old server until sign-off.","why":"The compat level can go back down with one ALTER DATABASE, but the database files can never go back to the old engine."}]},"xevents":{"quiz":[{"q":"An XE session on `sqlserver.sql_statement_completed` uses `WHERE duration > 1000000`. Which statements does it capture?","options":["Statements longer than 1,000,000 milliseconds (about 17 minutes)","Statements longer than 1 second, because duration is in microseconds","Statements that read more than 1,000,000 pages","Statements longer than 1,000 seconds"],"answer":1,"why":"For statement and RPC completed events, `duration` is in microseconds, so 1,000,000 is one second. Typing 1000 would mean 1 millisecond and capture almost everything."},{"q":"Users say the loan app is slow right now. `sys.dm_os_wait_stats` shows `PAGEIOLATCH_SH` as the top wait since the restart 40 days ago. What is the best next step?","options":["Order faster disks, because disk reads are the top wait","Clear the wait stats with `DBCC SQLPERF` and look again tomorrow","Take two snapshots a few minutes apart and look at what grew","Restart SQL Server so the totals start fresh"],"answer":2,"why":"The view is a running total since restart, so 40 days of history hide the current problem. The difference between two snapshots shows what is growing now, without wiping anyone's totals."},{"q":"A deadlock happened last night and nobody had set up a trace. Where do you look first?","options":["The `system_health` session's event files, event `xml_deadlock_report`","The SQL Server error log, which always contains the deadlock graph","`sys.dm_os_waiting_tasks`, which keeps the last deadlock","Nowhere: deadlocks are only recorded if a Profiler trace was running"],"answer":0,"why":"`system_health` runs by default and records every deadlock report. `sys.dm_os_waiting_tasks` only shows waits happening right now, and the error log only has deadlock details if trace flags were on."},{"q":"Why is it cheaper to filter with a predicate (`WHERE` in the session) than to capture everything and filter when you read the file?","options":["Predicates make the event file compress better","Predicates are checked as the event fires, before actions run or anything is written","Predicates run on a separate server","It isn't cheaper: both cost the same"],"answer":1,"why":"A rejected event is thrown away almost for free. An event filtered later has already been captured, given its actions and written to disk, and it pushes older events out of the files."}],"cheat":[{"rule":"Use Extended Events, not Profiler or SQL Trace.","why":"Trace is deprecated, and XE filters events as they fire, so a tight session costs very little."},{"rule":"`duration` on `sql_statement_completed` and `rpc_completed` is in microseconds: 1 second = `1000000`.","why":"Using 1000 for one second catches everything over 1 millisecond and floods the session."},{"rule":"Check `system_health` before building a session.","why":"It runs by default and already holds deadlock reports, severe errors and long waits from before you started looking."},{"rule":"Use `event_file` for anything you need to keep; `ring_buffer` and `histogram` live in memory.","why":"Memory targets are lost on a restart or when the session stops."},{"rule":"Diff two `sys.dm_os_wait_stats` snapshots and ignore benign sleep waits.","why":"The view is a running total since restart, and idle background threads top an unfiltered list."}]},"xml":{"quiz":[{"q":"A supplier's valuation feed worked for months. Overnight every `.value()` returns NULL, with no error. The sender changed the top tag to `xmlns=\"urn:example:valuation:v2\"`. Why NULL?","options":["The xml column was corrupted and silently emptied","SQL Server caches the old XML and needs a restart","The namespace is part of every tag name, so the old-name paths now match nothing","`.value()` returns NULL whenever the XML changes shape"],"answer":2,"why":"A default namespace is part of every tag's full name. The path still asks for the v1 names, which no longer exist, so it matches nothing. A wrong path never raises an error."},{"q":"`SELECT @x.value('/Response/Valuation/Amount', 'DECIMAL(12,2)')` fails with Msg 2389. What is the right fix?","options":["Change the type to `VARCHAR(50)`","Wrap the path and take the first match: `(/Response/Valuation/Amount)[1]`","Add `TOP 1` to the SELECT","Switch to `.query()` so it can return many values"],"answer":1,"why":"`.value()` must return one value, and SQL Server checks that from the path before reading data. It cannot prove one Amount exists, so `(path)[1]` forces a single match."},{"q":"You nest a `FOR XML PATH('Payment')` subquery inside a `FOR XML PATH('Loan')` query without `TYPE`. The receiver sees `&lt;Payment&gt;` instead of tags. Why?","options":["`ROOT` was missing, so the tags were damaged","The receiver cannot read nested XML","Attribute columns came after the tag columns","The inner result is plain text, so the outer query escapes its angle brackets"],"answer":3,"why":"Without `TYPE` the inner FOR XML returns NVARCHAR text. The outer query treats it as ordinary text and escapes `\u003c` and `>`. Adding `, TYPE` keeps it as real XML."},{"q":"A report filters 200,000 stored responses with `WHERE Doc.value('(/Response/Valuation/Amount/text())[1]', 'DECIMAL(12,2)') > 600000` and is slow. What is the best fix?","options":["Shred the amount into a real column when each response arrives, and index that","Add a normal nonclustered index on the xml column","Change the column to NVARCHAR(MAX) so it is faster to read","Remove `/text()` from the path"],"answer":0,"why":"The query parses every document on every run, and a normal index cannot help. Copying fields into real columns once on arrival lets reports and indexes work on plain data."}],"cheat":[{"rule":"Always write `(path)[1]` inside `.value()`.","why":"`.value()` must return one value; without `[1]` SQL Server refuses with Msg 2389."},{"rule":"Treat a NULL from `.value()` as a question: check spelling, case, namespace.","why":"A wrong path never errors; it matches nothing, so a typo looks like a missing field."},{"rule":"Declare the exact namespace with `WITH XMLNAMESPACES`.","why":"The namespace is part of every tag name; the `*:` wildcard would also accept a v2 message."},{"rule":"Add `, TYPE` to every nested `FOR XML` subquery.","why":"Without it the inner XML is text and gets escaped by the outer query."},{"rule":"Shred needed fields into real columns once, on arrival.","why":"Querying stored XML re-parses every document each run; XML indexes are heavy."}]},"schemachange":{"quiz":[{"q":"App v1 reads `Borrower.Phone`; app v2 will read `MobilePhone`. Servers are upgraded one at a time. Which plan never breaks a running app?","options":["`sp_rename` the column, then deploy v2 as fast as possible","Deploy v2 first, then `sp_rename` the column","Add `MobilePhone`, keep both columns in step, backfill, roll out v2, stop the copying, drop `Phone` a release later","Drop `Phone` and add `MobilePhone` in one transaction"],"answer":2,"why":"Expand / contract adds the new column before the app that needs it and removes the old one after the last app that used it, so v1 and v2 both work at every step. Any one-step rename breaks whichever version is still running."},{"q":"`ALTER TABLE dbo.Loan ADD Channel varchar(20) NOT NULL DEFAULT ('Web');` took 40 ms on your Developer edition laptop. On the Standard edition production server it runs for an hour. Why?","options":["Production has more indexes","On Enterprise and Developer (SQL Server 2012+) a constant default is stored as metadata only; Standard writes the value into every row","Standard edition doesn't support DEFAULT constraints","The laptop skipped the existing rows by mistake"],"answer":1,"why":"Since SQL Server 2012, Enterprise edition (which Developer matches) and Azure SQL add a NOT NULL column with a runtime-constant default without touching existing rows. Other editions update every row, logging it all while the table is locked."},{"q":"A 30-second report is reading `dbo.Loan`. A deploy runs a metadata-only `ALTER TABLE dbo.Loan ADD ...`. Why does the whole app freeze?","options":["The ALTER's Sch-M request waits for the report's Sch-S lock, and every new query queues behind the waiting ALTER","Metadata-only changes rewrite the table","The report escalates to a table lock","SELECTs need Sch-M locks too"],"answer":0,"why":"Every query takes a Sch-S lock, and Sch-M is compatible with nothing. Lock requests are served in order, so new queries wait behind the ALTER even though they would get along with the report. `SET LOCK_TIMEOUT` plus a retry caps the pile-up."},{"q":"Which statement about online and resumable index operations is right?","options":["`ONLINE = ON` works on every edition","`RESUMABLE = ON` works without `ONLINE = ON`","Resumable rebuild needs SQL Server 2017+ and resumable create needs 2019+, both with `ONLINE = ON`","An online rebuild takes no locks at all"],"answer":2,"why":"Online index operations are an Enterprise (and Azure SQL) feature, resumable ones build on them, and even an online operation needs a short Sch-M lock at the end. That's why `WAIT_AT_LOW_PRIORITY` exists."}],"cheat":[{"rule":"Add before, drop after: database additions ship before the app that uses them, removals after the last app that used them.","why":"During a rolling deploy or a rollback, old and new app versions run against the same database."},{"rule":"Rename with expand / contract: add new, write both, backfill in batches, read new, stop writing old, drop old.","why":"`sp_rename` breaks every caller at the same instant, and each small step can be rolled back on its own."},{"rule":"`ADD col NOT NULL DEFAULT (constant)` is instant on Enterprise / Azure SQL (2012+) and a full rewrite on Standard.","why":"Developer edition has Enterprise features, so the slow case never shows up on your laptop."},{"rule":"Type changes like `int` to `bigint` rewrite every row under a schema lock: use a new column and a backfill instead.","why":"Small batches let everyone else keep working; one huge ALTER blocks the table until it ends."},{"rule":"Give every DDL `SET LOCK_TIMEOUT` plus a retry, or `WAIT_AT_LOW_PRIORITY` (2014+) for online rebuilds and SWITCH.","why":"A waiting Sch-M request makes every new query queue behind it; a timeout caps how long that lasts."}]}};
 const QZ_KEY = 'sqlguide-quiz';
 let qzState = {};
 try { qzState = JSON.parse(localStorage.getItem(QZ_KEY) || '{}') || {}; } catch(e){ qzState = {}; }
@@ -7814,7 +7808,7 @@ $('#casAReset').addEventListener('click', () => { casAGen++; casASt = casANew(ca
 casAPaint(null);
 
 
-/* ---------- fix this query: the 12 challenges ---------- */
+/* ---------- fix this query: the 24 challenges ---------- */
 // each challenge: symptom, broken query, 3 hints, candidate fixes (exactly one ok), lessons to read
 const FXQ_C = [
   {id:'notin', t:'The empty "never paid" list',
@@ -8161,7 +8155,446 @@ WHERE AccountNo = N'1234';`, why:'Now the literal is NVARCHAR, which also ranks 
       {sql:`SELECT LoanId, Balance
 FROM dbo.Loan
 WHERE TRY_CAST(AccountNo AS INT) = 1234;`, why:'No error now, because A-17 just becomes NULL, but every row is still converted and scanned, and an account stored as 01234 would match too.'}],
-    learn:[['#types', 'Data types that bite'], ['#sargable', 'Sargability']]}
+    learn:[['#types', 'Data types that bite'], ['#sargable', 'Sargability']]},
+
+  {id:'union', t:'Two payments became one',
+    sym:'A borrower paid $250 twice on 3 March and has both receipts. Her statement lists only one $250 payment, so the statement total is $250 short. Loans with no repeated amounts look fine.',
+    bug:`SELECT LoanId, PaidOn, Amount
+FROM dbo.Payment
+WHERE LoanId = @LoanId
+UNION
+SELECT LoanId, PaidOn, Amount
+FROM dbo.PaymentArchive
+WHERE LoanId = @LoanId;`,
+    hints:['Only payments that look exactly the same as another one go missing. Which word in the query cares about rows being the same?',
+      'UNION does two jobs: it stacks the results, then it removes duplicate rows. Are two $250 payments on the same day duplicates, as far as these three columns go?',
+      'UNION de-duplicates the whole result, even rows that came from the same table. Use the version that only stacks and keeps every row.'],
+    opts:[
+      {ok:true, sql:`SELECT LoanId, PaidOn, Amount
+FROM dbo.Payment
+WHERE LoanId = @LoanId
+UNION ALL
+SELECT LoanId, PaidOn, Amount
+FROM dbo.PaymentArchive
+WHERE LoanId = @LoanId;`, why:'UNION ALL just stacks the two results and keeps every row, so both $250 payments stay. It is also cheaper, because there is no sort or hash to hunt for duplicates.'},
+      {sql:`SELECT LoanId, PaidOn, Amount
+FROM dbo.Payment
+WHERE LoanId = @LoanId
+UNION
+SELECT LoanId, PaidOn, Amount
+FROM dbo.PaymentArchive
+WHERE LoanId = @LoanId
+ORDER BY PaidOn;`, why:'ORDER BY only sorts the final result. UNION has already merged the two identical rows into one before the sort happens.'},
+      {sql:`SELECT DISTINCT LoanId, PaidOn, Amount
+FROM dbo.Payment
+WHERE LoanId = @LoanId
+UNION ALL
+SELECT DISTINCT LoanId, PaidOn, Amount
+FROM dbo.PaymentArchive
+WHERE LoanId = @LoanId;`, why:'Both payments are in dbo.Payment, and DISTINCT inside that half merges them before UNION ALL even runs. Still one $250.'},
+      {sql:`SELECT LoanId, SUM(Amount) AS Paid
+FROM (SELECT LoanId, PaidOn, Amount FROM dbo.Payment
+      WHERE LoanId = @LoanId
+      UNION
+      SELECT LoanId, PaidOn, Amount FROM dbo.PaymentArchive
+      WHERE LoanId = @LoanId) AS x
+GROUP BY LoanId;`, why:'The UNION inside the brackets still removes the duplicate first, so the SUM adds up a list that is already missing $250.'}],
+    learn:[['#setops', 'Set operators']]},
+
+  {id:'except', t:'The brokers who were not new',
+    sym:'Sales wants brokers who lent in 2026 but not in 2025. The list has 140 brokers, yet most of them lent plenty in 2025. One person tried a NOT IN version instead, and that one returned 0 rows.',
+    bug:`-- BrokerId is NULL for direct loans (no broker)
+SELECT BrokerId, Amount FROM dbo.Loan
+WHERE StartDate >= '20260101' AND StartDate < '20270101'
+EXCEPT
+SELECT BrokerId, Amount FROM dbo.Loan
+WHERE StartDate >= '20250101' AND StartDate < '20260101';`,
+    hints:['EXCEPT removes a row from the top half only if the bottom half has the very same row. What does "the same" mean when two columns are listed?',
+      'Broker 17 lent $300,000 in 2026 and $250,000 in 2025. Is the row (17, 300000) in the 2025 half?',
+      'EXCEPT compares every column in the select list. Compare only the column the question is about. And remember why NOT IN gave 0 rows: look at the comment.'],
+    opts:[
+      {sql:`SELECT DISTINCT BrokerId, Amount FROM dbo.Loan
+WHERE StartDate >= '20260101' AND StartDate < '20270101'
+EXCEPT
+SELECT DISTINCT BrokerId, Amount FROM dbo.Loan
+WHERE StartDate >= '20250101' AND StartDate < '20260101';`, why:'EXCEPT already returns distinct rows, so DISTINCT changes nothing. The rows still include Amount, so any 2026 loan with a new amount survives.'},
+      {sql:`SELECT DISTINCT BrokerId FROM dbo.Loan
+WHERE StartDate >= '20260101' AND StartDate < '20270101'
+  AND BrokerId NOT IN (SELECT BrokerId FROM dbo.Loan
+                       WHERE StartDate >= '20250101'
+                         AND StartDate < '20260101');`, why:'This is the 0-row version. Direct loans put a NULL in the 2025 list, and one NULL in a NOT IN list makes every test UNKNOWN.'},
+      {ok:true, sql:`SELECT BrokerId FROM dbo.Loan
+WHERE StartDate >= '20260101' AND StartDate < '20270101'
+EXCEPT
+SELECT BrokerId FROM dbo.Loan
+WHERE StartDate >= '20250101' AND StartDate < '20260101';`, why:'Now a row is just a broker, so any broker who lent in 2025 is removed. EXCEPT treats two NULLs as the same, so a NULL in the list does not empty the result the way NOT IN does.'},
+      {sql:`SELECT BrokerId, Amount FROM dbo.Loan
+WHERE StartDate >= '20250101' AND StartDate < '20260101'
+EXCEPT
+SELECT BrokerId, Amount FROM dbo.Loan
+WHERE StartDate >= '20260101' AND StartDate < '20270101';`, why:'Swapping the halves answers a different question ("in 2025, not in 2026"), and it still compares Amount as well as BrokerId.'}],
+    learn:[['#setops', 'Set operators'], ['#nulls', 'NULL traps']]},
+
+  {id:'softdel', t:'Lending that was cancelled',
+    sym:'The broker dashboard says $48.2m was lent this year. Finance says $46.1m. The $2.1m gap is exactly the loans that staff cancelled and "deleted" in the app.',
+    bug:`-- the app "deletes" a loan by setting DeletedAt; the row stays
+SELECT b.BrokerId, SUM(l.Amount) AS TotalLent
+FROM dbo.Broker AS b
+JOIN dbo.Loan AS l ON l.BrokerId = b.BrokerId
+GROUP BY b.BrokerId;`,
+    hints:['The gap is made of deleted loans. Are deleted loans really gone from dbo.Loan?',
+      'With soft delete the row stays in the table. Only the DeletedAt column says it is gone. Does the query ever look at DeletedAt?',
+      'Every query on a soft-delete table must skip the deleted rows itself. Live rows are the ones where DeletedAt has no value. Write that test the NULL-safe way.'],
+    opts:[
+      {sql:`SELECT b.BrokerId, SUM(l.Amount) AS TotalLent
+FROM dbo.Broker AS b
+JOIN dbo.Loan AS l ON l.BrokerId = b.BrokerId
+WHERE l.DeletedAt IS NOT NULL
+GROUP BY b.BrokerId;`, why:'This keeps only the deleted loans, so the total becomes the $2.1m gap instead of the real figure.'},
+      {sql:`SELECT b.BrokerId, SUM(l.Amount) AS TotalLent
+FROM dbo.Broker AS b
+JOIN dbo.Loan AS l ON l.BrokerId = b.BrokerId
+WHERE l.DeletedAt = NULL
+GROUP BY b.BrokerId;`, why:'`= NULL` is never TRUE, not even for a NULL, so every row is dropped and the dashboard shows nothing.'},
+      {sql:`SELECT b.BrokerId, SUM(l.Amount) AS TotalLent
+FROM dbo.Broker AS b
+JOIN dbo.Loan AS l ON l.BrokerId = b.BrokerId
+GROUP BY b.BrokerId
+HAVING MAX(l.DeletedAt) IS NULL;`, why:'HAVING tests whole groups. A broker with even one deleted loan vanishes from the list completely, live loans and all.'},
+      {ok:true, sql:`SELECT b.BrokerId, SUM(l.Amount) AS TotalLent
+FROM dbo.Broker AS b
+JOIN dbo.Loan AS l ON l.BrokerId = b.BrokerId
+WHERE l.DeletedAt IS NULL
+GROUP BY b.BrokerId;`, why:'Only live loans are summed, so the total matches Finance. A view that already has this filter (live loans only) makes it much harder for the next report to forget it.'}],
+    learn:[['#retention', 'Soft delete and data retention'], ['#nulls', 'NULL traps']]},
+
+  {id:'asof', t:'The balance from the wrong time of day',
+    sym:'An auditor asks for loan 1042’s balance at 9:00 am Sydney time on 1 March 2026. The query says $9,500. But the $500 payment only arrived at 11:15 am that day, so at 9 am it was still $10,000.',
+    bug:`-- dbo.Loan is a system-versioned temporal table (SQL Server 2016+)
+DECLARE @At DATETIME2(0) = '2026-03-01T09:00:00';   -- 9 am Sydney time
+SELECT LoanId, Balance
+FROM dbo.Loan FOR SYSTEM_TIME AS OF @At
+WHERE LoanId = 1042;`,
+    hints:['The answer is a version that existed later in the day than 9 am. So the time SQL Server used must be later than the one you meant.',
+      'SQL Server fills the period columns (ValidFrom, ValidTo) itself. Which clock does it use: Sydney time or UTC?',
+      'The periods are in UTC, and AS OF compares your value with them as it is. 9:00 UTC is 8 pm in Sydney. Turn the Sydney time into UTC first, and let SQL Server work out daylight saving.'],
+    opts:[
+      {sql:`DECLARE @At DATETIME2(0) = '2026-03-01T09:00:00';   -- 9 am Sydney time
+DECLARE @AtUtc DATETIME2(0) = DATEADD(HOUR, -10, @At);
+SELECT LoanId, Balance
+FROM dbo.Loan FOR SYSTEM_TIME AS OF @AtUtc
+WHERE LoanId = 1042;`, why:'Sydney is UTC+10 only outside daylight saving. On 1 March daylight saving is on (UTC+11), so this asks for 10 am Sydney time. A fixed offset is wrong for half the year.'},
+      {ok:true, sql:`DECLARE @At DATETIME2(0) = '2026-03-01T09:00:00';   -- 9 am Sydney time
+DECLARE @AtUtc DATETIME2(0) = CAST(@At
+    AT TIME ZONE 'AUS Eastern Standard Time'
+    AT TIME ZONE 'UTC' AS DATETIME2(0));
+SELECT LoanId, Balance
+FROM dbo.Loan FOR SYSTEM_TIME AS OF @AtUtc
+WHERE LoanId = 1042;`, why:'The first AT TIME ZONE says "this is Sydney time" (+11:00 that day), the second turns it into UTC: 28 Feb, 22:00. That is the moment the history is stored in, so you get $10,000.'},
+      {sql:`DECLARE @At DATETIME2(0) = '2026-03-01T09:00:00';   -- 9 am Sydney time
+DECLARE @AtUtc DATETIME2(0) = CAST(@At
+    AT TIME ZONE 'UTC'
+    AT TIME ZONE 'AUS Eastern Standard Time' AS DATETIME2(0));
+SELECT LoanId, Balance
+FROM dbo.Loan FOR SYSTEM_TIME AS OF @AtUtc
+WHERE LoanId = 1042;`, why:'The zones are the wrong way round. This treats 9 am as UTC and turns it into Sydney time (20:00), which AS OF then reads as UTC: even later than before.'},
+      {sql:`DECLARE @At DATETIME2(0) = '2026-03-01T09:00:00';   -- 9 am Sydney time
+SELECT LoanId, Balance
+FROM dbo.LoanHistory
+WHERE LoanId = 1042
+  AND ValidFrom <= @At AND ValidTo > @At;`, why:'Still compares Sydney time with UTC values. And the history table only holds old versions: if the loan has not changed since, its row is in dbo.Loan and this finds nothing.'}],
+    learn:[['#history', 'Change history'], ['#dates', 'Dates and times done right']]},
+
+  {id:'lostupd', t:'The payment that vanished',
+    sym:'Loan 1042 had a balance of $10,000. Two payments, $300 and $200, were posted in the same second by two different screens. The balance ended at $9,800, not $9,500. Both payments are in dbo.Payment.',
+    bug:`DECLARE @Bal DECIMAL(19,2);
+
+SELECT @Bal = Balance
+FROM dbo.Loan
+WHERE LoanId = @LoanId;
+
+UPDATE dbo.Loan
+SET    Balance = @Bal - @Amount
+WHERE  LoanId = @LoanId;`,
+    hints:['Each payment on its own works. It only goes wrong when two run at the same time. What did each one read?',
+      'Both sessions read 10,000 before either one wrote. Then one writes 9,700 and the other writes 9,800 over it.',
+      'The gap between the read and the write is the bug. Do the read and the change in one statement, so the database itself makes the second one wait for the first.'],
+    opts:[
+      {sql:`BEGIN TRAN;
+SELECT @Bal = Balance FROM dbo.Loan WHERE LoanId = @LoanId;
+UPDATE dbo.Loan SET Balance = @Bal - @Amount WHERE LoanId = @LoanId;
+COMMIT;`, why:'Under the default READ COMMITTED, the SELECT lets go of its lock as soon as it has read the row. Both sessions still read 10,000 inside their transactions.'},
+      {ok:true, sql:`UPDATE dbo.Loan
+SET    Balance = Balance - @Amount
+WHERE  LoanId = @LoanId;`, why:'One statement reads and changes the row while holding a lock on it. The second payment waits, then subtracts from 9,700, not from 10,000. (For "edit then save" screens, check a ROWVERSION column instead.)'},
+      {sql:`SELECT @Bal = Balance FROM dbo.Loan WITH (NOLOCK) WHERE LoanId = @LoanId;
+UPDATE dbo.Loan SET Balance = @Bal - @Amount WHERE LoanId = @LoanId;`, why:'NOLOCK only makes the read sloppier: it can now also read a change that is later rolled back. The gap between read and write is still there.'},
+      {sql:`SET TRANSACTION ISOLATION LEVEL SERIALIZABLE;
+BEGIN TRAN;
+SELECT @Bal = Balance FROM dbo.Loan WHERE LoanId = @LoanId;
+UPDATE dbo.Loan SET Balance = @Bal - @Amount WHERE LoanId = @LoanId;
+COMMIT;`, why:'Both sessions now keep a shared lock after reading, then both wait for the other to let go before they can write. That is a deadlock: one is killed with error 1205.'}],
+    learn:[['#lostupdates', 'Lost updates']]},
+
+  {id:'nplus1', t:'801 queries for one page',
+    sym:'The broker list page takes 9 seconds to open. A trace shows 801 queries for one page load. Each query on its own takes about 10 ms.',
+    bug:`-- what the app sends: 1 query for the brokers...
+SELECT BrokerId, Name FROM dbo.Broker WHERE Active = 1;
+
+-- ...then this once per broker (800 times)
+exec sp_executesql N'SELECT SUM(Amount) FROM dbo.Loan WHERE BrokerId = @p0',
+                   N'@p0 int', @p0 = 17;`,
+    hints:['No single query is slow. Count them. Where does the time go?',
+      '800 trips to the server, each with network time, is the cost. The ORM is fetching each broker’s total lazily inside a loop.',
+      'Ask for everything the page needs in one go: one query that returns every broker with its total, brokers with no loans included.'],
+    opts:[
+      {ok:true, sql:`SELECT b.BrokerId, b.Name,
+       COALESCE(SUM(l.Amount), 0) AS TotalLent
+FROM dbo.Broker AS b
+LEFT JOIN dbo.Loan AS l ON l.BrokerId = b.BrokerId
+WHERE b.Active = 1
+GROUP BY b.BrokerId, b.Name;`, why:'One round trip, one set-based query. The LEFT JOIN keeps brokers with no loans and COALESCE shows them as 0. (In EF this is a projection with Sum, not a loop.)'},
+      {sql:`CREATE INDEX IX_Loan_BrokerId
+    ON dbo.Loan (BrokerId) INCLUDE (Amount);`, why:'Each of the 800 queries gets a little faster, but there are still 801 round trips. The loop is the problem, not the index.'},
+      {sql:`SELECT b.BrokerId, b.Name, SUM(l.Amount) AS TotalLent
+FROM dbo.Broker AS b
+JOIN dbo.Loan AS l ON l.BrokerId = b.BrokerId
+WHERE b.Active = 1
+GROUP BY b.BrokerId, b.Name;`, why:'One query, but the INNER JOIN drops every broker with no loans, so new brokers disappear from the page.'},
+      {sql:`DECLARE c CURSOR FOR SELECT BrokerId FROM dbo.Broker WHERE Active = 1;
+-- OPEN c, then FETCH each BrokerId and run
+-- SELECT SUM(Amount) FROM dbo.Loan WHERE BrokerId = @Id
+-- once per broker, inside a procedure`, why:'Moving the loop into a procedure saves the network trips, but it still runs 800 separate queries, row by row.'}],
+    learn:[['#orm', 'ORM traps'], ['#appcode', 'Calling SQL from app code']]},
+
+  {id:'dynsql', t:'Nobody called O\x27Brien',
+    sym:'Searching for the borrower O\x27Brien fails with Msg 102, "Incorrect syntax near \x27Brien\x27". Other names work. A security review says the same search box could run any SQL someone types.',
+    bug:`DECLARE @sql NVARCHAR(MAX) =
+    N'SELECT BorrowerId, FirstName, LastName
+      FROM dbo.Borrower
+      WHERE LastName = ''' + @LastName + N'''';
+EXEC (@sql);`,
+    hints:['Write out the SQL this builds for O\x27Brien. Where does the text value end?',
+      'The apostrophe in the name closes the string early: `WHERE LastName = \x27O\x27Brien\x27`. Text typed by a user has become part of the SQL itself.',
+      'Do not glue values into SQL text. Keep a placeholder in the SQL and send the value separately, as a real parameter.'],
+    opts:[
+      {sql:`DECLARE @sql NVARCHAR(MAX) =
+    N'SELECT BorrowerId, FirstName, LastName
+      FROM dbo.Borrower
+      WHERE LastName = ' + QUOTENAME(@LastName);
+EXEC (@sql);`, why:'QUOTENAME uses square brackets by default, so this builds `[O\x27Brien]`, a column name. Now it fails with "Invalid column name" instead.'},
+      {sql:`DECLARE @sql NVARCHAR(MAX) =
+    N'SELECT BorrowerId, FirstName, LastName
+      FROM dbo.Borrower
+      WHERE LastName = ''' + @LastName + N'''';
+EXEC sys.sp_executesql @sql;`, why:'sp_executesql only helps when the value goes in as a parameter. Here the name is still glued into the text, so it breaks the same way.'},
+      {sql:`DECLARE @sql NVARCHAR(MAX) =
+    N'SELECT BorrowerId, FirstName, LastName
+      FROM dbo.Borrower
+      WHERE LastName = '''
+    + REPLACE(@LastName, '''', '') + N'''';
+EXEC (@sql);`, why:'Stripping apostrophes turns O\x27Brien into OBrien, so the search runs but finds nobody. The value is still glued into the SQL.'},
+      {ok:true, sql:`DECLARE @sql NVARCHAR(MAX) =
+    N'SELECT BorrowerId, FirstName, LastName
+      FROM dbo.Borrower
+      WHERE LastName = @LastName';
+EXEC sys.sp_executesql @sql,
+     N'@LastName NVARCHAR(50)',
+     @LastName = @LastName;`, why:'The SQL text never changes and the name travels as a parameter, so it can never be read as code. O\x27Brien is just data, and the plan can be reused.'}],
+    learn:[['#dynamic', 'Dynamic SQL done safely'], ['#appcode', 'Calling SQL from app code']]},
+
+  {id:'tablevar', t:'The arrears job that crawls',
+    sym:'The nightly arrears job takes 25 minutes. Its plan shows Estimated rows 1, Actual rows 50,000 for @Due, and a Nested Loops join that seeks into dbo.Payment 50,000 times. The server runs SQL Server 2017.',
+    bug:`-- SQL Server 2017 (compatibility level 140)
+DECLARE @Due TABLE (LoanId INT PRIMARY KEY);
+
+INSERT @Due (LoanId)
+SELECT LoanId FROM dbo.Loan
+WHERE NextDueDate < @Today;              -- about 50,000 rows
+
+SELECT d.LoanId, SUM(p.Amount) AS PaidLast90
+FROM @Due AS d
+JOIN dbo.Payment AS p ON p.LoanId = d.LoanId
+WHERE p.PaidOn >= DATEADD(DAY, -90, @Today)
+GROUP BY d.LoanId;`,
+    hints:['Estimated 1, actual 50,000. Where could a guess of exactly 1 row come from?',
+      'Table variables have no statistics. Before SQL Server 2019, the optimizer guesses 1 row for them, however many you put in.',
+      'With a guess of 1 row, a Nested Loops join looks cheap. Store the rows somewhere that has statistics, so the optimizer sees 50,000 and picks a better join.'],
+    opts:[
+      {sql:`DECLARE @Due TABLE (LoanId INT PRIMARY KEY,
+                     INDEX IX_Due NONCLUSTERED (LoanId));
+-- INSERT and SELECT unchanged`, why:'An extra index on a table variable still has no statistics. The guess stays at 1 row and the plan stays the same.'},
+      {sql:`-- same @Due table, join written the other way round
+SELECT d.LoanId, SUM(p.Amount) AS PaidLast90
+FROM dbo.Payment AS p
+JOIN @Due AS d ON d.LoanId = p.LoanId
+WHERE p.PaidOn >= DATEADD(DAY, -90, @Today)
+GROUP BY d.LoanId;`, why:'The optimizer chooses the join order itself, so the order you write makes no difference. It still thinks @Due has 1 row.'},
+      {ok:true, sql:`CREATE TABLE #Due (LoanId INT PRIMARY KEY);
+
+INSERT #Due (LoanId)
+SELECT LoanId FROM dbo.Loan
+WHERE NextDueDate < @Today;
+
+SELECT d.LoanId, SUM(p.Amount) AS PaidLast90
+FROM #Due AS d
+JOIN dbo.Payment AS p ON p.LoanId = d.LoanId
+WHERE p.PaidOn >= DATEADD(DAY, -90, @Today)
+GROUP BY d.LoanId;`, why:'A #temp table gets statistics, so the estimate is close to 50,000 and the optimizer can pick a hash or merge join. (OPTION (RECOMPILE), or SQL Server 2019+ at level 150, also fixes the row count.)'},
+      {sql:`SELECT d.LoanId, SUM(p.Amount) AS PaidLast90
+FROM @Due AS d
+JOIN dbo.Payment AS p WITH (NOLOCK) ON p.LoanId = d.LoanId
+WHERE p.PaidOn >= DATEADD(DAY, -90, @Today)
+GROUP BY d.LoanId;`, why:'NOLOCK changes locking, not the estimate. The job still does 50,000 seeks, and now it may also read rows that are rolled back later.'}],
+    learn:[['#tempdata', '#temp tables vs @table variables'], ['#cardinality', 'Cardinality estimation']]},
+
+  {id:'localvar', t:'Fast when typed, slow in the script',
+    sym:'Typing `WHERE Status = \x27Arrears\x27` finds the 200 arrears loans in milliseconds with an index seek. The same query in the job script, using a variable, scans all 1,000,000 loans. Its plan estimates 250,000 rows.',
+    bug:`-- dbo.Loan: 1,000,000 rows, 4 statuses, an index on Status
+DECLARE @Status VARCHAR(20) = 'Arrears';
+
+SELECT LoanId, BorrowerId, Balance
+FROM dbo.Loan
+WHERE Status = @Status;`,
+    hints:['250,000 is 1,000,000 divided by 4. Why would the optimizer use the average instead of the real count for Arrears?',
+      'A local variable has no value yet when the batch is compiled. The optimizer cannot look up \x27Arrears\x27 in the histogram, so it uses the average rows per status.',
+      'For 250,000 rows a scan is the right plan; for 200 it is a disaster. Let the optimizer see the real value when it builds the plan.'],
+    opts:[
+      {ok:true, sql:`DECLARE @Status VARCHAR(20) = 'Arrears';
+
+SELECT LoanId, BorrowerId, Balance
+FROM dbo.Loan
+WHERE Status = @Status
+OPTION (RECOMPILE);`, why:'With RECOMPILE the statement is compiled when it runs, using the variable’s current value. The histogram says about 200 rows, so it seeks. (A procedure parameter also gets sniffed, with its own risks.)'},
+      {sql:`DECLARE @Status VARCHAR(20) = 'Arrears';
+
+SELECT LoanId, BorrowerId, Balance
+FROM dbo.Loan
+WHERE Status = @Status
+OPTION (OPTIMIZE FOR UNKNOWN);`, why:'OPTIMIZE FOR UNKNOWN means "use the average", which is exactly what the local variable was already doing. Same 250,000 guess.'},
+      {sql:`DECLARE @Status VARCHAR(20) = 'Arrears';
+
+SELECT LoanId, BorrowerId, Balance
+FROM dbo.Loan
+WHERE Status = CAST(@Status AS VARCHAR(20));`, why:'The types already matched. It is still a variable with no known value at compile time, so the estimate does not change.'},
+      {sql:`DECLARE @Status VARCHAR(20);
+SET @Status = 'Arrears';
+
+SELECT LoanId, BorrowerId, Balance
+FROM dbo.Loan
+WHERE Status = @Status;`, why:'Setting the value on a separate line makes no difference. The whole batch is compiled before any line runs.'}],
+    learn:[['#cardinality', 'Cardinality estimation'], ['#sniffing', 'Parameter sniffing']]},
+
+  {id:'readpast', t:'Every text message sent twice',
+    sym:'Two outbox workers run side by side. Borrowers are getting the same "credit check started" text message twice, a few seconds apart. With one worker it never happens.',
+    bug:`-- run by each worker every few seconds
+SELECT TOP (10) Id, MessageType, Payload
+FROM   dbo.Outbox
+WHERE  ProcessedAt IS NULL
+ORDER BY Id;
+-- ...send each message, then:
+-- UPDATE dbo.Outbox SET ProcessedAt = SYSUTCDATETIME() WHERE Id = @Id;`,
+    hints:['It only happens with two workers. What stops worker 2 from reading the same 10 rows as worker 1?',
+      'Nothing marks a row as taken between the SELECT and the final UPDATE. Sending takes seconds, and during that time the rows still look waiting.',
+      'Claim the rows in the same statement that reads them: lock them, let other workers skip locked rows instead of waiting, and push them out of sight with a short lease.'],
+    opts:[
+      {sql:`SELECT TOP (10) Id, MessageType, Payload
+FROM   dbo.Outbox WITH (READPAST)
+WHERE  ProcessedAt IS NULL
+ORDER BY Id;`, why:'READPAST skips rows that are locked, but a plain SELECT does not keep any lock after reading. There is nothing to skip, so both workers still get the same rows.'},
+      {sql:`SELECT TOP (10) Id, MessageType, Payload
+FROM   dbo.Outbox
+WHERE  ProcessedAt IS NULL
+ORDER BY NEWID();`, why:'Picking at random makes a clash less likely, not impossible. With few waiting messages, both workers often pick the same ones.'},
+      {sql:`-- same SELECT, but mark done only if nobody else did
+UPDATE dbo.Outbox
+SET    ProcessedAt = SYSUTCDATETIME()
+WHERE  Id = @Id AND ProcessedAt IS NULL;`, why:'This only notices the clash after both workers have already sent the message. The borrower still gets two texts.'},
+      {ok:true, sql:`WITH nextBatch AS (
+    SELECT TOP (10) Id, MessageType, Payload, NextAttemptAt
+    FROM   dbo.Outbox WITH (UPDLOCK, READPAST, ROWLOCK)
+    WHERE  ProcessedAt IS NULL
+      AND  NextAttemptAt <= SYSUTCDATETIME()
+    ORDER BY Id
+)
+UPDATE nextBatch
+SET    NextAttemptAt = DATEADD(MINUTE, 2, SYSUTCDATETIME())
+OUTPUT inserted.Id, inserted.MessageType, inserted.Payload;`, why:'UPDLOCK claims each row, READPAST makes the other worker skip it instead of waiting, and the 2-minute lease hides it after the claim commits. Each message goes to one worker.'}],
+    learn:[['#outbox', 'The outbox pattern'], ['#locking', 'Locking']]},
+
+  {id:'latest', t:'The "latest payment" that keeps changing',
+    sym:'The arrears screen shows each loan’s latest payment. For some loans it shows $100 one minute and $400 the next, with no new payments in between. Each of those loans has two payments on the same day.',
+    bug:`-- PaidOn is DATE (no time); PaymentId is the key
+WITH ranked AS (
+    SELECT LoanId, PaidOn, Amount,
+           ROW_NUMBER() OVER (PARTITION BY LoanId
+                              ORDER BY PaidOn DESC) AS rn
+    FROM dbo.Payment
+)
+SELECT LoanId, PaidOn, Amount
+FROM ranked
+WHERE rn = 1;`,
+    hints:['It only changes for loans with two payments on one day. How does ROW_NUMBER decide which of two equal dates is number 1?',
+      'When the ORDER BY values tie, ROW_NUMBER still gives 1 and 2, but which row gets 1 is not defined. It can change between runs.',
+      'Add a tiebreaker to the window’s ORDER BY: a column that is unique, so there are no ties left.'],
+    opts:[
+      {sql:`WITH ranked AS (
+    SELECT LoanId, PaidOn, Amount,
+           RANK() OVER (PARTITION BY LoanId
+                        ORDER BY PaidOn DESC) AS rn
+    FROM dbo.Payment
+)
+SELECT LoanId, PaidOn, Amount
+FROM ranked
+WHERE rn = 1;`, why:'RANK gives both tied payments rank 1, so those loans now show up twice on the screen.'},
+      {sql:`WITH ranked AS (
+    SELECT LoanId, PaidOn, Amount,
+           ROW_NUMBER() OVER (PARTITION BY LoanId
+                              ORDER BY PaidOn DESC) AS rn
+    FROM dbo.Payment
+)
+SELECT LoanId, PaidOn, Amount
+FROM ranked
+WHERE rn = 1
+ORDER BY LoanId, PaidOn DESC;`, why:'The outer ORDER BY only sorts the rows that are left. The choice between the two tied payments was already made, at random, inside the window.'},
+      {ok:true, sql:`WITH ranked AS (
+    SELECT LoanId, PaidOn, Amount,
+           ROW_NUMBER() OVER (PARTITION BY LoanId
+                              ORDER BY PaidOn DESC, PaymentId DESC) AS rn
+    FROM dbo.Payment
+)
+SELECT LoanId, PaidOn, Amount
+FROM ranked
+WHERE rn = 1;`, why:'PaymentId is unique, so there are no ties: the later payment of the day (the higher id) is always number 1, on every run.'},
+      {sql:`SELECT p.LoanId, p.PaidOn, p.Amount
+FROM dbo.Payment AS p
+JOIN (SELECT LoanId, MAX(PaidOn) AS LastDay
+      FROM dbo.Payment GROUP BY LoanId) AS m
+  ON m.LoanId = p.LoanId AND m.LastDay = p.PaidOn;`, why:'Both payments on the last day match the join, so those loans show two rows. The tie is still there.'}],
+    learn:[['#windows', 'Window functions deep dive']]},
+
+  {id:'deploy', t:'The deploy that failed the second time',
+    sym:'The pipeline timed out and re-ran the release. The second run failed with Msg 2705: "Column names in each table must be unique. Column name \x27RepaymentDay\x27 in table \x27dbo.Loan\x27 is specified more than once."',
+    bug:`-- deploy script: CI/CD may run it more than once
+ALTER TABLE dbo.Loan ADD RepaymentDay TINYINT NULL;`,
+    hints:['The first run worked. What is different about the database the second time?',
+      'After the first run the column exists, and ADD never checks for that. A deploy script has to be safe to run again.',
+      'Guard the change: add the column only if this exact table does not have it yet. The check must name the schema, the table and the column.'],
+    opts:[
+      {sql:`IF OBJECT_ID('dbo.Loan') IS NOT NULL
+    ALTER TABLE dbo.Loan ADD RepaymentDay TINYINT NULL;`, why:'This checks that the table exists, which is always true. It never asks about the column, so the re-run fails the same way.'},
+      {ok:true, sql:`IF NOT EXISTS (SELECT 1
+               FROM INFORMATION_SCHEMA.COLUMNS
+               WHERE TABLE_SCHEMA = 'dbo'
+                 AND TABLE_NAME   = 'Loan'
+                 AND COLUMN_NAME  = 'RepaymentDay')
+    ALTER TABLE dbo.Loan ADD RepaymentDay TINYINT NULL;`, why:'The script now checks the exact column first. On the second run it finds RepaymentDay and does nothing, so it can be re-run any number of times.'},
+      {sql:`ALTER TABLE dbo.Loan DROP COLUMN IF EXISTS RepaymentDay;
+ALTER TABLE dbo.Loan ADD RepaymentDay TINYINT NULL;`, why:'It re-runs without an error (DROP ... IF EXISTS is SQL Server 2016+), but every re-run deletes the column and all the data saved in it since the last release.'},
+      {sql:`IF NOT EXISTS (SELECT 1 FROM sys.columns
+               WHERE name = 'RepaymentDay')
+    ALTER TABLE dbo.Loan ADD RepaymentDay TINYINT NULL;`, why:'No table in the check. If any other table, say dbo.LoanStaging, already has a RepaymentDay column, the script skips the ALTER and dbo.Loan never gets it.'}],
+    learn:[['#deploy', 'Idempotent deploy scripts'], ['#schemachange', 'Schema changes without downtime']]}
 ];
 const FXQ_KEY = 'sqlguide-fix', FXQ_LET = 'ABCD';
 const fxqTx = s => esc(s).replace(/`([^`]+)`/g, '<code>$1</code>');
@@ -8305,7 +8738,7 @@ fxqRender();
 
 
 /* ---------- glossary: data (pure) ---------- */
-const GLS_LBL = {start:'Start here', order:'How a query runs', joins:'JOINs', nulls:'NULL traps', semijoins:'EXISTS vs IN', mindset:'Design mindset', integrity:'Constraints', triggers:'Triggers', speed:'Speed playbook', patterns:'Query patterns', windows:'Window functions', ctes:'CTEs and views', sargable:'Sargability', triage:'Finding slow queries', xevents:'Extended Events', plans:'Execution plans', statistics:'Statistics', sniffing:'Parameter sniffing', querystore:'Query Store', spills:'Memory grants', indexing:'Indexing', ixstrategy:'Index strategy', columnstore:'Columnstore', joinalgo:'Join strategies', splits:'Page splits', tempdata:'Temp tables', types:'Data types', dates:'Dates and times', strings:'Strings and collations', xml:'XML', json:'JSON', transactions:'Transactions', datafix:'Safe data fixes', procs:'Stored procedures', errors:'Error handling', locking:'Locking', deadlocks:'Deadlocks', deploy:'Idempotent deploys', testing:'Testing T-SQL', dynamic:'Dynamic SQL', security:'Security', backup:'Backup and recovery', agentjobs:'SQL Agent jobs', ha:'High availability', batching:'Batching', partitioning:'Partitioning', totals:'Subtotals', more:'More tricks', features:'Power features', setops:'Set operators', modelling:'Data modelling', history:'Change history', retention:'Soft delete and retention', cases:'Case studies', challenges:'Fix this query', explore:'Reading a new database', debugging:'Debugging wrong results', perfcases:'Performance case studies', lostupdates:'Lost updates', styleguide:'T-SQL style guide', values:'VALUES as a table', appcode:'SQL from app code', orm:'ORM traps', contracts:'API and DB contracts', schemachange:'Zero-downtime changes', mysteries:'Whodunit mysteries'};
+const GLS_LBL = {start:'Start here', order:'How a query runs', joins:'JOINs', nulls:'NULL traps', semijoins:'EXISTS vs IN', mindset:'Design mindset', integrity:'Constraints', triggers:'Triggers', speed:'Speed playbook', patterns:'Query patterns', windows:'Window functions', ctes:'CTEs and views', sargable:'Sargability', triage:'Finding slow queries', xevents:'Extended Events', plans:'Execution plans', statistics:'Statistics', sniffing:'Parameter sniffing', querystore:'Query Store', spills:'Memory grants', indexing:'Indexing', ixstrategy:'Index strategy', columnstore:'Columnstore', joinalgo:'Join strategies', splits:'Page splits', tempdata:'Temp tables', types:'Data types', dates:'Dates and times', strings:'Strings and collations', xml:'XML', json:'JSON', transactions:'Transactions', datafix:'Safe data fixes', procs:'Stored procedures', errors:'Error handling', locking:'Locking', deadlocks:'Deadlocks', deploy:'Idempotent deploys', testing:'Testing T-SQL', dynamic:'Dynamic SQL', security:'Security', backup:'Backup and recovery', agentjobs:'SQL Agent jobs', ha:'High availability', batching:'Batching', partitioning:'Partitioning', totals:'Subtotals', more:'More tricks', features:'Power features', setops:'Set operators', modelling:'Data modelling', history:'Change history', retention:'Soft delete and retention', cases:'Case studies', challenges:'Fix this query', explore:'Reading a new database', debugging:'Debugging wrong results', perfcases:'Performance case studies', lostupdates:'Lost updates', styleguide:'T-SQL style guide', values:'VALUES as a table', appcode:'SQL from app code', orm:'ORM traps', contracts:'API and DB contracts', schemachange:'Zero-downtime changes', mysteries:'Whodunit mysteries', outbox:'Outbox pattern', cardinality:'Cardinality estimation', timeline:'SQL Server timeline'};
 
 const GLS_TERMS = [
 ['Accrual','Interest that has built up over time but has not been paid or charged yet. A loan system adds it up day by day.',['cases','dates']],
@@ -8322,7 +8755,7 @@ const GLS_TERMS = [
 ['Batch mode','A way of processing rows in groups of about 900 instead of one at a time, which makes big analytic queries much faster.',['columnstore','plans']],
 ['Batching','Doing a big change in small chunks, such as 5,000 rows at a time, so locks and the log stay manageable.',['batching']],
 ['Blocking','One session waits because another holds a lock it needs. It is slow but not an error; it clears when the first session finishes.',['locking','deadlocks']],
-['Cardinality estimate','SQL Server’s guess of how many rows an operation will return. Bad guesses lead to bad plans.',['statistics','plans']],
+['Cardinality estimate','SQL Server’s guess of how many rows an operation will return. Bad guesses lead to bad plans.',['cardinality','statistics']],
 ['CASE expression','T-SQL’s if/else inside a query. It returns the first result whose condition is true.',['more','totals']],
 ['Change Data Capture','A feature that reads the transaction log and saves every insert, update and delete of chosen tables into change tables, with old and new values.',['history']],
 ['Change Tracking','A lightweight feature that only records which rows changed (and how), not the old values. Handy for syncing data.',['history']],
@@ -8332,6 +8765,7 @@ const GLS_TERMS = [
 ['Collation','The rulebook for sorting and comparing text, including whether A equals a and whether é equals e.',['strings']],
 ['Columnstore index','An index that stores each column separately and compresses it. Excellent for reports over millions of rows, weaker for single-row lookups.',['columnstore']],
 ['Command timeout','How long the app waits for one query before giving up: 30 seconds by default in SqlClient. Separate from the connection timeout (15 seconds).',['appcode']],
+['Compatibility level','A per-database setting, such as 150 or 160, that decides which optimizer and T-SQL behaviours apply. A new server can still run a database at an old level.',['timeline','cardinality']],
 ['Connection pool','A set of open database connections the app reuses instead of opening a new one per request. Code must close (return) each connection fast or the pool runs dry.',['appcode']],
 ['Constraint','A rule the database enforces on its own, such as a key, a unique value, a check or a default.',['integrity']],
 ['Covering index','A nonclustered index that holds every column a query needs, so SQL Server never visits the main table.',['indexing','ixstrategy']],
@@ -8369,6 +8803,8 @@ const GLS_TERMS = [
 ['Heap','A table with no clustered index, so its rows sit in no particular order.',['indexing','ixstrategy']],
 ['High availability','Keeping the database running, or quickly restoring it, when hardware or software fails.',['ha']],
 ['Hint','An instruction in your query that overrides SQL Server’s own choice, such as a join type or an index. Use sparingly.',['joinalgo','locking']],
+['Histogram','Part of a statistics object: up to 200 steps showing how many rows fall in each range of values of the first column.',['statistics','cardinality']],
+['Idempotency key','A unique id sent with a message or request, so the receiver can spot a repeat and handle it only once.',['outbox','contracts']],
 ['Idempotent','Safe to run more than once: the second run changes nothing. Deploy scripts should be written this way.',['deploy','datafix']],
 ['Identity','A column that numbers new rows automatically, such as 1, 2, 3. The numbers can have gaps.',['features','modelling']],
 ['INCLUDE column','A column stored in an index only to be read, not searched or sorted on. It lets the index cover more queries cheaply.',['indexing','ixstrategy']],
@@ -8401,6 +8837,7 @@ const GLS_TERMS = [
 ['NULL','A marker meaning "no value" or "unknown", not zero and not an empty string. NULL = NULL is not true.',['nulls']],
 ['OFFSET / FETCH','Skips some rows and then takes a set number, used for paging. Gets slower the deeper you page.',['more','order']],
 ['ORM','Object-relational mapper: a library such as Entity Framework that writes SQL for you from C# objects and LINQ.',['orm']],
+['Outbox pattern','Saving a message to send in the same transaction as the data change. A separate worker sends it later, so a crash cannot lose it.',['outbox']],
 ['OUTPUT clause','Returns the rows an INSERT, UPDATE or DELETE just changed, including old and new values, without a second query.',['patterns','datafix']],
 ['Ownership chaining','If a procedure and the table it touches have the same owner, SQL Server skips the table permission check for the caller.',['security']],
 ['Parameter sniffing','SQL Server builds a plan using the first parameter values it sees, then reuses it. Great for some values, terrible for others.',['sniffing']],
@@ -8408,11 +8845,13 @@ const GLS_TERMS = [
 ['Period columns','Two datetime2 columns holding when a row version became valid and when it stopped, used by temporal tables.',['history']],
 ['Plan cache','Memory where SQL Server keeps compiled plans so it can reuse them instead of working out a new one each time.',['sniffing','plans']],
 ['Point-in-time restore','Restoring a database to an exact moment, such as just before a mistaken DELETE. Needs the full recovery model and log backups.',['backup']],
+['Poison message','A message that fails every time it is processed. After a few tries it is set aside so it does not block the rest.',['outbox']],
 ['Primary key','The column (or columns) that uniquely identifies each row. It cannot be NULL or repeat.',['integrity','modelling']],
 ['Purge','Permanently delete rows once they are no longer needed or allowed to be kept.',['retention','batching']],
 ['Query Store','A built-in recorder that saves query plans and their run statistics over time, so you can spot regressions and force a good plan.',['querystore']],
 ['Quorum','The majority vote that tells a cluster which nodes are allowed to run things, which prevents two servers both acting as primary.',['ha']],
 ['RCSI','Read Committed Snapshot Isolation: readers see the last committed version of a row instead of waiting for writers to finish.',['transactions','locking']],
+['READPAST','A table hint that skips rows other sessions have locked instead of waiting, so queue workers each take different rows.',['outbox','locking']],
 ['Recovery model','Database setting (Simple, Full or Bulk-logged) deciding how much the log keeps and so what restores are possible.',['backup']],
 ['Recursive CTE','A CTE that refers to itself, repeating until no new rows appear. Used to walk hierarchies such as manager chains.',['more','ctes']],
 ['Retention policy','A written rule for how long each kind of data is kept before it is archived, anonymised or deleted.',['retention']],
@@ -10427,7 +10866,829 @@ $('#zdcLPlay').addEventListener('click', async () => {
 zdcLPaint(zdcLMode, ZDC_L.T);
 
 
-/* ---------- whodunit: the 5 slow-database mysteries ---------- */
+/* ---------- upgrading SQL Server: rehearsal model (pure) ---------- */
+// a = run time (ms) at compat 130 with the old plan, b = at compat 160 with the new plan
+const UPG_Q = [
+  {n:'Loans by broker', a:420, b:150},
+  {n:'Payment history', a:260, b:110},
+  {n:'Arrears report', a:2400, b:520},
+  {n:'Month-end interest', a:3200, b:4400},
+  {n:'Borrower lookup', a:40, b:30},
+  {n:'Broker commission', a:650, b:1300}];
+const UPG_MAX = Math.max.apply(null, UPG_Q.map(q => Math.max(q.a, q.b)));
+const UPG_NOBASE = 'No baseline: you can’t tell which queries got slower, or force their old plan.';
+const upgReg = q => q.b > q.a;
+const upgPct = q => Math.round((q.b - q.a) / q.a * 100);
+const upgNew = () => ({restored:false, kept:false, compat:130, qs:false, base:false, compared:false, forced:false});
+function upgTimes(st){
+  if (!st.restored) return null;
+  return UPG_Q.map(q => st.compat === 130 ? q.a : st.forced && upgReg(q) ? q.a : q.b);
+}
+const upgTotal = st => { const t = upgTimes(st); return t ? t.reduce((s, v) => s + v, 0) : 0; };
+// apply one step: returns the new state, the message, and whether it is a warning
+function upgStep(st0, s){
+  const st = Object.assign({}, st0), w = m => ({st:st0, msg:m, warn:true}), ok = m => ({st, msg:m, warn:false});
+  if (s !== 'restore' && !st.restored) return w('Restore a copy first: rehearse on a test server, never on production.');
+  if (s === 'restore'){
+    const n = Object.assign(upgNew(), {restored:true});
+    return {st:n, warn:false, msg:'Copy restored on SQL Server 2022. LoanDB kept its old compat level, 130, so plans behave as they did on 2016. Workload ' + fmt(upgTotal(n)) + ' ms.'};
+  }
+  if (s === 'keep'){
+    st.kept = true;
+    if (st.compat === 160){
+      st.compat = 130; st.compared = false; st.forced = false;
+      return ok('Back to 130: unlike the engine version, the compat level can be set back down. Workload ' + fmt(upgTotal(st)) + ' ms again.');
+    }
+    return ok('Compat level stays at 130 for now. The new engine is running, but the optimizer still picks plans the 2016 way.');
+  }
+  if (s === 'qs'){
+    if (st.qs) return ok('Query Store is already on.');
+    st.qs = true;
+    return ok('Query Store is on. From now on it records every query’s plans and run times.');
+  }
+  if (s === 'base'){
+    if (!st.qs) return w('Query Store is off: nothing is recording, so there is no baseline to capture.');
+    if (st.compat === 160) return w('Too late: the baseline must be captured at the old level. Press Keep compat 130 first.');
+    st.base = true;
+    return ok('Baseline captured at compat 130: a full business cycle, month-end included. Workload ' + fmt(upgTotal(st)) + ' ms.');
+  }
+  if (s === 'raise'){
+    if (st.compat === 160) return ok('Already at 160.');
+    const before = upgTotal(st);
+    st.compat = 160; st.compared = false; st.forced = false;
+    if (!st.base) return {st, msg:UPG_NOBASE, warn:true};
+    return ok('Compat level is now 160. Workload ' + fmt(before) + ' → ' + fmt(upgTotal(st)) + ' ms, so it looks better overall. But did every query get faster?');
+  }
+  if (s === 'compare'){
+    if (st.compat === 130) return w('Nothing to compare yet: raise the compat level first.');
+    if (!st.base) return w(UPG_NOBASE);
+    st.compared = true;
+    const r = UPG_Q.filter(upgReg);
+    return ok('Regressed Queries: ' + r.length + ' of ' + UPG_Q.length + ' got slower. ' +
+      r.map(q => q.n + ' ' + fmt(q.a) + ' → ' + fmt(q.b) + ' ms (+' + upgPct(q) + '%)').join(', ') + '. The lower total hid them.');
+  }
+  if (s === 'force'){
+    if (st.compat === 130) return w('Nothing has regressed yet: there is no plan to force.');
+    if (!st.base) return w(UPG_NOBASE);
+    if (!st.compared) return w('Compare first: find out which queries regressed before forcing anything.');
+    if (st.forced) return ok('Already forced.');
+    st.forced = true;
+    return ok('Last good plan forced for ' + UPG_Q.filter(upgReg).length + ' queries. Workload ' + fmt(upgTotal(st)) +
+      ' ms and nothing is slower than the baseline. Next: find out why they regressed, fix that, then unforce.');
+  }
+  return w('Unknown step.');
+}
+// per row: [time, colour class, pill text, pill class]
+function upgRow(st, i){
+  const q = UPG_Q[i], t = upgTimes(st);
+  if (!t) return [null, '', 'not restored', 'mute'];
+  if (st.compat === 130) return [t[i], '', st.base ? 'baseline' : 'compat 130', 'mute'];
+  if (!st.base) return [t[i], '', 'no baseline', 'mute'];
+  if (upgReg(q) && st.forced) return [t[i], 'upg-forced', 'old plan forced', ''];
+  if (upgReg(q)) return [t[i], 'upg-slow' + (st.compared ? ' upg-hi' : ''), (st.compared ? 'Regressed +' : '+') + upgPct(q) + '%', 'bad'];
+  return [t[i], 'upg-fast', upgPct(q) + '%', 'good'];
+}
+const UPG_DONE = {restore:s => s.restored, keep:s => s.kept, qs:s => s.qs, base:s => s.base,
+  raise:s => s.compat === 160, compare:s => s.compared, force:s => s.forced};
+
+/* ---------- upgrading SQL Server: rehearsal UI ---------- */
+let upgSt = upgNew(), upgGen = 0, upgMsg = {msg:'Press 1 Restore copy to begin.', warn:false};
+const upgCell = (k, v, c) => '<div><div class="k">' + k + '</div><div class="v"' + (c ? ' style="color:var(--' + c + ')"' : '') + '>' + v + '</div></div>';
+function upgPaint(run){
+  const st = upgSt;
+  $('#upgSimL').innerHTML = UPG_Q.map((q, i) => {
+    const r = upgRow(st, i), w = r[0] === null ? 0 : Math.round(r[0] / UPG_MAX * 1000) / 10;
+    return '<div class="upg-q ' + r[1] + (i === run ? ' upg-run' : '') + '"><b class="upg-qn">' + esc(q.n) + '</b>' +
+      '<span class="upg-bar"><i style="width:' + w + '%"></i></span>' +
+      '<span class="upg-ms">' + (r[0] === null ? '-' : fmt(r[0]) + ' ms') + '</span>' +
+      '<span class="pill' + (r[3] ? ' ' + r[3] : '') + '">' + esc(r[2]) + '</span></div>';
+  }).join('');
+  $('#upgSimS').innerHTML = upgCell('Server', st.restored ? '2022 · compat ' + st.compat : '-') +
+    upgCell('Query Store', st.restored ? (st.qs ? 'on' : 'off') : '-', st.qs ? 'good' : '') +
+    upgCell('Baseline', st.base ? 'captured' : 'none', st.base ? 'good' : '') +
+    upgCell('Workload', st.restored ? fmt(upgTotal(st)) + ' ms' : '-');
+  $$('button[data-s]', $('#upgSimB')).forEach(b => {
+    const d = UPG_DONE[b.dataset.s](st);
+    b.classList.toggle('upg-done', d); b.setAttribute('aria-pressed', d ? 'true' : 'false');
+  });
+  $('#upgSimV').className = 'verdict' + (upgMsg.warn ? ' bad' : st.forced ? ' good' : '');
+  $('#upgSimV').textContent = upgMsg.msg;
+}
+async function upgGo(s){
+  const g = ++upgGen, before = JSON.stringify(upgTimes(upgSt)), r = upgStep(upgSt, s);
+  upgSt = r.st; upgMsg = r;
+  if (JSON.stringify(upgTimes(upgSt)) === before){ upgPaint(-1); return; }
+  for (let i = 0; i < UPG_Q.length; i++){
+    upgPaint(i);
+    await wait(110);
+    if (g !== upgGen) return;
+  }
+  upgPaint(-1);
+}
+$('#upgSimB').addEventListener('click', e => { const b = e.target.closest('button[data-s]'); if (b) upgGo(b.dataset.s); });
+$('#upgSimR').addEventListener('click', () => { upgGen++; upgSt = upgNew(); upgMsg = {msg:'Press 1 Restore copy to begin.', warn:false}; upgPaint(-1); });
+upgPaint(-1);
+
+/* ---------- upgrading SQL Server: which switch? (pure + UI) ---------- */
+// a: e = engine version (any compat level), c = compat level
+const UPG_K = [
+  {t:'STRING_SPLIT (SQL Server 2016+)', a:'c', why:'It ships with the SQL Server 2016+ engine, but a database below compat level 130 can’t see it. Raise the level and it appears.'},
+  {t:'A crash bug fixed in a Cumulative Update', a:'e', why:'Bug fixes live in the engine. Install the CU and the crash is gone for every database, whatever its compat level.'},
+  {t:'The newer cardinality estimator (SQL Server 2014+)', a:'c', why:'The estimator follows the compat level: 110 or lower uses the legacy one, 120 or higher the newer one.'},
+  {t:'IS [NOT] DISTINCT FROM (SQL Server 2022+)', a:'e', why:'It is new T-SQL syntax that works on a 2022+ engine at any compat level, so you can use it before you raise the level.'},
+  {t:'Batch mode on rowstore tables (SQL Server 2019+)', a:'c', why:'It changes how the optimizer builds plans, and that waits for the compat level: it needs level 150 or higher.'},
+  {t:'Query Store itself (SQL Server 2016+)', a:'e', why:'Query Store works at any compat level. That is the whole trick: it records the old level’s plans before you raise it.'},
+  {t:'Parameter Sensitive Plan optimization (SQL Server 2022+)', a:'c', why:'It changes how plans are chosen and cached, so it only switches on at compat level 160 or higher.'},
+  {t:'Backups to S3-compatible object storage (SQL Server 2022+)', a:'e', why:'Backups are a server feature, not an optimizer one. Any database on a 2022+ engine can use it, whatever its compat level.'}];
+const UPG_KN = {e:'engine version', c:'compat level'};
+function upgKAnswer(i, a){
+  const k = UPG_K[i], ok = a === k.a;
+  return {ok, msg:(ok ? 'Right: ' : 'Not quite: it’s the ') + UPG_KN[k.a] + '. ' + k.why};
+}
+function upgKScore(ans){
+  const keys = Object.keys(ans), right = keys.filter(i => upgKAnswer(+i, ans[i]).ok).length;
+  if (!keys.length) return 'Pick a switch for each card.';
+  if (keys.length < UPG_K.length) return right + ' of ' + keys.length + ' right so far, ' + (UPG_K.length - keys.length) + ' to go.';
+  return right + ' of ' + UPG_K.length + ' right. ' + (right === UPG_K.length ? 'You know which switch does what.' : 'Remember: optimizer changes wait for the compat level; fixes and new syntax usually come with the engine.');
+}
+let upgKAns = {};
+function upgKPaint(){
+  $('#upgKL').innerHTML = UPG_K.map((k, i) => {
+    const a = upgKAns[i], r = a ? upgKAnswer(i, a) : null;
+    const btn = v => '<button type="button" class="btn ghost' + (a === v ? ' upg-pick' : '') + '" data-k="' + i + '" data-a="' + v + '"' + (a ? ' disabled' : '') + '>' + (v === 'e' ? 'Engine version' : 'Compat level') + '</button>';
+    return '<div class="upg-card' + (r ? (r.ok ? ' upg-ok' : ' upg-no') : '') + '"><b>' + esc(k.t) + '</b><div class="upg-pickrow">' + btn('e') + btn('c') + '</div>' +
+      (r ? '<p class="upg-why">' + esc(r.msg) + '</p>' : '') + '</div>';
+  }).join('');
+  const done = Object.keys(upgKAns).length, all = done === UPG_K.length;
+  const right = Object.keys(upgKAns).filter(i => upgKAnswer(+i, upgKAns[i]).ok).length;
+  $('#upgKV').className = 'verdict' + (all ? (right === UPG_K.length ? ' good' : ' bad') : '');
+  $('#upgKV').textContent = upgKScore(upgKAns);
+}
+$('#upgKL').addEventListener('click', e => {
+  const b = e.target.closest('button[data-k]'); if (!b || b.disabled) return;
+  upgKAns[b.dataset.k] = b.dataset.a; upgKPaint();
+});
+$('#upgKR').addEventListener('click', () => { upgKAns = {}; upgKPaint(); });
+upgKPaint();
+
+
+/* ---------- plan control: pick the lightest tool (pure + UI) ---------- */
+const PLC_R = [
+  {k:'cause', n:'Fix the cause'},
+  {k:'hint', n:'Query hint'},
+  {k:'force', n:'Forced plan'},
+  {k:'qsh', n:'Query Store hint'},
+  {k:'guide', n:'Plan guide'}];
+const PLC_RN = {}; PLC_R.forEach(r => { PLC_RN[r.k] = r.n; });
+// ok = every acceptable rung, best = the one named in the feedback
+const PLC_L = [
+  {t:'The arrears report is slow because it filters WHERE YEAR(DueDate) = 2025.', ok:['cause'], best:'cause',
+    why:'The function hides DueDate from the index. Rewrite it as a date range and the index can seek, no hint needed.'},
+  {t:'Your own proc GetLoansByBroker flips between a fast and a slow plan depending on which broker runs first. You can edit it.', ok:['hint'], best:'hint',
+    why:'Classic parameter sniffing in code you own. OPTION (RECOMPILE) or OPTIMIZE FOR in the proc is visible, reviewed and versioned.'},
+  {t:'A vendor app query regressed after the move to compat 160 on SQL Server 2022. Its plan flips with the values. You can’t change its SQL.', ok:['qsh', 'force'], best:'qsh',
+    why:'On 2022+ a Query Store hint such as RECOMPILE fixes it from outside and still lets the optimizer adapt. Forcing the last good plan also works.'},
+  {t:'A vendor app on SQL Server 2019 regressed. Query Store shows last week’s plan ran ten times faster.', ok:['force'], best:'force',
+    why:'Query Store hints need SQL Server 2022, but forcing a known good plan works from 2016. Note it and plan to revisit.'},
+  {t:'A colleague added OPTION (FORCE ORDER, LOOP JOIN) to every report query. Now the big month-end reports crawl.', ok:['cause'], best:'cause',
+    why:'Those hints pin one plan shape for every data size. Remove them and fix whatever made the optimizer choose badly.'},
+  {t:'Someone added WITH (NOLOCK) to the payments report to make it faster.', ok:['cause'], best:'cause',
+    why:'NOLOCK is the wrong tool: it can read rows twice or miss them. Find out why the report is slow or blocked and fix that.'}];
+function plcLAnswer(i, a){
+  const s = PLC_L[i], ok = s.ok.indexOf(a) >= 0;
+  return {ok, msg:(ok ? 'Right: ' : 'Better pick: ') + PLC_RN[s.best] + '. ' + s.why};
+}
+function plcLScore(ans){
+  const keys = Object.keys(ans), right = keys.filter(i => plcLAnswer(+i, ans[i]).ok).length, n = PLC_L.length;
+  if (!keys.length) return 'Pick a rung for each card.';
+  if (keys.length < n) return right + ' of ' + keys.length + ' right so far, ' + (n - keys.length) + ' to go.';
+  return right + ' of ' + n + ' right. ' + (right === n ? 'You reach for the lightest tool first.' : 'Rule: fix the cause first; hint or force only when you can’t.');
+}
+let plcLAns = {};
+function plcLPaint(){
+  $('#plcLadderL').innerHTML = PLC_L.map((s, i) => {
+    const a = plcLAns[i], r = a ? plcLAnswer(i, a) : null;
+    const btn = k => '<button type="button" class="btn ghost' + (a === k ? ' plc-pick' : '') + '" data-l="' + i + '" data-a="' + k + '"' + (a ? ' disabled' : '') + '>' + esc(PLC_RN[k]) + '</button>';
+    return '<div class="plc-card' + (r ? (r.ok ? ' plc-ok' : ' plc-no') : '') + '"><b>' + esc(s.t) + '</b><div class="plc-pickrow">' +
+      PLC_R.map(x => btn(x.k)).join('') + '</div>' + (r ? '<p class="plc-why">' + esc(r.msg) + '</p>' : '') + '</div>';
+  }).join('');
+  const keys = Object.keys(plcLAns), all = keys.length === PLC_L.length, right = keys.filter(i => plcLAnswer(+i, plcLAns[i]).ok).length;
+  $('#plcLadderV').className = 'verdict' + (all ? (right === PLC_L.length ? ' good' : ' bad') : '');
+  $('#plcLadderV').textContent = plcLScore(plcLAns);
+}
+$('#plcLadderL').addEventListener('click', e => {
+  const b = e.target.closest('button[data-l]'); if (!b || b.disabled) return;
+  plcLAns[b.dataset.l] = b.dataset.a; plcLPaint();
+});
+$('#plcLadderR').addEventListener('click', () => { plcLAns = {}; plcLPaint(); });
+plcLPaint();
+
+/* ---------- plan control: a forced plan ages (pure) ---------- */
+// forced = ms with plan 7 forced (null = forcing fails), opt = ms of the optimizer's own pick
+const PLC_M = [
+  {lbl:'Month 0', ev:'Month 0: the month-end interest query regressed, so plan 7 was forced.', forced:300, opt:1800, fails:0, reason:'NONE'},
+  {lbl:'Month 3', ev:'Month 3: the Loan table has doubled, from 2 to 4 million rows.', forced:1400, opt:650, fails:0, reason:'NONE'},
+  {lbl:'Month 6', ev:'Month 6: index IX_Loan_DueDate, used by plan 7, was dropped in a clean-up.', forced:null, opt:650, fails:37, reason:'NO_INDEX'},
+  {lbl:'Month 9', ev:'Month 9: upgraded to SQL Server 2025, compat level 170.', forced:null, opt:420, fails:412, reason:'NO_INDEX'}];
+const PLC_MAX = 1800;
+const plcNew = () => ({m:0, unforced:false});
+function plcMsg(st){
+  const M = PLC_M[st.m];
+  if (st.unforced) return st.m === 0
+    ? {msg:'Plan 7 unforced: the optimizer’s own plan runs at 1,800 ms. Too early, month 0 needed the forced plan.', tone:'bad'}
+    : {msg:'Plan 7 unforced. The optimizer picks freely: ' + fmt(M.opt) + ' ms.', tone:'good'};
+  return [
+    {msg:'Forced plan 300 ms vs 1,800 ms for the optimizer’s own pick. Forcing pays off today.', tone:'good'},
+    {msg:'Forced plan 1,400 ms; on its own the optimizer would now pick a 650 ms plan. The forced plan has become the slow one, and nothing warns you.', tone:'bad'},
+    {msg:'Forcing failed: plan no longer valid (NO_INDEX). The query still runs, on the optimizer’s own plan at 650 ms, but is_forced_plan still says 1.', tone:'bad'},
+    {msg:'Forcing has now failed 412 times without an error. The optimizer alone runs the query in 420 ms on compat 170. The forced plan is pure debt.', tone:'bad'}][st.m];
+}
+const PLC_REV = [
+  'Review: keep it. Forced 300 ms beats 1,800 ms. Note it with a comment and a ticket, and set a date to check again.',
+  'Review: unforce. The optimizer’s own plan, 650 ms, now beats the forced one, 1,400 ms.',
+  'Review: unforce. Forcing has failed since the index was dropped (NO_INDEX); the plan only exists on paper.',
+  'Review: unforce, and close the ticket. Forcing failed 412 times; the optimizer alone runs it in 420 ms.'];
+// a = 0..3 (go to that month) or 'review'
+function plcStep(st0, a){
+  const st = Object.assign({}, st0);
+  if (a === 'review'){
+    if (st.unforced) return {st, msg:'Already unforced: nothing left to review.', tone:''};
+    if (st.m > 0) st.unforced = true;
+    return {st, msg:PLC_REV[st.m], tone:'good'};
+  }
+  st.m = a;
+  return Object.assign({st}, plcMsg(st));
+}
+function plcView(st){
+  const M = PLC_M[st.m], fail = M.forced === null, live = !st.unforced && !fail;
+  const runs = live ? M.forced : M.opt;
+  const rows = [
+    {n:'Forced plan 7', ms:st.unforced || fail ? null : M.forced, txt:st.unforced ? 'unforced' : fail ? 'forcing failed' : fmt(M.forced) + ' ms',
+      cls:st.unforced ? '' : fail ? 'plc-dead' : M.forced <= M.opt ? 'plc-win' : 'plc-lose'},
+    {n:'Optimizer’s own plan', ms:M.opt, txt:fmt(M.opt) + ' ms', cls:live ? (M.opt < M.forced ? 'plc-win' : 'plc-lose') : 'plc-win'}];
+  return {ev:M.ev, rows, runs,
+    cells:[['Forcing', st.unforced ? 'removed' : fail ? 'FAILED' : 'working', st.unforced ? '' : fail ? 'bad' : 'good'],
+      ['Query runs on', live ? 'plan 7' : 'optimizer’s plan', ''],
+      ['Run time', fmt(runs) + ' ms', ''],
+      ['Optimizer alone', fmt(M.opt) + ' ms', '']],
+    table:['7', st.unforced ? '0' : '1', String(M.fails), M.reason]};
+}
+
+/* ---------- plan control: a forced plan ages (UI) ---------- */
+let plcSt = plcNew(), plcGen = 0, plcOut = plcStep(plcNew(), 0);
+const plcCell = c => '<div><div class="k">' + c[0] + '</div><div class="v"' + (c[2] ? ' style="color:var(--' + c[2] + ')"' : '') + '>' + esc(c[1]) + '</div></div>';
+function plcPaint(run){
+  const v = plcView(plcSt);
+  $('#plcDebtE').textContent = v.ev;
+  $('#plcDebtL').innerHTML = v.rows.map((r, i) => {
+    const w = r.ms === null ? 0 : Math.round(r.ms / PLC_MAX * 1000) / 10;
+    return '<div class="plc-bar ' + r.cls + (i === run ? ' plc-run' : '') + '"><b>' + esc(r.n) + '</b>' +
+      '<span class="plc-track"><i style="width:' + w + '%"></i></span><span class="plc-ms">' + esc(r.txt) + '</span></div>';
+  }).join('');
+  $('#plcDebtS').innerHTML = v.cells.map(plcCell).join('');
+  $('#plcDebtT').innerHTML = '<tr>' + v.table.map((c, i) => '<td' + (i === 3 && c !== 'NONE' ? ' class="plc-fail"' : '') + '>' + esc(c) + '</td>').join('') + '</tr>';
+  $$('button[data-m]', $('#plcDebtB')).forEach(b => {
+    const on = +b.dataset.m === plcSt.m;
+    b.classList.toggle('plc-on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+  $('#plcDebtV').className = 'verdict' + (plcOut.tone ? ' ' + plcOut.tone : '');
+  $('#plcDebtV').textContent = plcOut.msg;
+}
+async function plcGo(a){
+  const g = ++plcGen;
+  plcOut = plcStep(plcSt, a); plcSt = plcOut.st;
+  for (let i = 0; i < 2; i++){
+    plcPaint(i);
+    await wait(160);
+    if (g !== plcGen) return;
+  }
+  plcPaint(-1);
+}
+$('#plcDebtB').addEventListener('click', e => { const b = e.target.closest('button[data-m]'); if (b) plcGo(+b.dataset.m); });
+$('#plcDebtRv').addEventListener('click', () => plcGo('review'));
+$('#plcDebtR').addEventListener('click', () => { plcGen++; plcSt = plcNew(); plcOut = plcStep(plcNew(), 0); plcPaint(-1); });
+plcPaint(-1);
+
+
+/* ---------- speed lab: apply fixes, re-run, read the gauges ---------- */
+/* spd-pure-start */
+// pure model: scenario + set of active fixes -> plan, numbers and one note per active fix
+const SPD_FIX = [
+  {id:'ix', t:'Add index (key cols)'},
+  {id:'inc', t:'Add INCLUDE columns'},
+  {id:'sarg', t:'Make the predicate sargable'},
+  {id:'type', t:'Fix the data type'},
+  {id:'stats', t:'Update statistics (FULLSCAN)'},
+  {id:'rec', t:'OPTION (RECOMPILE)'},
+  {id:'set', t:'Rewrite set-based'},
+  {id:'cols', t:'Select only needed columns'},
+  {id:'or', t:'Split the OR'},
+  {id:'batch', t:'Batch the app calls'}];
+// what a fix says when it does nothing for a scenario (scenarios may override)
+const SPD_NONE = {
+  ix:'The index this query needs already exists. Another one just like it gives the same plan and makes every write keep one more copy.',
+  inc:'The index already holds every column this query reads, so there is nothing to include.',
+  sarg:'The WHERE clause already leaves its columns bare, so it is already sargable.',
+  type:'The value and the column already have the same type, so there is no hidden conversion to remove.',
+  stats:'The estimate is already close to the actual row count, so fresher statistics give the same plan.',
+  rec:'Nothing here depends on a parameter value, so a fresh plan on every run is the same plan, paid for with a compile each time.',
+  set:'This is already one set-based statement.',
+  cols:'The query already asks only for the columns it needs.',
+  or:'There is no OR in this query to split.',
+  batch:'The app already sends this as one call, so there are no round trips to merge.'};
+const SPD_RC = 'Compiles a new plan on every run: CPU spent for nothing here.';
+const spdO = (n, o, r, bad) => ({n:n, o:o, r:r, bad:!!bad});
+const spdG = (t, cost) => ({k:'good', t:t, cost:cost || ''});
+const spdN = (t, cost) => ({k:'none', t:t, cost:cost || ''});
+const SPD_WIDE = 'Wide index: a second copy of almost the whole Payment table. Every insert and update now writes it too, and the next new column breaks the cover again.';
+const SPD_DAILY = 'DaysOverdue changes every night for every late loan, so this index is rewritten all the time and slows the nightly job.';
+const SPD_RC8 = 'Compiles on every call. At 50 calls a second that is a steady CPU bill, and the plan is never reused.';
+
+const SPD_SC = [
+  {id:'year', s:'YEAR()', t:'A function on the column',
+    gripe:'The 2025 loans report reads every row of an index, even though there is an index on StartDate.',
+    sql:`-- dbo.Loan: 2,000,000 rows, about 120,000 started in 2025
+-- IX_Loan_StartDate ON dbo.Loan (StartDate) already exists
+SELECT LoanId, StartDate
+FROM dbo.Loan
+WHERE YEAR(StartDate) = 2025;`,
+    goal:{g:'reads', max:500, t:'Get under 500 logical reads'},
+    best:['sarg'],
+    none:{
+      type:'YEAR() returns an INT and 2025 is an INT, so there is no conversion. The function itself hides the column.',
+      stats:'Statistics describe StartDate, not YEAR(StartDate). Fresh statistics cannot turn the scan into a seek; only a bare column can.'},
+    run: f => f.sarg
+      ? {ops:[spdO('Index Seek', 'IX_Loan_StartDate', '120,000 rows')], reads:252, cpu:16, dur:41, est:119800, act:120000,
+        why:{sarg:spdG('The range `StartDate >= \x2720250101\x27 AND StartDate < \x2720260101\x27` leaves the column bare, so SQL Server seeks to 1 Jan 2025 and stops at 1 Jan 2026.')}}
+      : {ops:[spdO('Index Scan', 'IX_Loan_StartDate, YEAR() on every row', '2,000,000 read, 120,000 kept', 1)], reads:4175, cpu:260, dur:270, est:200000, act:120000, why:{}},
+    fixSql:`SELECT LoanId, StartDate
+FROM dbo.Loan
+WHERE StartDate >= '20250101'
+  AND StartDate <  '20260101';`,
+    fixWhy:'Leave the column bare and put the maths on the constants. The half-open range finds every 2025 date, even 31 December at 23:59, with one seek.'},
+
+  {id:'noidx', s:'No index', t:'The missing index',
+    gripe:'The broker portal’s “my loans” page takes 0.2 s for a broker with 40 loans, and every call reads all of dbo.Loan.',
+    sql:`-- dbo.Loan: 2,000,000 rows, clustered on LoanId
+-- no index starts with BrokerId; broker 812 has 40 loans
+SELECT LoanId, StartDate
+FROM dbo.Loan
+WHERE BrokerId = 812
+ORDER BY StartDate DESC;`,
+    goal:{g:'reads', max:50, t:'Get under 50 logical reads'},
+    best:['ix'],
+    none:{
+      inc:'INCLUDE columns ride on an index. Without one on BrokerId there is nothing to attach them to, and once it exists its keys already hold both columns.',
+      stats:'The estimate is already close (41 vs 40). The plan scans because there is no index to seek, not because of bad statistics.'},
+    run: f => f.ix
+      ? {ops:[spdO('Index Seek', 'IX_Loan_BrokerId_StartDate', '40 rows, already in order')], reads:3, cpu:0, dur:1, est:41, act:40,
+        why:{ix:spdG('New index on `(BrokerId, StartDate)`: SQL Server jumps straight to broker 812 in 3 reads, and the rows come out in StartDate order, so the Sort goes too.')}}
+      : {ops:[spdO('Clustered Index Scan', 'PK_Loan', '2,000,000 read, 40 kept', 1), spdO('Sort', 'StartDate DESC', '40 rows')], reads:55600, cpu:190, dur:205, est:41, act:40, why:{}},
+    fixSql:`CREATE INDEX IX_Loan_BrokerId_StartDate
+    ON dbo.Loan (BrokerId, StartDate);`,
+    fixWhy:'BrokerId first lets SQL Server seek to one broker; StartDate second keeps those rows sorted, so ORDER BY needs no Sort (an index can be read backwards for DESC).'},
+
+  {id:'lookup', s:'Lookups', t:'The key lookup storm',
+    gripe:'This runs 300 times a minute from the broker home page. It is the top query by total reads: 9,000 reads per call for 3,000 rows.',
+    sql:`-- IX_Loan_BrokerId ON dbo.Loan (BrokerId) exists
+-- broker 77 has 3,000 loans
+SELECT LoanId, Amount, Status
+FROM dbo.Loan
+WHERE BrokerId = 77;`,
+    goal:{g:'reads', max:50, t:'Get under 50 logical reads'},
+    best:['inc'],
+    none:{
+      ix:'IX_Loan_BrokerId already gives the seek. A second index on BrokerId gives the same seek and the same 3,000 lookups.'},
+    run: f => f.inc
+      ? {ops:[spdO('Index Seek', 'IX_Loan_BrokerId + INCLUDE (Amount, Status)', '3,000 rows')], reads:14, cpu:1, dur:2, est:2950, act:3000,
+        why:{inc:spdG('Amount and Status now live in the index leaf, so the seek has every column and the 3,000 trips back to the table (3 reads each) disappear.')}}
+      : {ops:[spdO('Index Seek', 'IX_Loan_BrokerId', '3,000 rows'), spdO('Key Lookup', 'PK_Loan, 3 reads each', '× 3,000', 1), spdO('Nested Loops', 'joins the two', '3,000 rows')], reads:9009, cpu:18, dur:22, est:2950, act:3000, why:{}},
+    fixSql:`CREATE INDEX IX_Loan_BrokerId
+    ON dbo.Loan (BrokerId)
+    INCLUDE (Amount, Status)
+    WITH (DROP_EXISTING = ON);`,
+    fixWhy:'INCLUDE copies the two extra columns into the index leaf, so one seek answers the query. DROP_EXISTING rebuilds the old index in one step instead of drop and create.'},
+
+  {id:'conv', s:'NVARCHAR', t:'The implicit conversion',
+    gripe:'Looking up one borrower by external reference takes 160 ms and reads a whole index, though ExternalRef is indexed and unique.',
+    sql:`-- dbo.Borrower: 800,000 rows
+-- ExternalRef VARCHAR(20) COLLATE SQL_Latin1_General_CP1_CI_AS,
+-- unique index IX_Borrower_ExternalRef
+DECLARE @Ref NVARCHAR(20) = N'BR-0042-7781';  -- how the app sends it
+SELECT BorrowerId, ExternalRef
+FROM dbo.Borrower
+WHERE ExternalRef = @Ref;`,
+    goal:{g:'reads', max:50, t:'Get under 50 logical reads'},
+    best:['type'],
+    none:{
+      ix:'IX_Borrower_ExternalRef already exists. It is sorted as VARCHAR, and the conversion on the column side stops SQL Server seeking it.',
+      rec:'A fresh plan still has CONVERT_IMPLICIT on the column, so it still scans, and each run now pays for a compile.'},
+    run: f => {
+      if (f.type || f.sarg){
+        const why = {};
+        if (f.type) why.type = spdG('The parameter is now VARCHAR(20) like the column, so nothing is converted and SQL Server seeks the unique index in 3 reads.');
+        if (f.sarg) why.sarg = f.type
+          ? spdN('Fixing the type already removed the conversion, so converting the parameter as well changes nothing now.')
+          : spdG('Convert the parameter, not the column: `WHERE ExternalRef = CONVERT(VARCHAR(20), @Ref)` leaves the column bare, so the seek is back.');
+        return {ops:[spdO('Index Seek', 'IX_Borrower_ExternalRef', '1 row')], reads:3, cpu:0, dur:1, est:1, act:1, why:why};
+      }
+      return {ops:[spdO('Index Scan', 'IX_Borrower_ExternalRef, CONVERT_IMPLICIT on every row', '800,000 read, 1 kept', 1)], reads:2425, cpu:150, dur:160, est:1, act:1, why:{}};
+    },
+    fixSql:`-- send the parameter as VARCHAR(20) from the app too
+DECLARE @Ref VARCHAR(20) = 'BR-0042-7781';
+SELECT BorrowerId, ExternalRef
+FROM dbo.Borrower
+WHERE ExternalRef = @Ref;`,
+    fixWhy:'NVARCHAR ranks above VARCHAR, so SQL Server converted the column. With a SQL collation like this one that forces a scan; with a Windows collation it can often still seek, but matching types avoids the question.'},
+
+  {id:'star', s:'SELECT *', t:'SELECT * breaks a covering index',
+    gripe:'The 1 December payment-run screen took 0.1 s last month. Since someone changed the column list to SELECT *, it takes over a second.',
+    sql:`-- dbo.Payment: 24,000,000 rows, about 150,000 paid on 1 Dec
+-- IX_Payment_PaidOn ON dbo.Payment (PaidOn) INCLUDE (LoanId, Amount)
+-- the screen shows PaymentId, LoanId, PaidOn and Amount
+SELECT *
+FROM dbo.Payment
+WHERE PaidOn >= '20261201' AND PaidOn < '20261202';`,
+    goal:{g:'reads', max:2500, t:'Get under 2,500 logical reads'},
+    best:['cols'],
+    none:{
+      ix:'IX_Payment_PaidOn already exists; it is skipped only because SELECT * needs columns it does not hold. A new key cannot bring them.',
+      stats:'The estimate is already close (148,000 vs 150,000). SQL Server scans on purpose: 150,000 key lookups would cost more than the scan.'},
+    run: f => {
+      if (f.cols){
+        const why = {cols:spdG('PaymentId, LoanId, PaidOn and Amount all live in IX_Payment_PaidOn (PaymentId rides along as the clustered key), so the seek covers the query again.')};
+        if (f.inc) why.inc = spdN('The short column list is already covered by IX_Payment_PaidOn, so SQL Server ignores the wide copy. It still has to be kept up to date on every write.', SPD_WIDE);
+        return {ops:[spdO('Index Seek', 'IX_Payment_PaidOn', '150,000 rows')], reads:538, cpu:35, dur:110, est:148000, act:150000, why:why};
+      }
+      if (f.inc) return {ops:[spdO('Index Seek', 'IX_Payment_PaidOn + INCLUDE (every column)', '150,000 rows')], reads:2002, cpu:60, dur:140, est:148000, act:150000,
+        why:{inc:spdG('Including every column makes the index cover SELECT * again, so the scan becomes a seek. It works, but the index is now nearly as big as the table.', SPD_WIDE)}};
+      return {ops:[spdO('Clustered Index Scan', 'PK_Payment', '24,000,000 read, 150,000 kept', 1)], reads:320000, cpu:2900, dur:1050, est:148000, act:150000, why:{}};
+    },
+    fixSql:`SELECT PaymentId, LoanId, PaidOn, Amount
+FROM dbo.Payment
+WHERE PaidOn >= '20261201' AND PaidOn < '20261202';`,
+    fixWhy:'Name the columns the screen shows. They are all in the existing index, so it covers the query again with no new index to maintain.'},
+
+  {id:'or', s:'OR', t:'The OR across two columns',
+    gripe:'“Show every loan this person is on” reads all of dbo.Loan to return 3 rows, though BorrowerId and GuarantorId are both indexed.',
+    sql:`-- dbo.Loan: 2,000,000 rows
+-- IX_Loan_BorrowerId (BorrowerId) and IX_Loan_GuarantorId (GuarantorId)
+DECLARE @PersonId INT = 50123;
+SELECT LoanId
+FROM dbo.Loan
+WHERE BorrowerId = @PersonId
+   OR GuarantorId = @PersonId;`,
+    goal:{g:'reads', max:50, t:'Get under 50 logical reads'},
+    best:['or'],
+    none:{
+      ix:'Both columns already have an index. It is the OR across two different columns that stops one seek answering it.',
+      sarg:'Each side of the OR is already sargable on its own. The trouble is that no single index is sorted by both columns at once.'},
+    run: f => {
+      if (f.or){
+        const why = {or:spdG('Two queries joined by UNION: each half seeks its own index (3 reads each), and UNION removes a loan where the person is both borrower and guarantor.')};
+        if (f.inc) why.inc = spdN('Each half now seeks its own index, so the extra included column is never read.');
+        return {ops:[spdO('Index Seek', 'IX_Loan_BorrowerId', '2 rows'), spdO('Index Seek', 'IX_Loan_GuarantorId', '1 row'), spdO('Concatenation', 'both halves', '3 rows'), spdO('Distinct Sort', 'UNION removes repeats', '3 rows')], reads:6, cpu:0, dur:1, est:3, act:3, why:why};
+      }
+      if (f.inc) return {ops:[spdO('Index Scan', 'IX_Loan_BorrowerId + INCLUDE (GuarantorId)', '2,000,000 read, 3 kept', 1)], reads:5002, cpu:150, dur:160, est:3, act:3,
+        why:{inc:spdG('One narrow index now holds both columns, so SQL Server scans it instead of the whole table. Fewer pages, but still all 2,000,000 rows: the OR still blocks a seek.')}};
+      return {ops:[spdO('Clustered Index Scan', 'PK_Loan', '2,000,000 read, 3 kept', 1)], reads:55600, cpu:230, dur:240, est:3, act:3, why:{}};
+    },
+    fixSql:`SELECT LoanId FROM dbo.Loan WHERE BorrowerId  = @PersonId
+UNION
+SELECT LoanId FROM dbo.Loan WHERE GuarantorId = @PersonId;`,
+    fixWhy:'Each half seeks its own index. UNION, not UNION ALL, because one loan can match both halves; on 3 rows the de-duplication costs nothing. (SQL Server can sometimes combine two seeks for an OR by itself; splitting makes it certain.)'},
+
+  {id:'stale', s:'Stale stats', t:'Stale statistics after a big load',
+    gripe:'After last night’s migration the “migrated loans” check takes almost 4 s, and the plan says Estimated rows: 1.',
+    sql:`-- dbo.Loan: 2,000,000 rows; 400,000 were loaded last night
+-- with Status = 'MIGRATED'. AUTO_UPDATE_STATISTICS is OFF here,
+-- so the statistics on Status have never seen that value.
+SELECT l.LoanId, l.Amount, b.FamilyName
+FROM dbo.Loan AS l
+JOIN dbo.Borrower AS b ON b.BorrowerId = l.BorrowerId
+WHERE l.Status = 'MIGRATED';`,
+    goal:{g:'reads', max:100000, t:'Get under 100,000 logical reads'},
+    best:['stats'],
+    none:{
+      ix:'IX_Loan_Status already exists and is used. The trouble is the 1-row guess that made SQL Server pick seeks and lookups for 400,000 rows.',
+      rec:'A fresh plan is built from the same stale statistics, so it still guesses 1 row and picks the same plan, now with a compile on every run.'},
+    run: f => {
+      if (f.stats && f.inc) return {ops:[spdO('Index Seek', 'IX_Loan_Status + INCLUDE (Amount, BorrowerId)', '400,000 rows'), spdO('Clustered Index Scan', 'PK_Borrower', '800,000 rows'), spdO('Hash Match', 'join', '400,000 rows')], reads:14042, cpu:700, dur:330, est:400000, act:400000,
+        why:{stats:spdG('With the true count of 400,000 rows, SQL Server stops doing one-row seeks into Borrower and joins with one scan and a hash join.'),
+          inc:spdG('The covering index lets SQL Server read just the MIGRATED rows from a narrow index instead of scanning all of Loan.')}};
+      if (f.stats) return {ops:[spdO('Clustered Index Scan', 'PK_Loan', '2,000,000 read, 400,000 kept'), spdO('Clustered Index Scan', 'PK_Borrower', '800,000 rows'), spdO('Hash Match', 'join', '400,000 rows')], reads:67900, cpu:1150, dur:520, est:400000, act:400000,
+        why:{stats:spdG('FULLSCAN reads every row, so the statistics now know 400,000 loans are MIGRATED. With the true count SQL Server scans each table once and joins them with a hash join.')}};
+      if (f.inc) return {ops:[spdO('Index Seek', 'IX_Loan_Status + INCLUDE (Amount, BorrowerId)', '400,000 rows'), spdO('Nested Loops', 'planned for 1 row', '400,000 rows', 1), spdO('Clustered Index Seek', 'PK_Borrower', '× 400,000', 1)], reads:1201742, cpu:1900, dur:2100, est:1, act:400000,
+        why:{inc:spdG('The covering index removes the 400,000 Key Lookups, but the guess is still 1 row, so SQL Server still seeks Borrower 400,000 times.')}};
+      return {ops:[spdO('Index Seek', 'IX_Loan_Status', '400,000 rows'), spdO('Key Lookup', 'PK_Loan', '× 400,000', 1), spdO('Nested Loops', 'planned for 1 row', '400,000 rows', 1), spdO('Clustered Index Seek', 'PK_Borrower', '× 400,000', 1)], reads:2401113, cpu:3400, dur:3700, est:1, act:400000, why:{}};
+    },
+    fixSql:`UPDATE STATISTICS dbo.Loan IX_Loan_Status WITH FULLSCAN;
+-- and stop the next load doing this again
+ALTER DATABASE CURRENT SET AUTO_UPDATE_STATISTICS ON;`,
+    fixWhy:'Once the statistics know about 400,000 migrated loans, SQL Server picks scans and a hash join instead of 800,000 single-row trips. Auto-update keeps it from happening after the next load.'},
+
+  {id:'sniff', s:'Sniffing', t:'Parameter sniffing: one big broker',
+    gripe:'LoansForBroker is instant for most brokers but takes 1.5 s for broker 1, the biggest one. The cached plan was built for broker 9.',
+    sql:`-- IX_Loan_BrokerId ON dbo.Loan (BrokerId) exists
+-- plan cached on the first call, for broker 9 (12 loans)
+CREATE PROCEDURE dbo.LoansForBroker @BrokerId INT
+AS
+SELECT LoanId, Amount, Status
+FROM dbo.Loan
+WHERE BrokerId = @BrokerId;
+GO
+EXEC dbo.LoansForBroker @BrokerId = 1;  -- 300,000 loans`,
+    goal:{g:'reads', max:2000, t:'Get broker 1 under 2,000 logical reads'},
+    best:['inc'],
+    none:{
+      ix:'IX_Loan_BrokerId already exists and the plan already seeks it. The slow part is the 300,000 Key Lookups that follow.',
+      stats:'The statistics are fine: the plan was built for broker 9 and reused for broker 1. New statistics only trigger a recompile for whoever calls next, and the coin toss starts again.'},
+    run: f => {
+      if (f.inc){
+        const why = {inc:spdG('With Amount and Status in the index, a seek with no lookups is the best plan for 12 rows and for 300,000, so it no longer matters which broker compiled it.')};
+        if (f.rec) why.rec = spdN('The covering seek is already right for every broker, so a fresh plan on each call picks the same plan.', SPD_RC8);
+        return {ops:[spdO('Index Seek', 'IX_Loan_BrokerId + INCLUDE (Amount, Status)', '300,000 rows')], reads:1202, cpu:f.rec ? 72 : 70, dur:f.rec ? 162 : 160, est:f.rec ? 298500 : 12, act:300000, why:why};
+      }
+      if (f.rec) return {ops:[spdO('Clustered Index Scan', 'PK_Loan', '2,000,000 read, 300,000 kept')], reads:55600, cpu:322, dur:340, est:298500, act:300000,
+        why:{rec:spdG('Broker 1 now gets its own plan: a scan, far better than 300,000 lookups. Still 55,600 reads, because the index does not hold Amount and Status.', SPD_RC8)}};
+      return {ops:[spdO('Index Seek', 'IX_Loan_BrokerId', '300,000 rows'), spdO('Key Lookup', 'PK_Loan, planned for 12', '× 300,000', 1), spdO('Nested Loops', 'joins the two', '300,000 rows', 1)], reads:900627, cpu:1350, dur:1500, est:12, act:300000, why:{}};
+    },
+    fixSql:`CREATE INDEX IX_Loan_BrokerId
+    ON dbo.Loan (BrokerId)
+    INCLUDE (Amount, Status)
+    WITH (DROP_EXISTING = ON);`,
+    fixWhy:'A covering seek is the right plan for every broker, so the sniffed value stops mattering. OPTION (RECOMPILE) also helps, but pays a compile on every call and still scans for broker 1.'},
+
+  {id:'rbar', s:'Cursor', t:'Row by row: the cursor',
+    gripe:'The nightly late-fee job takes almost 10 seconds to add a fee to 20,000 loans, and the jobs after it wait.',
+    sql:`-- add a 25.00 late fee to about 20,000 of 2,000,000 loans
+DECLARE @LoanId INT;
+DECLARE c CURSOR LOCAL FAST_FORWARD FOR
+    SELECT LoanId FROM dbo.Loan WHERE DaysOverdue > 30;
+OPEN c;
+FETCH NEXT FROM c INTO @LoanId;
+WHILE @@FETCH_STATUS = 0
+BEGIN
+    UPDATE dbo.Loan SET Balance = Balance + 25.00
+    WHERE LoanId = @LoanId;      -- one row, one transaction
+    FETCH NEXT FROM c INTO @LoanId;
+END
+CLOSE c;
+DEALLOCATE c;`,
+    goal:{g:'dur', max:1000, t:'Get the job under 1,000 ms'},
+    best:['set'],
+    none:{
+      inc:'INCLUDE helps reads that need extra columns. This job is slow because it runs 20,000 separate UPDATE statements, not because of missing columns.',
+      cols:'The cursor already reads only LoanId. The cost is the loop, not the columns.',
+      batch:'The loop runs inside the database, not in the app, so there are no app round trips to merge. The row-by-row loop is the problem.'},
+    run: f => {
+      if (f.set){
+        const why = {set:spdG('One UPDATE changes all 20,000 rows in one pass and one transaction, instead of 20,000 statements that each find, lock, log and commit one row.')};
+        if (f.ix) why.ix = spdN('With one UPDATE, SQL Server still scans: reaching 20,000 rows spread over the table through this index would take about 60,000 reads, more than the scan.', SPD_DAILY);
+        return {ops:[spdO('Clustered Index Scan', 'PK_Loan', '2,000,000 read, 20,000 kept'), spdO('Clustered Index Update', 'PK_Loan', '20,000 rows, 1 statement')], reads:55640, cpu:380, dur:520, est:19500, act:20000, why:why};
+      }
+      if (f.ix) return {ops:[spdO('Index Seek', 'IX_Loan_DaysOverdue (cursor query)', '20,000 rows'), spdO('Fetch', 'one row at a time', '× 20,000', 1), spdO('Clustered Index Update', 'PK_Loan', '× 20,000 statements', 1)], reads:60047, cpu:2250, dur:9400, est:19500, act:20000,
+        why:{ix:spdG('The cursor query now seeks instead of scanning, saving about 55,000 reads. The 20,000 one-row UPDATEs, each its own transaction, are still there.', SPD_DAILY)}};
+      return {ops:[spdO('Clustered Index Scan', 'PK_Loan (cursor query)', '2,000,000 read, 20,000 kept', 1), spdO('Fetch', 'one row at a time', '× 20,000', 1), spdO('Clustered Index Update', 'PK_Loan', '× 20,000 statements', 1)], reads:115600, cpu:2600, dur:9800, est:19500, act:20000, why:{}};
+    },
+    fixSql:`UPDATE dbo.Loan
+SET Balance = Balance + 25.00
+WHERE DaysOverdue > 30;`,
+    fixWhy:'Say what should happen to the whole set and let SQL Server do it in one pass. Each statement in the loop was its own transaction, with its own log flush.'},
+
+  {id:'nplus1', s:'N+1', t:'N+1 calls from the app',
+    gripe:'The broker dashboard takes 0.8 s to show 500 loans with their last payment, yet every query on its own takes under a millisecond.',
+    sql:`-- call 1: the list
+SELECT LoanId FROM dbo.Loan WHERE BrokerId = @BrokerId;  -- 500 rows
+-- calls 2 to 501: the app runs this once per loan
+SELECT TOP (1) PaidOn, Amount
+FROM dbo.Payment
+WHERE LoanId = @LoanId
+ORDER BY PaidOn DESC;
+-- IX_Payment_LoanId_PaidOn ON dbo.Payment (LoanId, PaidOn) INCLUDE (Amount)`,
+    goal:{g:'dur', max:100, t:'Get the page under 100 ms'},
+    best:['batch'],
+    none:{
+      ix:'Both queries already seek good indexes: each call costs about 3 reads. The time goes on 501 network round trips, not on reading.'},
+    run: f => {
+      if (f.batch || f.set){
+        const why = {}, rc = f.rec ? 2 : 0;
+        if (f.rec) why.rec = spdN('The one batched query gets a fresh plan on every page load: the same plan, built again each time.', SPD_RC);
+        if (f.batch) why.batch = spdG('One query with OUTER APPLY returns all 500 loans with their last payment: 1 round trip instead of 501. The same 500 small seeks now run inside one plan.');
+        if (f.set) why.set = f.batch
+          ? spdN('The batched query already is the set-based rewrite, so this adds nothing.')
+          : spdG('The same idea from the database side: one set-based query replaces the loop the app was running, so there is 1 round trip instead of 501.');
+        return {ops:[spdO('Index Seek', 'IX_Loan_BrokerId', '500 rows'), spdO('Nested Loops', 'OUTER APPLY', '500 rows'), spdO('Top', 'TOP (1) per loan', '500 rows'), spdO('Index Seek', 'IX_Payment_LoanId_PaidOn', '× 500, inside 1 call')], reads:1505, cpu:9 + rc, dur:14 + rc, est:500, act:500, why:why};
+      }
+      const rc = f.rec ? 500 : 0;
+      return {ops:[spdO('Index Seek', 'IX_Loan_BrokerId (call 1)', '500 rows'), spdO('Index Seek', 'IX_Payment_LoanId_PaidOn (calls 2 to 501)', '1 row each', 1), spdO('Round trips', 'app to server and back', '501 × about 1.5 ms', 1)], reads:1505, cpu:110 + rc, dur:820 + rc, est:500, act:500,
+        why:f.rec ? {rec:spdN('Nothing here depends on a parameter value, so 501 fresh plans are the same plan. The page gets slower, not faster.', 'Each of the 501 calls now compiles its own plan: about 500 ms more CPU per page load.')} : {}};
+    },
+    fixSql:`SELECT l.LoanId, p.PaidOn, p.Amount
+FROM dbo.Loan AS l
+OUTER APPLY (SELECT TOP (1) pm.PaidOn, pm.Amount
+             FROM dbo.Payment AS pm
+             WHERE pm.LoanId = l.LoanId
+             ORDER BY pm.PaidOn DESC) AS p
+WHERE l.BrokerId = @BrokerId;`,
+    fixWhy:'One round trip instead of 501. The reads barely change; the waiting between calls disappears. OUTER APPLY keeps loans with no payment yet.'}];
+
+function spdState(sc, ids){
+  const f = {};
+  ids.forEach(i => { f[i] = true; });
+  const r = sc.run(f);
+  const st = {ops:r.ops, reads:r.reads, cpu:r.cpu, dur:r.dur, est:r.est, act:r.act, notes:[]};
+  SPD_FIX.forEach(x => {
+    if (!f[x.id]) return;
+    let n = r.why[x.id];
+    if (!n){
+      n = spdN((sc.none && sc.none[x.id]) || SPD_NONE[x.id]);
+      if (x.id === 'rec'){ st.cpu += 2; st.dur += 2; n.cost = SPD_RC; }
+    }
+    st.notes.push({id:x.id, k:n.k, t:n.t, cost:n.cost || ''});
+  });
+  st.n = ids.length;
+  st.hit = st[sc.goal.g] < sc.goal.max;
+  st.extra = Math.max(0, st.n - sc.best.length);
+  st.costly = st.notes.some(n => !!n.cost);
+  st.stars = st.hit ? Math.max(1, 3 - st.extra - (st.costly ? 1 : 0)) : 0;
+  return st;
+}
+/* spd-pure-end */
+
+const SPD_KEY = 'sqlguide-speedlab';
+const SPD_GL = {reads:'logical reads', cpu:'CPU', dur:'duration'};
+const spdTx = s => esc(s).replace(/`([^`]+)`/g, '<code>$1</code>');
+const spdStarStr = n => '★★★'.slice(0, n) + '☆☆☆'.slice(0, 3 - n);
+const spdUnit = (g, v) => fmt(v) + (g === 'reads' ? '' : ' ms');
+function spdLoad(ls){
+  try {
+    const o = JSON.parse(ls.getItem(SPD_KEY) || 'null'), best = {};
+    if (o && o.best) SPD_SC.forEach(s => { const v = Math.floor(+o.best[s.id]); if (v >= 1 && v <= 3) best[s.id] = v; });
+    return {best:best};
+  } catch(e){ return {best:{}}; }
+}
+function spdSave(ls, st){ try { ls.setItem(SPD_KEY, JSON.stringify(st)); return true; } catch(e){ return false; } }
+let spdLS = null;
+try { spdLS = window.localStorage; } catch(e){ spdLS = null; }
+let spdProg = spdLoad(spdLS), spdCur = 0, spdGen = 0, spdVis = null;
+const spdOn = SPD_SC.map(() => []);
+const spdAnsOpen = SPD_SC.map(() => false);
+const spdBase = SPD_SC.map(sc => spdState(sc, []));
+
+function spdPct(v, base){
+  if (v <= 0 || base <= 0) return 0;
+  return Math.max(2, Math.min(100, 100 * Math.log10(v + 1) / Math.log10(base + 1)));
+}
+function spdPickHtml(){
+  return SPD_SC.map((sc, i) => {
+    const b = spdProg.best[sc.id] || 0;
+    return '<button type="button" class="spd-chip' + (b ? ' spd-done' : '') + (i === spdCur ? ' spd-on' : '') + '" data-i="' + i + '" aria-pressed="' + (i === spdCur) + '" aria-label="Scenario ' + (i + 1) + ': ' + esc(sc.t) + (b ? ', best ' + b + ' of 3 stars' : ', not tuned yet') + '">' +
+      '<span class="spd-cn">' + (i + 1) + '</span><span class="spd-cs">' + esc(sc.s) + '</span><span class="spd-cst" aria-hidden="true">' + spdStarStr(b) + '</span></button>';
+  }).join('');
+}
+function spdBadge(){
+  const done = SPD_SC.filter(sc => spdProg.best[sc.id]).length;
+  const stars = SPD_SC.reduce((a, sc) => a + (spdProg.best[sc.id] || 0), 0);
+  $('#spdProg').textContent = done + ' / ' + SPD_SC.length + ' tuned';
+  $('#spdStarTot').textContent = '★ ' + stars + ' / ' + SPD_SC.length * 3;
+}
+function spdPaintG(v){
+  const sc = SPD_SC[spdCur], base = spdBase[spdCur], g = sc.goal;
+  spdVis = {reads:v.reads, cpu:v.cpu, dur:v.dur, est:v.est, act:v.act};
+  ['reads', 'cpu', 'dur'].forEach(k => {
+    $('#spdV_' + k).textContent = spdUnit(k, v[k]);
+    const bar = $('#spdB_' + k);
+    bar.style.width = spdPct(v[k], base[k]) + '%';
+    bar.className = k === g.g ? (v[k] < g.max ? 'spd-ok' : 'spd-bad') : '';
+  });
+  $('#spdV_est').textContent = fmt(v.est);
+  $('#spdV_act').textContent = fmt(v.act);
+  const lo = Math.max(1, Math.min(v.est, v.act)), hi = Math.max(v.est, v.act), x = Math.round(hi / lo);
+  const gx = $('#spdV_x');
+  gx.textContent = x >= 10 ? 'off by ' + fmt(x) + '×' : 'close';
+  gx.className = 'spd-gx ' + (x >= 10 ? 'spd-xbad' : 'spd-xok');
+}
+async function spdAnim(from, to, gen){
+  const keys = ['reads', 'cpu', 'dur', 'est', 'act'], steps = RM ? 1 : 14;
+  for (let s = 1; s <= steps; s++){
+    if (gen !== spdGen) return;
+    const e = 1 - Math.pow(1 - s / steps, 3), v = {};
+    keys.forEach(k => { v[k] = Math.round(from[k] + (to[k] - from[k]) * e); });
+    spdPaintG(v);
+    if (s < steps) await wait(28);
+  }
+}
+function spdPlanHtml(ops){
+  return ops.map((o, k) => (k ? '<span class="spd-arr" aria-hidden="true">→</span>' : '') +
+    '<div class="spd-op' + (o.bad ? ' spd-opbad' : '') + '"><b>' + esc(o.n) + '</b><span>' + esc(o.o) + '</span><em>' + esc(o.r) + '</em></div>').join('');
+}
+function spdRender(from, msg){
+  const i = spdCur, sc = SPD_SC[i], st = spdState(sc, spdOn[i]), g = sc.goal;
+  $('#spdPick').innerHTML = spdPickHtml();
+  $('#spdNum').textContent = 'Scenario ' + (i + 1) + ' of ' + SPD_SC.length;
+  $('#spdTitle').textContent = sc.t;
+  $('#spdGoal').textContent = 'Target: ' + g.t;
+  $('#spdGripe').textContent = sc.gripe;
+  $('#spdSql').innerHTML = hl(sc.sql);
+  $('#spdPlan').innerHTML = spdPlanHtml(st.ops);
+  const base = spdBase[i];
+  ['reads', 'dur'].forEach(k => {
+    const t = $('#spdT_' + k);
+    if (k === g.g){ t.hidden = false; t.style.left = spdPct(g.max, base[k]) + '%'; } else t.hidden = true;
+  });
+  $$('#spdTools button[data-f]').forEach(b => {
+    const n = st.notes.filter(x => x.id === b.dataset.f)[0];
+    b.setAttribute('aria-pressed', n ? 'true' : 'false');
+    b.className = 'spd-tool' + (n ? (n.cost ? ' spd-tcost' : n.k === 'good' ? ' spd-tgood' : ' spd-tnone') : '');
+  });
+  const fb = $('#spdFb');
+  fb.innerHTML = msg || (st.n ? 'Fixes on: ' + st.n + '. Toggle any of them to see what it does.' : 'Pick a fix from the toolbox. Each one re-runs the query and redraws the plan and the gauges.');
+  const now = $('#spdNow');
+  now.textContent = st.hit ? 'Target hit' : 'Now: ' + spdUnit(g.g, st[g.g]) + ' ' + SPD_GL[g.g];
+  now.className = 'pill ' + (st.hit ? 'good' : 'bad');
+  const win = $('#spdWin');
+  if (st.hit){
+    const why = [];
+    if (st.extra) why.push(st.extra + ' more fix' + (st.extra > 1 ? 'es' : '') + ' than needed');
+    if (st.costly) why.push('a fix with a cost (see the warning)');
+    win.hidden = false;
+    $('#spdWinTxt').innerHTML = '<b>Target hit in ' + st.n + ' fix' + (st.n > 1 ? 'es' : '') + ': <span class="spd-stars">' + spdStarStr(st.stars) + '</span></b> ' +
+      (why.length ? 'Lost a star for ' + why.join(' and ') + '.' : 'The fewest fixes, with no side effects.');
+  } else win.hidden = true;
+  const ans = $('#spdAns'), ab = $('#spdAnsBtn');
+  ab.setAttribute('aria-expanded', spdAnsOpen[i] ? 'true' : 'false');
+  ab.textContent = spdAnsOpen[i] ? 'Hide the senior’s answer' : 'Show the senior’s answer';
+  ans.hidden = !(st.hit && spdAnsOpen[i]);
+  $('#spdAnsSql').innerHTML = hl(sc.fixSql);
+  $('#spdAnsWhy').innerHTML = spdTx(sc.fixWhy);
+  if (st.hit && st.stars > (spdProg.best[sc.id] || 0)){
+    spdProg.best[sc.id] = st.stars;
+    spdSave(spdLS, spdProg);
+    $('#spdPick').innerHTML = spdPickHtml();
+  }
+  spdBadge();
+  const gen = ++spdGen;
+  if (from) spdAnim(from, st, gen); else spdPaintG(st);
+}
+function spdDelta(sc, a, b){
+  const parts = [];
+  const keys = sc.goal.g === 'reads' ? ['reads'] : [sc.goal.g, 'reads'];
+  keys.forEach(k => { parts.push(SPD_GL[k] + ' ' + spdUnit(k, a[k]) + ' → ' + spdUnit(k, b[k])); });
+  if (a.est !== b.est) parts.push('estimate ' + fmt(a.est) + ' → ' + fmt(b.est) + ' rows');
+  return parts.join(', ');
+}
+function spdToggle(id){
+  const i = spdCur, sc = SPD_SC[i], on = spdOn[i], was = on.indexOf(id) >= 0;
+  const a = spdState(sc, on);
+  if (was) on.splice(on.indexOf(id), 1); else on.push(id);
+  const b = spdState(sc, on), fx = SPD_FIX.filter(x => x.id === id)[0];
+  let msg;
+  if (was){
+    const same = a.reads === b.reads && a.cpu === b.cpu && a.dur === b.dur && a.est === b.est;
+    msg = '<b>Removed: ' + esc(fx.t) + '.</b> ' + (same ? 'Nothing changes: it was not doing anything.' : esc(spdDelta(sc, a, b)) + '.');
+  } else {
+    const n = b.notes.filter(x => x.id === id)[0];
+    const tag = n.k === 'good' ? (n.cost ? 'helped, at a cost' : 'helped') : (n.cost ? 'no gain, and it costs' : 'no change');
+    const cls = n.cost ? 'spd-tagcost' : n.k === 'good' ? 'spd-taggood' : 'spd-tagnone';
+    msg = '<b>Added: ' + esc(fx.t) + '</b> <span class="spd-tag ' + cls + '">' + tag + '</span> ' +
+      (n.k === 'good' ? esc(spdDelta(sc, a, b)) : 'the numbers do not move') +
+      '<span class="whyline"><b>Why?</b> ' + spdTx(n.t) + '</span>' +
+      (n.cost ? '<span class="spd-warn"><b>Cost</b> ' + spdTx(n.cost) + '</span>' : '');
+  }
+  spdRender(spdVis || a, msg);
+}
+function spdGo(i){
+  spdCur = (i + SPD_SC.length) % SPD_SC.length;
+  spdRender(null, '');
+}
+if ($('#spdLab')){
+  $('#spdTools').innerHTML = SPD_FIX.map(x => '<button type="button" class="spd-tool" data-f="' + x.id + '" aria-pressed="false">' + esc(x.t) + '</button>').join('');
+  $('#spdTools').addEventListener('click', e => { const b = e.target.closest('button[data-f]'); if (b) spdToggle(b.dataset.f); });
+  $('#spdPick').addEventListener('click', e => {
+    const b = e.target.closest('button[data-i]'); if (!b) return;
+    spdGo(+b.dataset.i);
+    const nb = $('#spdPick button[data-i="' + spdCur + '"]'); if (nb && nb.focus) nb.focus();
+  });
+  $('#spdReset').addEventListener('click', () => {
+    const from = spdVis;
+    spdOn[spdCur] = []; spdAnsOpen[spdCur] = false;
+    spdRender(from, 'Back to the slow query. All fixes are off.');
+  });
+  $('#spdAnsBtn').addEventListener('click', () => {
+    spdAnsOpen[spdCur] = !spdAnsOpen[spdCur];
+    const ans = $('#spdAns'), ab = $('#spdAnsBtn');
+    ans.hidden = !spdAnsOpen[spdCur];
+    ab.setAttribute('aria-expanded', spdAnsOpen[spdCur] ? 'true' : 'false');
+    ab.textContent = spdAnsOpen[spdCur] ? 'Hide the senior’s answer' : 'Show the senior’s answer';
+  });
+  $('#spdPrev').addEventListener('click', () => spdGo(spdCur - 1));
+  $('#spdNext').addEventListener('click', () => spdGo(spdCur + 1));
+  spdGo(0);
+}
+
+
+/* ---------- whodunit: the 8 slow-database mysteries ---------- */
 // each case: story, clue cards (evidence blocks), 4 suspects (exactly one culprit, the rest carry an alibi hint), solution
 // evidence block types: tbl {cols, rows, num, cap}, kv {rows, cap}, log {lines, cap}, warn {x}, bars {bars:[label, value, series], legend, unit, cap}
 const WDN_C = [
@@ -10684,7 +11945,196 @@ ON dbo.Loan (BrokerId, Status)
 INCLUDE (Amount, NextDueOn, RateType, SettlementDate)
 WITH (DROP_EXISTING = ON, ONLINE = ON);   -- ONLINE: Enterprise edition or Azure SQL`,
     why:'Because each column the index lacks costs a key lookup per row. Past a few thousand rows, reading the whole table is cheaper, so the optimizer scans.',
-    learn:[['#indexing', 'Indexing'], ['#ixstrategy', 'Indexing strategy'], ['#schemachange', 'Schema changes without downtime'], ['#plans', 'Reading execution plans']]}
+    learn:[['#indexing', 'Indexing'], ['#ixstrategy', 'Indexing strategy'], ['#schemachange', 'Schema changes without downtime'], ['#plans', 'Reading execution plans']]},
+
+  {id:'monthend', t:'The 1205 at month-end',
+    story:'Every night at 01:00 the interest-accrual job runs. On the last night of the month it also adds the month’s interest to each loan’s next payment, and the bank’s direct-debit file is imported at the same time. Last month-end the import logged 37 errors 1205 between 01:03 and 01:39. Most payments went through on a retry, but 2 had to be keyed in by hand. Every other night is clean.',
+    clues:[
+      {k:'Import log', src:'Direct-debit import · month-end night', b:[
+        {t:'log', lines:[
+          '01:03:17  SqlException 1205: Transaction (Process ID 88) was deadlocked on lock resources',
+          '          with another process and has been chosen as the deadlock victim. Rerun the transaction.',
+          '01:03:17  ApplyPayment PaymentId 5512090: retry 1 of 3 ... OK',
+          '01:39:02  tonight: 37 errors 1205, 35 OK on a retry, 2 failed after 3 tries',
+          '          command timeouts: 0']}]},
+      {k:'Deadlocks per night', src:'system_health · xml_deadlock_report events', b:[
+        {t:'bars', cap:'Deadlocks recorded each night, last six nights.', unit:'deadlocks', legend:[['Normal night', 0], ['Month-end', 1]],
+          bars:[['25th', 0, 0], ['26th', 0, 0], ['27th', 0, 0], ['28th', 0, 0], ['29th', 0, 0], ['30th', 37, 1]]},
+        {t:'tbl', cap:'On month-end the job also updates dbo.Payment, so it runs much longer.', cols:['job', 'night', 'started', 'duration'],
+          rows:[['Interest accrual', '29th', '01:00:01', '00:06:12'], ['Interest accrual', '30th (month-end)', '01:00:02', '00:41:37']]}]},
+      {k:'Deadlock graph', src:'xml_deadlock_report · 01:03:17 (shortened)', b:[
+        {t:'log', lines:[
+          '<victim-list><victimProcess id="process2f1" /></victim-list>',
+          '<process id="process2f1" spid="88" logused="396" isolationlevel="read committed (2)"',
+          '         clientapp="DirectDebitImport"> procname="LoanDB.dbo.ApplyPayment" line="9"',
+          '<process id="process7a4" spid="61" logused="1843210" isolationlevel="read committed (2)"',
+          '         clientapp="SQLAgent - TSQL JobStep (Job 0x7C21… : Step 2)"> procname="LoanDB.dbo.AccrueInterest" line="31"']},
+        {t:'tbl', cap:'The resource-list: who holds what, and who waits for it.', cols:['resource', 'object · index', 'owner (mode)', 'waiter (mode)'],
+          rows:[['keylock', 'dbo.Loan · PK_Loan', 'spid 61, the job (X)', 'spid 88, the import (U)'],
+            ['keylock', 'dbo.Payment · PK_Payment', 'spid 88, the import (X)', 'spid 61, the job (X)']]}]},
+      {k:'The two transactions', src:'dbo.AccrueInterest step 2 and dbo.ApplyPayment (shortened)', b:[
+        {t:'log', cap:'The job: one transaction per batch of 1,000 loans.', lines:[
+          'BEGIN TRAN;',
+          '  UPDATE dbo.Loan    SET AccruedInterest = ...  WHERE LoanId IN (SELECT LoanId FROM #Batch);',
+          '  UPDATE dbo.Payment SET InterestDue = ...      WHERE LoanId IN (SELECT LoanId FROM #Batch)',
+          '                                                  AND DueOn = @NextDueOn;',
+          'COMMIT;']},
+        {t:'log', cap:'The import: one call per payment.', lines:[
+          'BEGIN TRAN;',
+          `  UPDATE dbo.Payment SET Status = 'Paid', PaidOn = SYSUTCDATETIME() WHERE PaymentId = @PaymentId;`,
+          '  UPDATE dbo.Loan    SET Balance = Balance - @Amount              WHERE LoanId = @LoanId;',
+          'COMMIT;']}]},
+      {k:'Plans and locks', src:'actual plans + sys.dm_db_index_operational_stats', b:[
+        {t:'tbl', cols:['statement', 'plan', 'rows locked'],
+          rows:[['AccrueInterest: UPDATE dbo.Loan', 'Clustered Index Seek PK_Loan', '1,000 keys per batch'],
+            ['AccrueInterest: UPDATE dbo.Payment', 'Index Seek IX_Payment_LoanId_DueOn', '1,000 keys per batch'],
+            ['ApplyPayment: both UPDATEs', 'Clustered Index Seek', '1 key each']]},
+        {t:'kv', rows:[['lock escalations tonight, dbo.Loan / dbo.Payment (index_lock_promotion_count)', '0 / 0'], ['missing index suggestions', 'none']]}]},
+      {k:'Lock waits', src:'sys.dm_os_wait_stats + app log · 01:00 to 01:42', b:[
+        {t:'kv', rows:[['LCK_M_U + LCK_M_X waits', '2,140'], ['average lock wait', '41 ms'], ['longest lock wait', '4.9 s'],
+          ['command timeouts (30 s)', '0'], ['blocked process reports (threshold 10 s)', '0']]}]}],
+    sus:[
+      {n:'Opposite access order', d:'Two transactions lock the same two tables in reverse order.', ok:true},
+      {n:'A missing index', d:'An UPDATE scans the table and locks far more rows than it needs.',
+        hint:'Every UPDATE seeks: the job locks 1,000 keys per batch and the import 1 key per table. There are no missing index suggestions, and the graph names two single keys, not the trail of a scan.'},
+      {n:'Serializable isolation', d:'The transactions take range locks, as .NET TransactionScope does by default.',
+        hint:'The graph says `isolationlevel="read committed (2)"` for both sessions, and the locks are plain X and U on single keys. Serializable would show range locks such as RangeS-U.'},
+      {n:'A long transaction blocking', d:'The 41-minute job holds its locks and everyone queues behind it.',
+        hint:'Blocking ends in a timeout after 30 s. Here the longest lock wait was 4.9 s, there were no timeouts, and every failure is error 1205: SQL Server broke a circle.'}],
+    how:'All 37 graphs show the same two procs and two keys. The job (spid 61) updated a batch of Loan rows, then reached for their Payment rows. `dbo.ApplyPayment` (spid 88) had already updated one of those Payment rows and now wanted its Loan row, which the job held. Each waited for the other, a circle with no way out, so the lock monitor picked the session with less log to undo, the import, and sent it error 1205. Seeks, READ COMMITTED, short waits: only the order is wrong.',
+    fix:`-- dbo.ApplyPayment: take the locks in the same order as the job, Loan first
+SET XACT_ABORT ON;
+BEGIN TRAN;
+    UPDATE dbo.Loan SET Balance = Balance - @Amount
+    WHERE LoanId = @LoanId;
+    UPDATE dbo.Payment SET Status = 'Paid', PaidOn = SYSUTCDATETIME()
+    WHERE PaymentId = @PaymentId;
+COMMIT;
+-- keep the 1205 retry in the import; smaller job batches shorten each lock`,
+    why:'Because a deadlock needs a circle. When every transaction takes Loan before Payment, the second one just waits its turn and never holds what the first one needs.',
+    learn:[['#deadlocks', 'Deadlocks deep dive'], ['#xevents', 'Extended Events and waits'], ['#locking', 'Locking and isolation'], ['#agentjobs', 'SQL Agent jobs']]},
+
+  {id:'nineam', t:'Everything is slow at 9 AM',
+    story:'Every weekday from 09:00 to about 09:40, while 40 branches open and brokers start quoting, the loan quote screen takes 4 to 8 seconds instead of 150 ms, and two morning reports crawl too. The rest of the day is fine. The server runs SQL Server 2017, upgraded in place from 2014 last year, and the storage team says the new SSDs are barely working.',
+    clues:[
+      {k:'Live requests', src:'sys.dm_exec_requests · 09:06', b:[
+        {t:'tbl', cap:'About 290 of the 310 running requests look like these.', num:[3],
+          cols:['session_id', 'status', 'wait_type', 'wait_time (ms)', 'wait_resource', 'command'],
+          rows:[['112', 'suspended', 'PAGELATCH_UP', '14', '2:1:1', 'CREATE TABLE'], ['118', 'suspended', 'PAGELATCH_UP', '11', '2:1:1', 'INSERT'],
+            ['125', 'suspended', 'PAGELATCH_UP', '9', '2:1:2', 'CREATE INDEX'], ['131', 'suspended', 'PAGELATCH_UP', '16', '2:1:1', 'INSERT'],
+            ['140', 'suspended', 'PAGELATCH_UP', '7', '2:1:2', 'INSERT']]}]},
+      {k:'Wait stats', src:'sys.dm_os_wait_stats · delta 09:00 to 09:30', b:[
+        {t:'tbl', num:[1, 2], cols:['wait_type', 'wait_time_ms', 'share'],
+          rows:[['PAGELATCH_UP', '1,912,400', '52%'], ['SOS_SCHEDULER_YIELD', '294,100', '8%'], ['PAGELATCH_EX', '221,000', '6%'],
+            ['WRITELOG', '110,300', '3%'], ['PAGEIOLATCH_SH', '36,800', '1%'], ['LCK_M_* (all lock waits)', '7,400', '0.2%'], ['RESOURCE_SEMAPHORE', '0', '0%']]}]},
+      {k:'Which pages?', src:'wait_resource decoded · 09:00 to 09:30', b:[
+        {t:'tbl', cap:'A page latch resource is database:file:page. Every data file starts the same way: page 1 is PFS, page 2 is GAM, page 3 is SGAM.', num:[4],
+          cols:['wait_resource', 'database', 'page', 'what the page tracks', 'share of PAGELATCH waits'],
+          rows:[['2:1:1', 'tempdb', 'PFS', 'which pages are free, and how full', '63%'], ['2:1:2', 'tempdb', 'GAM', 'which extents (8 pages) are free', '29%'],
+            ['2:1:3', 'tempdb', 'SGAM', 'mixed extents with free pages', '1%'], ['other tempdb pages', 'tempdb', 'various', 'data pages, incl. system tables', '7%']]}]},
+      {k:'tempdb files', src:'sys.master_files + server info', b:[
+        {t:'kv', cap:'Setup only asks about tempdb files on a new install. An in-place upgrade keeps what was there.', rows:[
+          ['tempdb data files', '1: tempdev, 8 GB, on T:'], ['tempdb log file', 'templog, 2 GB'], ['logical CPUs', '16'],
+          ['version', 'SQL Server 2017, in-place upgrade from 2014'], ['tempdb space used at 09:10', '6%']]}]},
+      {k:'The quote proc', src:'dbo.QuoteLoan (shortened) + Performance Monitor', b:[
+        {t:'log', lines:[
+          'CREATE TABLE #Fees (FeeCode varchar(10) NOT NULL, Amount decimal(12,2) NOT NULL);',
+          'CREATE CLUSTERED INDEX IX_Fees ON #Fees (FeeCode);',
+          'INSERT #Fees (FeeCode, Amount) SELECT ...;        -- about 12 rows',
+          'CREATE TABLE #Schedule (...);                     -- about 360 rows',
+          '... work out the quote, return one row ...']},
+        {t:'kv', rows:[['dbo.QuoteLoan calls, 09:00 to 09:30', 'about 180 per second'], ['Temp Tables Creation Rate', '370 per second (about 20 at 14:00)']]}]},
+      {k:'Server health', src:'Performance Monitor', b:[
+        {t:'tbl', num:[1, 2], cols:['counter', '09:00 to 09:30', 'a quiet hour'],
+          rows:[['% Processor Time', '38%', '25%'], ['Avg. Disk sec/Read (T:, tempdb)', '0.4 ms', '0.3 ms'], ['Avg. Disk sec/Write (T:, tempdb)', '0.3 ms', '0.3 ms'],
+            ['Page life expectancy', '52,000 s', '51,000 s'], ['Memory Grants Pending', '0', '0']]}]}],
+    sus:[
+      {n:'A slow disk', d:'tempdb’s drive cannot keep up with the morning rush.',
+        hint:'Reads and writes on T: take under half a millisecond and PAGEIOLATCH is 1% of waits. PAGELATCH, with no IO in its name, is a wait for a page already in memory, so a faster disk changes nothing.'},
+      {n:'tempdb allocation contention', d:'Hundreds of sessions queue for the few tempdb pages that track free space.', ok:true},
+      {n:'Blocking', d:'Sessions wait for row locks held by other transactions.',
+        hint:'Lock waits are 0.2% of wait time. The sessions wait for a latch, a short in-memory hold on one page lasting milliseconds, not for another transaction’s row locks.'},
+      {n:'Memory pressure', d:'The server is short of memory, so pages keep leaving the cache.',
+        hint:'Page life expectancy is steady at about 52,000 seconds, no query waits for a memory grant and RESOURCE_SEMAPHORE is 0%. Pages stay in memory; the queue is for the same few pages.'}],
+    how:'Nearly every wait is PAGELATCH_UP on tempdb file 1, pages 1 and 2: the PFS and GAM pages that record which pages and extents are free. Each `#temp` table that dbo.QuoteLoan creates and fills updates them, and with one data file, 180 calls a second all queue for the same two pages. The `CREATE INDEX` after `CREATE TABLE` also stops SQL Server caching the table between calls. SGAM stays quiet because since SQL Server 2016 tempdb always uses full extents (the old trace flag 1118).',
+    fix:`-- 1. more tempdb data files, all the same size and growth (8 to start, on 16 cores)
+ALTER DATABASE tempdb ADD FILE
+    (NAME = tempdev2, FILENAME = 'T:\\TempDB\\tempdev2.ndf', SIZE = 8GB, FILEGROWTH = 1GB);
+-- ...repeat for tempdev3 to tempdev8, matching tempdev's SIZE and FILEGROWTH
+
+-- 2. dbo.QuoteLoan: declare the index inside CREATE TABLE (2014+),
+--    so SQL Server can cache and reuse the #temp table
+CREATE TABLE #Fees (
+    FeeCode varchar(10)   NOT NULL,
+    Amount  decimal(12,2) NOT NULL,
+    INDEX IX_Fees CLUSTERED (FeeCode));
+
+-- not this one: memory-optimized tempdb metadata (2019+) fixes waits
+-- on system-table pages, not on PFS and GAM pages`,
+    why:'Because every #temp table updates tempdb’s free-space pages. With one data file every session queues for the same page; equal-size files give them several to share.',
+    learn:[['#tempdata', '#temp tables vs @table variables'], ['#xevents', 'Extended Events and waits'], ['#procs', 'Stored procedures']]},
+
+  {id:'upgrade', t:'Faster server, slower report',
+    story:'LoanDB moved from an old SQL Server 2012 box to a new SQL Server 2022 server with twice the cores. For nine days the nightly "WA arrears watch" report got faster: 2 seconds became 1.4. On day 10 the team finished the upgrade checklist, and since that night the same report takes about 38 seconds. Nobody touched the report’s code.',
+    clues:[
+      {k:'Report run times', src:'Report scheduler log · one run per night', b:[
+        {t:'bars', cap:'Duration of the nightly run (ms).', unit:'ms', legend:[['Before day 10', 0], ['From day 10', 1]],
+          bars:[['Old', 2010, 0], ['Day 1', 1390, 0], ['Day 5', 1420, 0], ['Day 9', 1380, 0], ['Day 10', 38400, 1], ['Day 11', 37900, 1]]}]},
+      {k:'Change log', src:'Upgrade runbook · LoanDB', b:[
+        {t:'tbl', cols:['when', 'step'],
+          rows:[['Day 1, 06:00', 'Restore LoanDB on SQL Server 2022; compatibility level stays 110'],
+            ['Day 1, 07:10', 'UPDATE STATISTICS on every table WITH FULLSCAN'],
+            ['Day 1, 07:40', 'Query Store ON (READ_WRITE), to record a baseline'],
+            ['Day 10, 10:00', 'ALTER DATABASE LoanDB SET COMPATIBILITY_LEVEL = 160']]}]},
+      {k:'Query Store', src:'Regressed queries · query_id 4410', b:[
+        {t:'tbl', cap:'The report runs at 23:30 each night.', num:[2, 3, 4], cols:['plan_id', 'first seen', 'compatibility_level', 'executions', 'avg duration (ms)'],
+          rows:[['12', 'Day 1, 23:30', '110', '9', '1,400'], ['31', 'Day 10, 23:30', '160', '2', '38,150']]}]},
+      {k:'Two plans', src:'plan 12 vs plan 31 · plan XML + actual rows', b:[
+        {t:'tbl', cols:['', 'plan 12', 'plan 31'],
+          rows:[['CardinalityEstimationModelVersion', '70', '160'],
+            ['dbo.Loan rows matching the filter: estimated', '144', '4,675'],
+            ['dbo.Loan rows matching the filter: actual', '139', '139'],
+            ['join to dbo.Payment', 'Nested Loops + Index Seek IX_Payment_LoanId', 'Hash Match + Clustered Index Scan PK_Payment'],
+            ['dbo.Payment rows read', '3,480', '61,000,000'],
+            ['memory grant', '2 MB', '1.9 GB'], ['degree of parallelism', '1', '8']]}]},
+      {k:'The filter', src:'Report WHERE clause + column statistics', b:[
+        {t:'log', lines:[`WHERE l.State = 'WA' AND l.Status = 'Arrears' AND l.ProductType = 'Bridging'`]},
+        {t:'tbl', cap:'dbo.Loan has 2,400,000 rows. WA loans are no more likely to be in arrears, or bridging loans, than loans anywhere else.', num:[2, 3],
+          cols:['column', 'value', 'rows', 'share'],
+          rows:[['State', 'WA', '240,000', '10%'], ['Status', 'Arrears', '72,000', '3%'], ['ProductType', 'Bridging', '48,000', '2%'],
+            ['all three together', '', '139', '0.006%']]}]},
+      {k:'Indexes, statistics, settings', src:'compared with the old server', b:[
+        {t:'kv', rows:[['indexes on dbo.Loan and dbo.Payment', 'identical (scripted and compared)'],
+          ['statistics', 'updated day 1 WITH FULLSCAN; under 1% of rows changed since'],
+          ['MAXDOP / cost threshold for parallelism', '8 / 50, unchanged since day 1'], ['report code', 'unchanged since 2024']]}]}],
+    sus:[
+      {n:'The new server’s settings', d:'MAXDOP or another server setting runs the report badly on the new box.',
+        hint:'The report ran on the new server for nine days at 1.4 s with the same MAXDOP and cost threshold. It slowed on day 10, the day of the compatibility change, not on moving day.'},
+      {n:'Stale statistics', d:'The statistics came across from the old server out of date.',
+        hint:'Every table was updated WITH FULLSCAN on day 1 and under 1% has changed since. Plan 12, built from the same statistics, estimates 144 rows for an actual 139.'},
+      {n:'An index lost in the move', d:'An index did not make it across, so the report has to scan.',
+        hint:'The indexes match the old server exactly, and plan 12 still seeks on IX_Payment_LoanId. Plan 31 scans because it chose to, not because the index is gone.'},
+      {n:'The new cardinality estimator', d:'The new compatibility level changed how SQL Server guesses row counts.', ok:true}],
+    how:'Query Store shows a new plan the first night after the compatibility level went from 110 to 160, and the plan XML says why: CardinalityEstimationModelVersion moved from 70 (the legacy estimator) to 160. The legacy CE treats the three filters as unrelated and multiplies: 2,400,000 × 0.10 × 0.03 × 0.02 = 144 rows, close to the real 139. The new CE assumes filters are linked and backs off: 2,400,000 × 0.02 × √0.03 × ⁴√0.10 ≈ 4,675. Expecting 34 times more loans, it swapped 3,480 cheap lookups for a parallel scan of 61 million payments.',
+    fix:`-- quick relief: pin the plan from before the change (Query Store)
+EXEC sys.sp_query_store_force_plan @query_id = 4410, @plan_id = 12;
+
+-- or the old estimator for this one query (2016 SP1+):
+--   OPTION (USE HINT ('FORCE_LEGACY_CARDINALITY_ESTIMATION'))
+-- 2022+: a Query Store hint adds it without touching the code
+EXEC sys.sp_query_store_set_hints @query_id = 4410,
+     @query_hints = N'OPTION (USE HINT (''FORCE_LEGACY_CARDINALITY_ESTIMATION''))';
+
+-- lasting fix: count the loans first, so the join starts from a real number
+SELECT l.LoanId
+INTO   #Watch
+FROM   dbo.Loan AS l
+WHERE  l.State = 'WA' AND l.Status = 'Arrears' AND l.ProductType = 'Bridging';
+-- ...then join #Watch to dbo.Payment
+
+-- not this: going back to level 110 undoes every gain for every other query`,
+    why:'Because the estimator decides how many rows to expect, and the plan is built around that guess. Changing the estimator for a whole database changes every guess at once.',
+    learn:[['#cardinality', 'Cardinality estimation'], ['#querystore', 'Query Store deep dive'], ['#timeline', 'SQL Server through time'], ['#statistics', 'Statistics deep dive']]}
 ];
 const WDN_KEY = 'sqlguide-mystery', WDN_LET = 'ABCD';
 const wdnTx = s => esc(s).replace(/`([^`]+)`/g, '<code>$1</code>');
@@ -10859,45 +12309,2640 @@ $('#wdnReset').addEventListener('click', () => {
   wdnSave(wdnLS, wdnSt); wdnRender();
 });
 wdnRender();
-// Miniatures use the same order as the introductory glossary.
-const sketches = [
- 'M3 5H29V25H3ZM3 12H29M3 18H29M12 5V25',
- 'M7 3H20L26 9V27H7ZM20 3V9H26M11 14H22M11 19H19',
- 'M16 8Q9 4 3 6V24Q10 22 16 26Q22 22 29 24V6Q22 4 16 8V26M7 12L12 13M20 13L25 12',
- 'M2 5H11V25H2ZM5 10H8M5 15H8M5 20H8M21 5H30V25H21ZM12 15H24M17 11L21 15L17 19',
- 'M3 12H8V26H3ZM13 12H18V26H13ZM23 12H28V26H23ZM4 7Q14 -1 25 7M20 7H25V2',
- 'M3 4H11V10H3ZM21 4H29V10H21ZM7 10V15H25V10M16 15V21M12 21H20V27H12Z',
- 'M3 27H29M6 23V17H10V23M14 23V6H18V23M22 23V12H26V23',
- 'M6 13H26V27H6ZM10 13V9A6 6 0 0 1 22 9V13M16 19V22',
- 'M3 10H28L22 4M28 10L22 16M29 22H4L10 16M4 22L10 28'
+
+
+/* ---------- outbox pattern: crash simulator (pure) ---------- */
+const OBX_MID = '7f3a9c1e';
+const OBX_LBL = {none:['Save loan', 'Write outbox', 'Commit', 'App sends', 'Mark done'], box:['Save loan', 'Write outbox', 'Commit', 'Worker sends', 'Mark done']};
+const OBX_SS = {wait:'…', skip:'not used', ok:'✓ done', bad:'✗ never', dup:'✓ sent twice'};
+const OBX_VERDICT = {
+  'none|none':{c:'', t:'Loan saved, then the credit check sent. It works, but only because nothing crashed.'},
+  'none|save':{c:'bad', t:'Loan saved, credit check never sent: lost message. Nothing in the database remembers it was due.'},
+  'none|send':{c:'', t:'Loan saved and credit check sent before the crash, so nothing was lost this time. That was luck: one step earlier and the message is gone.'},
+  'box|none':{c:'good', t:'Loan and outbox row committed together; the worker sent the message and marked it done: delivered once.'},
+  'box|save':{c:'good', t:'Worker restarts, finds the waiting row, sends it: delivered.'},
+  'box|send':{c:'good', t:'Sent twice; the receiver sees the same MessageId and ignores the copy: handled once.'}
+};
+// every step of one run: which box changed, the log line, and the counters after it
+function obxCrashRun(mode, crash){
+  const box = mode === 'box', st = box ? ['wait', 'wait', 'wait', 'wait', 'wait'] : ['wait', 'skip', 'wait', 'wait', 'skip'];
+  const S = {loan:false, row:box ? 'none' : 'n/a', sent:0, run:0}, ev = [];
+  let seen = false;
+  const push = (i, s, log, c) => { if (i >= 0) st[i] = s; ev.push({i, log, c:c || '', steps:st.slice(), loan:S.loan, row:S.row, sent:S.sent, run:S.run}); };
+  const send = again => {
+    S.sent++;
+    if (!seen){ seen = true; S.run++; }
+    push(3, again ? 'dup' : 'ok', (box ? 'Worker' : 'App') + ' sends the credit check request' + (box ? ' (MessageId ' + OBX_MID + '…)' : ''));
+    push(-1, '', again ? 'Bureau: MessageId ' + OBX_MID + '… is already in its Inbox, so it ignores the copy' : 'Bureau: new request, runs the credit check for loan 1042', again ? 'hot' : 'good');
+  };
+  const end = () => ({ev, fin:{loan:S.loan, row:S.row, sent:S.sent, run:S.run}, v:OBX_VERDICT[mode + '|' + crash]});
+  push(0, 'ok', 'BEGIN TRAN; INSERT dbo.Loan: loan 1042');
+  if (box){ S.row = 'in transaction'; push(1, 'ok', 'INSERT dbo.Outbox: CreditCheckRequested, MessageId ' + OBX_MID + '…'); }
+  S.loan = true;
+  if (box) S.row = 'waiting';
+  push(2, 'ok', box ? 'COMMIT: the loan and its outbox row are saved together' : 'COMMIT: loan 1042 is saved');
+  if (crash === 'save'){
+    push(-1, '', 'CRASH: the app dies before anything is sent', 'bad');
+    if (!box){
+      push(-1, '', 'App restarts. Nothing in the database says a credit check is due', 'mute');
+      push(3, 'bad', 'Nobody ever sends the request', 'bad');
+      return end();
+    }
+    push(-1, '', 'Worker restarts and polls dbo.Outbox: 1 row waiting', 'mute');
+  }
+  send(false);
+  if (crash === 'send'){
+    push(-1, '', box ? 'CRASH: the worker dies before marking the row done' : 'CRASH: the app dies just after the call', 'bad');
+    if (!box){
+      push(-1, '', 'App restarts. Nothing to redo, but nothing recorded that the request went out either', 'mute');
+      return end();
+    }
+    push(-1, '', 'Worker restarts. The 2-minute lease runs out and the row is waiting again', 'mute');
+    send(true);
+  }
+  if (box){ S.row = 'done'; push(4, 'ok', 'UPDATE dbo.Outbox SET ProcessedAt = SYSUTCDATETIME()'); }
+  return end();
+}
+
+/* ---------- crash simulator: UI ---------- */
+const obxCell = (k, v, c) => '<div><div class="k">' + k + '</div><div class="v"' + (c ? ' style="color:var(--' + c + ')"' : '') + '>' + v + '</div></div>';
+const OBX_ROW = {'n/a':'not used', none:'none', 'in transaction':'in transaction', waiting:'waiting', done:'done'};
+let obxCMode = 'none', obxCCrash = 'none', obxCGen = 0;
+function obxCPaint(mode, e, log, v){
+  const st = e ? e.steps : (mode === 'box' ? ['wait', 'wait', 'wait', 'wait', 'wait'] : ['wait', 'skip', 'wait', 'wait', 'skip']);
+  $('#obxCS').innerHTML = OBX_LBL[mode].map((l, i) => '<li class="obx-step obx-' + st[i] + '"><span class="obx-sn">Step ' + (i + 1) + '</span><span class="obx-sl">' + esc(l) + '</span><span class="obx-ss">' + OBX_SS[st[i]] + '</span></li>').join('');
+  $('#obxCL').innerHTML = log.length ? log.map(x => '<li' + (x.c ? ' class="obx-l' + x.c + '"' : '') + '>' + esc(x.log) + '</li>').join('') : '<li class="obx-lmute">Press Play to run the steps.</li>';
+  const fin = !!v, on = !!e;
+  $('#obxCX').innerHTML = obxCell('Loan saved', on ? (e.loan ? 'yes' : 'no') : '-', on && e.loan ? 'good' : '') +
+    obxCell('Outbox row', on ? OBX_ROW[e.row] : (mode === 'box' ? 'none' : 'not used'), on && e.row === 'done' ? 'good' : on && e.row === 'waiting' ? 'hot' : '') +
+    obxCell('Requests sent', on ? String(e.sent) : '-', on && e.sent > 1 ? 'hot' : '') +
+    obxCell('Checks run', on ? String(e.run) : '-', fin ? (e.run === 1 ? 'good' : 'bad') : '');
+  $('#obxCV').className = 'verdict' + (v && v.c ? ' ' + v.c : '');
+  $('#obxCV').textContent = v ? v.t : (on ? 'Running…' : 'Pick a design and a crash point, then press Play.');
+}
+function obxCIdle(){ obxCGen++; obxCPaint(obxCMode, null, [], null); }
+seg($('#obxCM'), v => { obxCMode = v; obxCIdle(); });
+seg($('#obxCK'), v => { obxCCrash = v; obxCIdle(); });
+$('#obxCGo').addEventListener('click', async () => {
+  const g = ++obxCGen, mode = obxCMode, r = obxCrashRun(mode, obxCCrash);
+  for (let i = 0; i < r.ev.length; i++){
+    const fin = i === r.ev.length - 1;
+    obxCPaint(mode, r.ev[i], r.ev.slice(0, i + 1), fin ? r.v : null);
+    if (fin) return;
+    await wait(/^CRASH/.test(r.ev[i].log) ? 900 : 520);
+    if (g !== obxCGen) return;
+  }
+});
+obxCIdle();
+
+/* ---------- two workers, one outbox (pure) ---------- */
+const OBX_W = {rows:10, batch:5};
+// both workers poll at the same moment; plain = both read the same rows, past = B skips A's locked rows
+function obxWorkers(mode){
+  const rows = [];
+  for (let i = 1; i <= OBX_W.rows; i++) rows.push({id:i, by:[]});
+  const rounds = [], done = new Set();
+  while (done.size < rows.length){
+    const waiting = rows.filter(r => !done.has(r.id));
+    const a = waiting.slice(0, OBX_W.batch);
+    const b = mode === 'plain' ? waiting.slice(0, OBX_W.batch) : waiting.slice(OBX_W.batch, OBX_W.batch * 2);
+    rounds.push({a:a.map(r => r.id), b:b.map(r => r.id)});
+    a.concat(b).forEach(r => done.add(r.id));
+  }
+  return rounds;
+}
+// the table after the first k polls
+function obxWAt(mode, k){
+  const rounds = obxWorkers(mode), by = {}, A = [], B = [];
+  for (let i = 1; i <= OBX_W.rows; i++) by[i] = [];
+  rounds.slice(0, k).forEach(r => { r.a.forEach(id => { by[id].push('A'); A.push(id); }); r.b.forEach(id => { by[id].push('B'); B.push(id); }); });
+  const sends = A.length + B.length, sent = Object.keys(by).filter(id => by[id].length).length;
+  return {by, A, B, polls:k, total:rounds.length, sends, dups:sends - sent, left:OBX_W.rows - sent};
+}
+function obxWVerdict(mode, s){
+  if (!s.polls) return {c:'', t:'Press Play: ' + OBX_W.rows + ' messages waiting, 2 workers polling at the same moment, ' + OBX_W.batch + ' rows per poll.'};
+  if (s.polls < s.total) return {c:'', t:'Poll ' + s.polls + ' done…'};
+  if (mode === 'plain') return {c:'bad', t:'Both workers read rows 1–5 before either marked them done, then rows 6–10 the same way: ' + s.sends + ' sends for ' + OBX_W.rows + ' messages, ' + s.dups + ' duplicates. Every credit check went out twice.'};
+  return {c:'good', t:'Worker A locked rows 1–5, so worker B read past them and claimed 6–10: ' + s.sends + ' sends, ' + s.dups + ' duplicates, all done in ' + s.polls + ' poll.'};
+}
+const OBX_WQ = {
+  plain:'-- each worker, every 2 seconds\nSELECT TOP (5) Id, MessageId, Payload\nFROM   dbo.Outbox\nWHERE  ProcessedAt IS NULL\nORDER BY Id;\n-- ...send each one, then:\nUPDATE dbo.Outbox SET ProcessedAt = SYSUTCDATETIME() WHERE Id = @Id;',
+  past:'-- each worker, every 2 seconds: claim in one statement\nWITH nextBatch AS (\n    SELECT TOP (5) Id, MessageId, Payload, NextAttemptAt\n    FROM   dbo.Outbox WITH (UPDLOCK, READPAST, ROWLOCK)\n    WHERE  ProcessedAt IS NULL AND NextAttemptAt <= SYSUTCDATETIME()\n    ORDER BY Id\n)\nUPDATE nextBatch SET NextAttemptAt = DATEADD(MINUTE, 2, SYSUTCDATETIME())\nOUTPUT inserted.Id, inserted.MessageId, inserted.Payload;'
+};
+let obxWMode = 'plain', obxWGen = 0;
+function obxWPaint(mode, s){
+  $('#obxWR').innerHTML = Object.keys(s.by).map(id => {
+    const b = s.by[id], cls = b.length > 1 ? ' obx-ab' : b[0] === 'A' ? ' obx-a' : b[0] === 'B' ? ' obx-b' : '';
+    return '<span class="chip' + cls + '">' + id + '<small>' + (b.length ? b.join('+') : 'waiting') + '</small></span>';
+  }).join('');
+  const lane = (ids, other) => ids.length ? ids.map(id => '<span class="chip' + (other.indexOf(id) >= 0 ? ' obx-ab' : '') + '">' + id + '</span>').join('') : '<span class="note">nothing yet</span>';
+  $('#obxWA').innerHTML = lane(s.A, s.B);
+  $('#obxWB').innerHTML = lane(s.B, s.A);
+  const on = s.polls > 0, fin = s.polls === s.total;
+  $('#obxWS').innerHTML = obxCell('Messages', String(OBX_W.rows)) + obxCell('Sends', on ? String(s.sends) : '-', fin ? (s.dups ? 'bad' : 'good') : '') +
+    obxCell('Duplicates', on ? String(s.dups) : '-', on ? (s.dups ? 'bad' : 'good') : '') + obxCell('Polls each', on ? String(s.polls) : '-');
+  const v = obxWVerdict(mode, s);
+  $('#obxWV').className = 'verdict' + (v.c ? ' ' + v.c : '');
+  $('#obxWV').textContent = v.t;
+}
+function obxWIdle(){
+  obxWGen++;
+  $('#obxWQ').innerHTML = hl(OBX_WQ[obxWMode]);
+  obxWPaint(obxWMode, obxWAt(obxWMode, 0));
+}
+seg($('#obxWM'), v => { obxWMode = v; obxWIdle(); });
+$('#obxWGo').addEventListener('click', async () => {
+  const g = ++obxWGen, mode = obxWMode, n = obxWorkers(mode).length;
+  obxWPaint(mode, obxWAt(mode, 0));
+  for (let k = 1; k <= n; k++){
+    await wait(700);
+    if (g !== obxWGen) return;
+    obxWPaint(mode, obxWAt(mode, k));
+  }
+});
+obxWIdle();
+
+
+/* ---------- cardinality estimation: model (pure) ---------- */
+const CDE_N = 1000000;
+const CDE_P = [{f:'City = \x27Sydney\x27', s:0.20}, {f:'State = \x27NSW\x27', s:0.30}, {f:'Status = \x27Active\x27', s:0.50}];
+// k = number of filters (2 or 3); rel = how Status relates to City: ind (independent) or cor (linked)
+function cdeEst(k, rel){
+  const ps = CDE_P.slice(0, k), sels = ps.map(p => p.s).sort((a, b) => a - b);
+  const legacy = CDE_N * sels.reduce((a, s) => a * s, 1);
+  // new CE: most selective first, then square root, fourth root, eighth root; only four count
+  const neu = CDE_N * sels.slice(0, 4).reduce((a, s, i) => a * Math.pow(s, 1 / Math.pow(2, i)), 1);
+  const minSel = CDE_N * sels[0];
+  const actual = k === 3 && rel === 'ind' ? 100000 : 200000;
+  return {sels, legacy, neu, minSel, actual};
+}
+// how far off an estimate is, as "3.3× too low"
+function cdeOff(est, act){
+  const r = Math.max(est, act) / Math.min(est, act);
+  const n = r < 10 ? r.toFixed(1) : fmt(Math.round(r));
+  if (r < 1.05) return {r, txt:'spot on (' + n + '×)', c:'good'};
+  return {r, txt:n + '× too ' + (est < act ? 'low' : 'high'), c:r >= 10 ? 'bad' : r < 2 ? 'good' : 'hot'};
+}
+const cdeS2 = s => s.toFixed(2);
+const CDE_POW = ['', '^(1/2)', '^(1/4)', '^(1/8)'];
+function cdeFormulas(e){
+  const legacy = '1,000,000 × ' + e.sels.map(cdeS2).join(' × ') + ' = ' + fmt(Math.round(e.legacy));
+  const terms = e.sels.map((s, i) => cdeS2(s) + CDE_POW[i]).join(' × ');
+  const vals = e.sels.map((s, i) => i ? Math.pow(s, 1 / Math.pow(2, i)).toFixed(4) : cdeS2(s)).join(' × ');
+  const neu = '1,000,000 × ' + terms + ' = 1,000,000 × ' + vals + ' = ' + fmt(Math.round(e.neu));
+  const minSel = '1,000,000 × ' + cdeS2(e.sels[0]) + ' = ' + fmt(Math.round(e.minSel));
+  return {legacy, neu, minSel};
+}
+function cdeCVerdict(k, rel, e){
+  const lo = cdeOff(e.legacy, e.actual), no = cdeOff(e.neu, e.actual);
+  if (k === 2) return {c:'bad', t:'Both guess low, because every Sydney loan is in NSW: once City = \x27Sydney\x27 is applied, State = \x27NSW\x27 removes nothing. Legacy is ' + lo.txt + ', the new CE is ' + no.txt + '. Backoff gets closer, but only filtered or multi-column statistics can tell the CE about the link.'};
+  if (rel === 'ind') return {c:'', t:'Status really is independent here, so the new CE\x27s guess is close (' + no.txt + '): what is left is the City/State link. The legacy CE is still ' + lo.txt + '. Notice the true answer halved, and both estimates fell too.'};
+  return {c:'bad', t:'Every filter after City removes nothing, yet both models shrink the guess for each one. Legacy is now ' + lo.txt + ', the new CE ' + no.txt + '. The more linked filters you add, the further an independence-style guess falls. The full-correlation hint would guess exactly 200,000 here.'};
+}
+const CDE_ACT = {2:'every Sydney loan is in NSW', ind:'half of Sydney\x27s 200,000 loans are active', cor:'every Sydney loan is in NSW and active'};
+
+/* gauge scenarios: estimated vs actual rows */
+const CDE_G = {
+  good:{q:'SELECT LoanId, Amount\nFROM   dbo.Loan\nWHERE  BrokerId = \x27B042\x27      -- statistics updated last night\nORDER BY Amount DESC;',
+    est:1180, act:1203,
+    plan:'An Index Seek on IX_Loan_Broker, a Key Lookup for each row, and a small Sort.',
+    did:'1,203 rows came back: 1,203 lookups (about 3,600 page reads), and the Sort fitted in its memory grant. The right plan for about a thousand rows.',
+    fix:'Nothing to fix. Estimate and actual agree within a few percent: this is what healthy statistics look like.'},
+  stale:{q:'-- dbo.Payment: 20,000,000 rows, statistics updated 21 Dec\n-- overnight load: 60,000 payments dated 22 Dec (below the auto-update threshold)\nSELECT p.PaymentId, p.Amount, l.BrokerId\nFROM   dbo.Payment p\nJOIN   dbo.Loan l ON l.LoanId = p.LoanId\nWHERE  p.PaidOn >= \x2720261222\x27\nORDER BY l.BrokerId;',
+    est:1, act:60000,
+    plan:'Built for 1 payment: Nested Loops into dbo.Loan, a Key Lookup per payment, and a Sort with a memory grant sized for 1 row.',
+    did:'60,000 payments came back: 60,000 seeks into dbo.Loan plus 60,000 Key Lookups (about 360,000 page reads), and the Sort ran out of memory and spilled to tempdb.',
+    fix:'Fix the guess: update the PaidOn statistics straight after every big load (or on a schedule for hot date columns). The new CE (compatibility level 120+) also guesses higher than 1 row past the last histogram step.'},
+  tvar:{q:'DECLARE @Ids TABLE (LoanId INT PRIMARY KEY);\nINSERT @Ids (LoanId)\nSELECT LoanId FROM dbo.Loan WHERE Status = \x27Arrears\x27;   -- 50,000 rows\n\nSELECT l.LoanId, l.Amount, l.BrokerId\nFROM   @Ids i\nJOIN   dbo.Loan l ON l.LoanId = i.LoanId\nORDER BY l.BrokerId;',
+    est:1, act:50000,
+    plan:'Built for 1 row in @Ids: Nested Loops with one seek into dbo.Loan per row, and a tiny memory grant for the Sort.',
+    did:'50,000 rows came out of @Ids, so the seek ran 50,000 times (about 150,000 page reads) where one scan with a Hash Match (about 45,000 pages) would have done. The Sort spilled to tempdb.',
+    fix:'Use a #temp table for big sets (it gets statistics), or run on SQL Server 2019+ at compatibility level 150, where table variable deferred compilation uses the real row count. OPTION (RECOMPILE) on the SELECT also sees the real count.'},
+  local:{q:'-- dbo.Loan: 2,700,000 loans across 8 states and territories\nDECLARE @State CHAR(3) = \x27TAS\x27;\nSELECT LoanId, Amount\nFROM   dbo.Loan\nWHERE  State = @State      -- unknown at compile: 2,700,000 / 8 = 337,500\nORDER BY Amount DESC;',
+    est:337500, act:1200,
+    plan:'Built for 337,500 rows: a full scan of dbo.Loan (about 45,000 pages), likely parallel, and a memory grant big enough to sort 337,500 rows.',
+    did:'Only 1,200 loans matched. A seek plus 1,200 lookups would have read about 3,600 pages; the scan read 45,000, and most of the granted memory sat unused while other queries waited for theirs.',
+    fix:'Let the optimizer see the value: add OPTION (RECOMPILE), or pass it as a stored procedure parameter (then read about parameter sniffing). It then uses the histogram step for TAS, not the average of all states.'}
+};
+const CDE_GMAX = 7;   // gauge runs from 1 to 10,000,000 rows
+const cdeGPos = v => Math.max(0, Math.min(100, Math.log10(Math.max(v, 1)) / CDE_GMAX * 100));
+const CDE_GTICKS = ['1', '10', '100', '1K', '10K', '100K', '1M', '10M'];
+
+/* ---------- cardinality estimation: correlated-filter calculator UI ---------- */
+let cdeCK = 2, cdeCRel = 'ind';
+function cdeCBar(lab, v, max, cls){
+  return '<div class="cde-bar"><span class="cde-bl">' + esc(lab) + '</span><div class="cde-bt"><div class="cde-bf ' + cls + '" style="width:' + (v / max * 100).toFixed(1) + '%"></div></div><span class="cde-bv">' + fmt(Math.round(v)) + '</span></div>';
+}
+function cdeCRender(){
+  const k = cdeCK, rel = cdeCRel, e = cdeEst(k, rel), fm = cdeFormulas(e);
+  const ps = CDE_P.slice(0, k);
+  $('#cdeCQ').innerHTML = hl('SELECT COUNT(*)\nFROM   dbo.Loan\nWHERE  ' + ps.map(p => p.f).join('\n  AND  ') + ';');
+  const ord = ps.slice().sort((a, b) => a.s - b.s);
+  $('#cdeCT').innerHTML = '<thead><tr><th>Filter</th><th class="num">Selectivity</th><th class="num">Rows on its own</th><th>New CE uses</th></tr></thead><tbody>' +
+    ord.map((p, i) => '<tr><td>' + esc(p.f) + '</td><td class="num">' + cdeS2(p.s) + '</td><td class="num">' + fmt(Math.round(CDE_N * p.s)) + '</td><td>' + esc(cdeS2(p.s) + CDE_POW[i]) + (i ? '' : ' (most selective, in full)') + '</td></tr>').join('') + '</tbody>';
+  const max = Math.max(e.legacy, e.neu, e.actual);
+  $('#cdeCB').innerHTML = cdeCBar('Legacy CE: independence', e.legacy, max, 'cde-old') + cdeCBar('New CE: exponential backoff', e.neu, max, 'cde-new') + cdeCBar('Actual rows', e.actual, max, 'cde-act');
+  const why = k === 2 ? CDE_ACT[2] : CDE_ACT[rel];
+  $('#cdeCF').innerHTML = '<div><b>Legacy:</b> ' + esc(fm.legacy) + '</div><div><b>New:</b> ' + esc(fm.neu) + '</div>' +
+    '<div><b>Full-correlation hint:</b> ' + esc(fm.minSel) + '</div><div><b>Actual:</b> ' + fmt(e.actual) + ' (' + esc(why) + ')</div>';
+  const lo = cdeOff(e.legacy, e.actual), no = cdeOff(e.neu, e.actual);
+  const cell = (kk, v, c) => '<div><div class="k">' + kk + '</div><div class="v"' + (c ? ' style="color:var(--' + c + ')"' : '') + '>' + v + '</div></div>';
+  $('#cdeCS').innerHTML = cell('Legacy CE', esc(lo.txt), lo.c) + cell('New CE', esc(no.txt), no.c) + cell('Actual rows', fmt(e.actual), '');
+  const v = cdeCVerdict(k, rel, e);
+  $('#cdeCV').className = 'verdict' + (v.c ? ' ' + v.c : '');
+  $('#cdeCV').textContent = v.t;
+  $$('button', $('#cdeCR')).forEach(b => { b.disabled = k === 2; });
+}
+seg($('#cdeCP'), v => { cdeCK = +v; cdeCRender(); });
+seg($('#cdeCR'), v => { cdeCRel = v; cdeCRender(); });
+cdeCRender();
+
+/* ---------- cardinality estimation: estimate gauge UI ---------- */
+let cdeGGen = 0;
+$('#cdeGT').innerHTML = '<div class="cde-gt"><div class="cde-gband" id="cdeGBand"></div>' +
+  '<div class="cde-gm cde-e" id="cdeGE"><span></span></div><div class="cde-gm cde-a cde-off" id="cdeGA"><span></span></div></div>' +
+  '<div class="cde-gticks">' + CDE_GTICKS.map((t, i) => '<span style="left:' + (i / CDE_GMAX * 100).toFixed(2) + '%">' + t + '</span>').join('') + '</div>';
+function cdeGMark(el, v, lab){
+  const p = cdeGPos(v);
+  el.style.left = p.toFixed(2) + '%';
+  el.classList.toggle('cde-l', p < 15);
+  el.classList.toggle('cde-r', p > 85);
+  $('span', el).textContent = lab + ' ' + fmt(v);
+}
+const cdeGCell = (k, v, c) => '<div><div class="k">' + k + '</div><div class="v"' + (c ? ' style="color:var(--' + c + ')"' : '') + '>' + v + '</div></div>';
+async function cdeGShow(key){
+  const g = ++cdeGGen, s = CDE_G[key], off = cdeOff(s.est, s.act);
+  $('#cdeGQ').innerHTML = hl(s.q);
+  const band = $('#cdeGBand'), ea = $('#cdeGA');
+  cdeGMark($('#cdeGE'), s.est, 'estimate');
+  ea.classList.add('cde-off');
+  band.style.width = '0';
+  band.className = 'cde-gband';
+  $('#cdeGS').innerHTML = cdeGCell('Estimated rows', fmt(s.est), 'hot') + cdeGCell('Actual rows', '…', '') + cdeGCell('Off by', '…', '');
+  $('#cdeGP').innerHTML = '<div><span class="k">Plan built for the guess</span>' + esc(s.plan) + '</div><div><span class="k">What actually happened</span>running…</div>';
+  $('#cdeGV').className = 'verdict'; $('#cdeGV').textContent = '';
+  await wait(700);
+  if (g !== cdeGGen) return;
+  cdeGMark(ea, s.act, 'actual');
+  ea.classList.remove('cde-off');
+  const a = cdeGPos(Math.min(s.est, s.act)), b = cdeGPos(Math.max(s.est, s.act));
+  band.style.left = a.toFixed(2) + '%';
+  band.style.width = Math.max(b - a, 0.6).toFixed(2) + '%';
+  band.className = 'cde-gband ' + (off.r >= 10 ? 'cde-bad' : 'cde-ok');
+  $('#cdeGS').innerHTML = cdeGCell('Estimated rows', fmt(s.est), 'hot') + cdeGCell('Actual rows', fmt(s.act), 'accent') + cdeGCell('Off by', esc(off.txt), off.c);
+  $('#cdeGP').innerHTML = '<div><span class="k">Plan built for the guess</span>' + esc(s.plan) + '</div><div><span class="k">What actually happened</span>' + esc(s.did) + '</div>';
+  $('#cdeGV').className = 'verdict ' + (off.r >= 10 ? 'bad' : 'good');
+  $('#cdeGV').textContent = (off.r >= 10 ? 'Smell: ' + off.txt + '. ' : 'Healthy: ' + off.txt + '. ') + s.fix;
+}
+seg($('#cdeGB'), cdeGShow);
+cdeGShow('good');
+
+
+/* ---------- row goals: car park search ---------- */
+const RGL_N = 100, RGL_GUESS = 10;
+const RGL_RED = {
+  spread:[7, 16, 28, 34, 47, 53, 66, 72, 85, 98],
+  back:[90, 91, 92, 93, 94, 95, 96, 97, 98, 99]};
+function rglCarFind(mode){
+  const red = mode === 'spread' ? RGL_RED.spread : RGL_RED.back;
+  const found = red[0];
+  const path = [];
+  if (mode === 'index') path.push(found);
+  else for (let i = 0; i <= found; i++) path.push(i);
+  const reads = path.length;
+  const msg = mode === 'index'
+    ? 'The colour index keeps the red cars together, so the search jumps straight to one: 1 row read, no guess needed.'
+    : mode === 'spread'
+      ? 'Found a red car after ' + reads + ' rows. The row goal guessed about ' + RGL_GUESS + ': right, so the stop-early scan was cheap.'
+      : 'Found a red car after ' + reads + ' rows. The row goal guessed about ' + RGL_GUESS + ', so it was ' + Math.floor(reads / RGL_GUESS) + '× wrong: every red car was parked at the back.';
+  const tag = mode === 'index' ? 'No guess needed' : reads <= RGL_GUESS * 2 ? 'Row goal guess was right' : 'Row goal guess was wrong';
+  return {red, path, found, reads, guess:RGL_GUESS, msg, tag, tone:mode === 'back' ? 'bad' : 'good'};
+}
+function rglCarHtml(red, seen, found){
+  const s = new Set(seen), r = new Set(red);
+  let h = '';
+  for (let i = 0; i < RGL_N; i++){
+    const c = 'rgl-spot' + (r.has(i) ? ' rgl-red' : '') + (s.has(i) ? ' rgl-seen' : '') + (i === found ? ' rgl-hit' : '');
+    h += '<i class="' + c + '"></i>';
+  }
+  return h;
+}
+let rglCarMode = 'spread', rglCarGen = 0;
+const rglCell = (k, v, c) => '<div><div class="k">' + k + '</div><div class="v"' + (c ? ' style="color:var(--' + c + ')"' : '') + '>' + esc(v) + '</div></div>';
+function rglCarState(reads, tag, tone){
+  return rglCell('Row goal guess', '~' + RGL_GUESS + ' cars', '') + rglCell('Rows read', reads === null ? '–' : fmt(reads), tone === 'bad' ? 'bad' : '') + rglCell('Result', tag, tone);
+}
+function rglCarReset(){
+  rglCarGen++;
+  const r = rglCarFind(rglCarMode);
+  $('#rglCarG').innerHTML = rglCarHtml(r.red, [], -1);
+  $('#rglCarS').innerHTML = rglCarState(null, 'Press the button', '');
+  $('#rglCarV').className = 'verdict';
+  $('#rglCarV').textContent = '';
+}
+async function rglCarRun(){
+  const g = ++rglCarGen, r = rglCarFind(rglCarMode);
+  $('#rglCarV').className = 'verdict';
+  $('#rglCarV').textContent = 'Searching…';
+  for (let i = 1; i <= r.path.length; i++){
+    $('#rglCarG').innerHTML = rglCarHtml(r.red, r.path.slice(0, i), -1);
+    $('#rglCarS').innerHTML = rglCarState(i, 'Searching', '');
+    await wait(rglCarMode === 'index' ? 300 : 18);
+    if (g !== rglCarGen) return;
+  }
+  $('#rglCarG').innerHTML = rglCarHtml(r.red, r.path, r.found);
+  $('#rglCarS').innerHTML = rglCarState(r.reads, r.tag, r.tone);
+  $('#rglCarV').className = 'verdict ' + r.tone;
+  $('#rglCarV').textContent = r.msg;
+}
+seg($('#rglCarM'), v => { rglCarMode = v; rglCarReset(); });
+$('#rglCarGo').addEventListener('click', rglCarRun);
+rglCarReset();
+
+/* ---------- row goals: plan on / off ---------- */
+const RGL_NL = ['Top (1 row)', '└ Nested Loops', '   ├ Index Scan IX_Loan_ApprovedOn (ordered, oldest first)', '   └ Key Lookup dbo.Loan (checks Status)'];
+const RGL_SO = ['Top N Sort (1 row, by ApprovedOn)', '└ Clustered Index Scan dbo.Loan (Status = Defaulted)'];
+const RGL_P = {
+  spread:{
+    on:{plan:RGL_NL, est:1000, noGoal:2000000, actual:940, ms:4, tone:'good', hot:-1,
+      msg:'Row goal wins: planned for about 1,000 rows, read 940, done in 4 ms.'},
+    off:{plan:RGL_SO, est:2000000, noGoal:null, actual:2000000, ms:420, tone:'', hot:-1,
+      msg:'Safe but slower here: the whole table is read and the 2,000 defaults sorted, 420 ms. The fast early stop is gone.'}},
+  recent:{
+    on:{plan:RGL_NL, est:1000, noGoal:2000000, actual:1998001, ms:5800, tone:'bad', hot:3,
+      msg:'Row goal loses badly: planned for 1,000 rows, walked 1,998,001, each with a key lookup. 5,800 ms.'},
+    off:{plan:RGL_SO, est:2000000, noGoal:null, actual:2000000, ms:420, tone:'good', hot:-1,
+      msg:'Disabling the row goal rescues it: one scan and a small sort, 420 ms. An index on (Status, ApprovedOn) would beat both.'}}};
+function rglPlanSql(h){
+  return 'SELECT TOP (1) LoanId, Amount\nFROM   dbo.Loan\nWHERE  Status = \x27Defaulted\x27\nORDER BY ApprovedOn' +
+    (h === 'off' ? '\nOPTION (USE HINT (\x27DISABLE_OPTIMIZER_ROWGOAL\x27));' : ';');
+}
+function rglPlanView(d, h){
+  const p = RGL_P[d][h];
+  return {p, cells:[
+    ['Estimated rows read', fmt(p.est) + (p.noGoal ? ' (' + fmt(p.noGoal) + ' without row goal)' : ''), ''],
+    ['Actual rows read', fmt(p.actual), p.actual > p.est * 10 ? 'bad' : ''],
+    ['Duration', fmt(p.ms) + ' ms', p.tone]]};
+}
+let rglPD = 'spread', rglPH = 'on', rglPGen = 0;
+async function rglPlanGo(){
+  const g = ++rglPGen, v = rglPlanView(rglPD, rglPH);
+  $('#rglPlanQ').innerHTML = hl(rglPlanSql(rglPH));
+  $('#rglPlanT').innerHTML = v.p.plan.map((l, i) => '<div class="rgl-op' + (i === v.p.hot ? ' rgl-hot' : '') + '">' + esc(l) + '</div>').join('');
+  $('#rglPlanT').classList.add('rgl-run');
+  await wait(220);
+  if (g !== rglPGen) return;
+  $('#rglPlanT').classList.remove('rgl-run');
+  $('#rglPlanS').innerHTML = v.cells.map(c => rglCell(c[0], c[1], c[2])).join('');
+  $('#rglPlanV').className = 'verdict' + (v.p.tone ? ' ' + v.p.tone : '');
+  $('#rglPlanV').textContent = v.p.msg;
+}
+seg($('#rglPlanD'), v => { rglPD = v; rglPlanGo(); });
+seg($('#rglPlanH'), v => { rglPH = v; rglPlanGo(); });
+rglPlanGo();
+
+
+/* ---------- SQL Server through time: data (pure) ---------- */
+const TML_TODAY = '2026-12-23';
+const TML_LBL = {windows:'Window functions', ctes:'CTEs, views, functions', errors:'Error handling', patterns:'Query patterns', more:'More tricks', setops:'Set operators', triage:'Finding slow queries', ixstrategy:'Index strategy', partitioning:'Partitioning', xml:'XML', types:'Data types', locking:'Locking', security:'Security', triggers:'Triggers', ha:'High availability', dates:'Dates and times', values:'VALUES as a table', totals:'Subtotals', xevents:'Extended Events', history:'Change history', backup:'Backup and recovery', features:'Power features', strings:'Strings and collations', columnstore:'Columnstore', indexing:'Indexing', statistics:'Statistics', schemachange:'Zero-downtime changes', json:'JSON', deploy:'Idempotent deploys', querystore:'Query Store', tempdata:'Temp tables', joinalgo:'Join strategies', spills:'Memory grants', nulls:'NULL traps', sniffing:'Parameter sniffing', dynamic:'Dynamic SQL', cardinality:'Cardinality estimation', outbox:'Outbox pattern'};
+const TML_GROUPS = [['q', 'Writing queries'], ['p', 'Performance'], ['s', 'Security & data'], ['o', 'Operations']];
+// levels = every compatibility level the server accepts (Microsoft docs); dates = last day of support
+const TML_V = [
+  {k:'2005', n:'SQL Server 2005', major:'9', compat:90, levels:[90, 80], main:'2011-04-12', ext:'2016-04-12',
+   note:'The big modern-T-SQL release. Most of what feels "normal" today (ranking functions, CTEs, TRY…CATCH) starts here.',
+   q:[['`ROW_NUMBER`, `RANK`, `DENSE_RANK`, `NTILE`', 'windows'], ['Common table expressions (CTEs), including recursive ones', 'ctes'], ['`TRY…CATCH` error handling', 'errors'], ['`CROSS APPLY` and `OUTER APPLY`', 'patterns'], ['`PIVOT` and `UNPIVOT`', 'more'], ['`OUTPUT` clause on INSERT, UPDATE and DELETE', 'patterns'], ['`EXCEPT` and `INTERSECT`', 'setops']],
+   p:[['Dynamic management views (DMVs) to see what the server is doing now', 'triage'], ['Online index rebuilds (Enterprise)', 'ixstrategy'], ['Table partitioning (Enterprise)', 'partitioning']],
+   s:[['`xml` data type with query methods', 'xml'], ['`varchar(max)`, `nvarchar(max)`, `varbinary(max)` replace text and image', 'types'], ['Snapshot isolation and READ_COMMITTED_SNAPSHOT', 'locking'], ['Schemas separated from users', 'security'], ['DDL triggers', 'triggers']],
+   o:[['Database mirroring (fully supported from SP1)', 'ha'], ['SQL Server Management Studio replaces Enterprise Manager', '']]},
+  {k:'2008', n:'SQL Server 2008', major:'10', compat:100, levels:[100, 90, 80], main:'2014-07-08', ext:'2019-07-09',
+   esu:'Paid Extended Security Updates ran until July 2022 (July 2023 on Azure).',
+   note:'Better dates, MERGE, and the first real tools for tracking changes and tracing cheaply.',
+   q:[['`MERGE`: insert, update or delete in one statement', 'patterns'], ['`date`, `time`, `datetime2`, `datetimeoffset` types', 'dates'], ['Table-valued parameters', 'values'], ['Several rows in one `VALUES` list', 'values'], ['`GROUPING SETS`', 'totals'], ['`DECLARE @x int = 0` and `+=` shortcuts', '']],
+   p:[['Filtered indexes', 'ixstrategy'], ['Row and page compression (Enterprise)', 'ixstrategy'], ['Extended Events', 'xevents'], ['Resource Governor (Enterprise)', '']],
+   s:[['Transparent Data Encryption, TDE (Enterprise)', 'security'], ['Change Data Capture (Enterprise)', 'history'], ['Change Tracking', 'history'], ['SQL Server Audit', ''], ['Sparse columns, `hierarchyid`, spatial types', '']],
+   o:[['Backup compression (Enterprise; Standard from 2008 R2)', 'backup'], ['Policy-based management', '']]},
+  {k:'2008R2', n:'SQL Server 2008 R2', major:'10.5', compat:100, levels:[100, 90, 80], main:'2014-07-08', ext:'2019-07-09',
+   esu:'Paid Extended Security Updates ran until July 2022 (July 2023 on Azure).',
+   note:'Honestly: almost nothing new for T-SQL. This release was about business intelligence and managing many servers. Code that runs on 2008 runs here.',
+   q:[['No notable new T-SQL syntax', '']],
+   p:[['Unicode compression for nchar and nvarchar (with row or page compression)', '']],
+   s:[['Master Data Services', '']],
+   o:[['Backup compression now in Standard edition', 'backup'], ['SQL Server Utility for watching many servers', ''], ['PowerPivot for Excel and SharePoint', '']]},
+  {k:'2012', n:'SQL Server 2012', major:'11', compat:110, levels:[110, 100, 90], main:'2017-07-11', ext:'2022-07-12',
+   esu:'Paid Extended Security Updates ended 8 Jul 2025.',
+   note:'A huge release for query writers: paging, THROW, safe conversions and proper running totals.',
+   q:[['`OFFSET … FETCH` paging', 'more'], ['`SEQUENCE` objects', 'features'], ['`THROW`', 'errors'], ['`TRY_CONVERT`, `TRY_CAST`, `TRY_PARSE`', 'features'], ['`IIF`, `CHOOSE`, `CONCAT`, `FORMAT`', 'more'], ['`EOMONTH`, `DATEFROMPARTS` and friends', 'dates'], ['`LAG`, `LEAD`, `FIRST_VALUE`, `LAST_VALUE`', 'windows'], ['`ROWS` and `RANGE` window frames (running totals)', 'windows']],
+   p:[['Nonclustered columnstore index; the table is read-only while it exists (Enterprise)', 'columnstore']],
+   s:[['Contained databases (users without server logins)', ''], ['User-defined server roles', 'security']],
+   o:[['Always On availability groups (Enterprise)', 'ha'], ['FileTable', '']]},
+  {k:'2014', n:'SQL Server 2014', major:'12', compat:120, levels:[120, 110, 100], main:'2019-07-09', ext:'2024-07-09',
+   esu:'Paid Extended Security Updates run until 12 Jul 2027.',
+   note:'Speed release: In-Memory OLTP, updatable columnstore and a new cardinality estimator.',
+   q:[['Inline `INDEX` definitions inside `CREATE TABLE`', 'indexing'], ['Natively compiled stored procedures (for memory-optimized tables)', '']],
+   p:[['In-Memory OLTP: memory-optimized tables (Enterprise until 2016 SP1)', ''], ['Updatable clustered columnstore index', 'columnstore'], ['New cardinality estimator (compat 120+)', 'cardinality'], ['Delayed durability: faster commits, small risk of losing the last ones', ''], ['Incremental statistics per partition', 'partitioning'], ['Buffer pool extension onto SSD', '']],
+   s:[['Backup encryption', 'backup']],
+   o:[['Up to 8 secondary replicas in an availability group', 'ha'], ['`WAIT_AT_LOW_PRIORITY` for online rebuilds and partition switches', 'schemachange']]},
+  {k:'2016', n:'SQL Server 2016', major:'13', compat:130, levels:[130, 120, 110, 100], main:'2021-07-13', ext:'2026-07-14',
+   esu:'Paid Extended Security Updates are offered until July 2029.',
+   note:'JSON, temporal tables and Query Store. Service Pack 1 then opened most Enterprise-only programming features to every edition.',
+   q:[['JSON: `FOR JSON`, `JSON_VALUE`, `OPENJSON` (compat 130+)', 'json'], ['`STRING_SPLIT` (compat 130+)', 'strings'], ['`DROP … IF EXISTS`', 'deploy'], ['`CREATE OR ALTER` (from SP1)', 'deploy'], ['`AT TIME ZONE`', 'dates'], ['`DATEDIFF_BIG`, `SESSION_CONTEXT`, `COMPRESS`', '']],
+   p:[['Query Store', 'querystore'], ['Updatable nonclustered columnstore on busy OLTP tables', 'columnstore'], ['Database scoped configurations: per-database MAXDOP, legacy CE switch', 'cardinality'], ['`USE HINT` query hints (from SP1)', 'statistics']],
+   s:[['System-versioned temporal tables', 'history'], ['Row-level security', 'security'], ['Dynamic data masking', 'security'], ['Always Encrypted', '']],
+   o:[['SP1: In-Memory OLTP, columnstore, partitioning, compression and more reach Standard and Express', ''], ['Basic availability groups in Standard edition', 'ha'], ['Setup creates several tempdb files by default', '']]},
+  {k:'2017', n:'SQL Server 2017', major:'14', compat:140, levels:[140, 130, 120, 110, 100], main:'2022-10-11', ext:'2027-10-12',
+   note:'SQL Server on Linux, long-awaited string functions, and the first "adaptive" query processing.',
+   q:[['`STRING_AGG`', 'strings'], ['`TRIM`, `CONCAT_WS`, `TRANSLATE`', 'strings'], ['Graph tables: `NODE`, `EDGE`, `MATCH`', '']],
+   p:[['Adaptive joins and interleaved execution (compat 140+)', 'joinalgo'], ['Batch mode memory grant feedback (compat 140+)', 'spills'], ['Automatic plan correction (`FORCE_LAST_GOOD_PLAN`)', 'querystore'], ['Resumable online index rebuild', 'ixstrategy']],
+   s:[['`clr strict security` on by default', '']],
+   o:[['Runs on Linux and in containers', ''], ['`SELECT … INTO` a chosen filegroup', ''], ['No more service packs: cumulative updates only', '']]},
+  {k:'2019', n:'SQL Server 2019', major:'15', compat:150, levels:[150, 140, 130, 120, 110, 100], main:'2025-02-28', ext:'2030-01-08',
+   note:'"Intelligent query processing": old code gets faster just by raising the compat level to 150.',
+   q:[['`APPROX_COUNT_DISTINCT`', 'more'], ['UTF-8 collations for varchar', 'strings'], ['Truncation error 2628 names the table, column and value (compat 150)', '']],
+   p:[['Scalar UDF inlining (compat 150)', 'ctes'], ['Table variable deferred compilation (compat 150)', 'tempdata'], ['Batch mode on rowstore (compat 150)', 'columnstore'], ['Row mode memory grant feedback (compat 150)', 'spills'], ['`OPTIMIZE_FOR_SEQUENTIAL_KEY` for last-page insert hot spots', 'ixstrategy']],
+   s:[['Always Encrypted with secure enclaves', ''], ['Data classification labels', '']],
+   o:[['Accelerated database recovery: fast rollback and restart', ''], ['Resumable online index create', 'ixstrategy'], ['Memory-optimized tempdb metadata', '']]},
+  {k:'2022', n:'SQL Server 2022', major:'16', compat:160, levels:[160, 150, 140, 130, 120, 110, 100], main:'2028-01-11', ext:'2033-01-11',
+   note:'Lots of small query-writing gifts, plus plans that learn from past runs.',
+   q:[['`GREATEST` and `LEAST`', 'features'], ['`DATETRUNC` and `DATE_BUCKET`', 'dates'], ['`GENERATE_SERIES` (compat 160)', 'dates'], ['`IS [NOT] DISTINCT FROM`', 'nulls'], ['`WINDOW` clause (compat 160)', 'windows'], ['`STRING_SPLIT` with an ordinal column', 'strings'], ['`JSON_OBJECT`, `JSON_ARRAY`, `JSON_PATH_EXISTS`', 'json']],
+   p:[['Parameter sensitive plan optimization (compat 160)', 'sniffing'], ['Cardinality estimation feedback (compat 160)', 'cardinality'], ['DOP feedback (compat 160, switched off by default)', ''], ['Query Store on by default for new databases, plus Query Store hints', 'querystore'], ['Memory grant feedback that survives a restart', 'spills']],
+   s:[['Ledger tables: tamper-evident history', 'history'], ['Microsoft Entra ID (Azure AD) logins', 'security']],
+   o:[['Contained availability groups: logins and Agent jobs fail over too', 'ha'], ['Back up to S3-compatible object storage', 'backup'], ['Link to Azure SQL Managed Instance', '']]},
+  {k:'2025', n:'SQL Server 2025', major:'17', compat:170, levels:[170, 160, 150, 140, 130, 120, 110, 100], main:'2031-01-06', ext:'2036-01-06',
+   note:'Regular expressions, a real json type, vectors for AI search, and optimized locking.',
+   q:[['Regular expressions: `REGEXP_LIKE` (compat 170), `REGEXP_REPLACE`, `REGEXP_SUBSTR` and more', 'strings'], ['Native `json` data type, JSON indexes, `JSON_OBJECTAGG`, `JSON_ARRAYAGG`', 'json'], ['`||` string concatenation (NULL in gives NULL out)', 'strings'], ['`PRODUCT`, `UNISTR`, `BASE64_ENCODE`, `CURRENT_DATE`', ''], ['`SUBSTRING` without a length; `DATEADD` with bigint', ''], ['`vector` type and `VECTOR_DISTANCE` (vector indexes and `VECTOR_SEARCH` are still preview)', '']],
+   p:[['Optimized locking (needs accelerated database recovery)', 'locking'], ['Optional parameter plan optimization (compat 170)', 'sniffing'], ['DOP feedback on by default', ''], ['Optimized `sp_executesql` against compile storms (opt-in)', 'dynamic']],
+   s:[['PBKDF2 password hashing by default', 'security'], ['TLS 1.3 strict encryption (TDS 8.0) for many more features', '']],
+   o:[['Standard edition: up to 32 cores and 256 GB buffer pool, Resource Governor included', ''], ['Express edition: databases up to 50 GB', ''], ['Full and differential backups on secondary replicas; ZSTD backup compression', 'backup'], ['Change event streaming to Azure Event Hubs (preview)', 'outbox'], ['Tempdb space governance and accelerated recovery in tempdb', '']]}
 ];
-$$('#start .gloss .t').forEach((title,i) => {
-  if (sketches[i]) title.insertAdjacentHTML('afterbegin','<svg viewBox="0 0 32 32" aria-hidden="true"><path d="'+sketches[i]+'"/></svg>');
+const TML_ORDER = TML_V.map(v => v.k);
+const TML_MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+function tmlFind(k){ return TML_V.find(v => v.k === k) || null; }
+function tmlIdx(k){ return TML_ORDER.indexOf(k); }
+function tmlDate(iso){ const p = iso.split('-'); return (+p[2]) + ' ' + TML_MON[+p[1] - 1] + ' ' + p[0]; }
+function tmlStatus(v, today){
+  if (today <= v.main) return {s:'main', label:'Mainstream support', cls:'good',
+    line:'Mainstream support until ' + tmlDate(v.main) + ', then security fixes only until ' + tmlDate(v.ext) + '.'};
+  if (today <= v.ext) return {s:'ext', label:'Security fixes only', cls:'hot',
+    line:'Mainstream support ended ' + tmlDate(v.main) + '. Extended support (security fixes only) runs until ' + tmlDate(v.ext) + '.'};
+  return {s:'out', label:'Out of support', cls:'bad',
+    line:'Mainstream support ended ' + tmlDate(v.main) + '; extended support ended ' + tmlDate(v.ext) + '.' + (v.esu ? ' ' + v.esu : '')};
+}
+function tmlRich(s){ return esc(s).replace(/`([^`]+)`/g, '<code>$1</code>'); }
+function tmlLink(id){ return id ? ' <a class="tml-go" href="#' + esc(id) + '">' + esc(TML_LBL[id] || id) + '</a>' : ''; }
+function tmlCard(k){
+  const v = tmlFind(k);
+  if (!v) return '';
+  const st = tmlStatus(v, TML_TODAY);
+  let h = '<div class="tml-head"><h4>' + esc(v.n) + '</h4><div class="tml-pills">' +
+    '<span class="pill mute">version ' + esc(v.major) + '</span><span class="pill">default compat ' + v.compat + '</span>' +
+    '<span class="pill ' + st.cls + '">' + esc(st.label) + '</span></div></div>' +
+    '<p class="tml-note">' + tmlRich(v.note) + '</p><p class="note tml-life">' + esc(st.line) + '</p><div class="tml-grps">';
+  TML_GROUPS.forEach(g => {
+    h += '<div class="tml-grp"><h5>' + esc(g[1]) + '</h5><ul>' +
+      v[g[0]].map(it => '<li>' + tmlRich(it[0]) + tmlLink(it[1]) + '</li>').join('') + '</ul></div>';
+  });
+  return h + '</div>';
+}
+function tmlStrip(sel){
+  return TML_V.map(v => {
+    const st = tmlStatus(v, TML_TODAY);
+    return '<button type="button" class="tml-yr" data-v="' + v.k + '" aria-pressed="' + (v.k === sel ? 'true' : 'false') + '" aria-label="' + esc(v.n + ', version ' + v.major + ', ' + st.label) + '">' +
+      '<b>' + esc(v.k.replace('R2', ' R2')) + '</b><span>v' + esc(v.major) + ' · ' + v.compat + '</span><i class="tml-dot tml-' + st.s + '"></i></button>';
+  }).join('');
+}
+
+/* ---------- "Can I use it?" checker (pure) ---------- */
+// v = first server version; c = minimum database compat level; ent = Enterprise-only before 2016 SP1; sp1 = needs 2016 SP1
+const TML_F = [
+  {n:'MERGE', v:'2008', ln:'patterns'},
+  {n:'OFFSET … FETCH paging', v:'2012', ln:'more'},
+  {n:'THROW', v:'2012', ln:'errors'},
+  {n:'LAG / LEAD and ROWS frames', v:'2012', ln:'windows'},
+  {n:'Table partitioning', v:'2005', ent:true, ln:'partitioning'},
+  {n:'Columnstore index', v:'2012', ent:true, ln:'columnstore'},
+  {n:'In-Memory OLTP tables', v:'2014', ent:true, ln:''},
+  {n:'JSON_VALUE and FOR JSON', v:'2016', ln:'json'},
+  {n:'OPENJSON', v:'2016', c:130, ln:'json'},
+  {n:'STRING_SPLIT', v:'2016', c:130, ln:'strings'},
+  {n:'DROP … IF EXISTS', v:'2016', ln:'deploy'},
+  {n:'CREATE OR ALTER', v:'2016', sp1:true, vt:'SQL Server 2016 SP1', ln:'deploy'},
+  {n:'Temporal tables', v:'2016', ln:'history'},
+  {n:'Query Store', v:'2016', ln:'querystore'},
+  {n:'STRING_AGG', v:'2017', ln:'strings'},
+  {n:'TRIM, CONCAT_WS, TRANSLATE', v:'2017', ln:'strings'},
+  {n:'Scalar UDF inlining', v:'2019', c:150, ln:'ctes'},
+  {n:'Table variable deferred compilation', v:'2019', c:150, ln:'tempdata'},
+  {n:'GREATEST / LEAST', v:'2022', ln:'features'},
+  {n:'IS [NOT] DISTINCT FROM', v:'2022', ln:'nulls'},
+  {n:'GENERATE_SERIES', v:'2022', c:160, ln:'dates'},
+  {n:'WINDOW clause', v:'2022', c:160, ln:'windows'},
+  {n:'REGEXP_LIKE', v:'2025', c:170, ln:'strings'},
+  {n:'REGEXP_REPLACE, REGEXP_SUBSTR and other regex functions', v:'2025', ln:'strings'},
+  {n:'json data type', v:'2025', ln:'json'},
+  {n:'|| string concatenation', v:'2025', ln:'strings'}
+];
+function tmlLevels(k){ const v = tmlFind(k); return v ? v.levels.filter(l => l >= 90).sort((a, b) => a - b) : []; }
+function tmlVer(k){ return 'SQL Server ' + k.replace('R2', ' R2'); }
+function tmlCheck(f, sk, comp){
+  const si = tmlIdx(sk), fi = tmlIdx(f.v), vt = f.vt || tmlVer(f.v);
+  if (si < fi) return {s:'no', why:'Needs ' + vt + '+'};
+  if (f.c && comp < f.c) return {s:'no', why:'Needs compat ' + f.c + '+ (this database is at ' + comp + ')', compat:true};
+  if (f.ent && si < tmlIdx('2016')) return {s:'warn', why:'Enterprise (or Developer) edition only before 2016 SP1'};
+  if (f.ent && sk === '2016') return {s:'warn', why:'Standard and Express editions need 2016 SP1 or later'};
+  if (f.sp1 && sk === '2016') return {s:'warn', why:'Needs 2016 SP1 or later: check the build number'};
+  return {s:'yes', why: f.c ? vt + '+ and compat ' + f.c + '+: both met' : vt + '+, works at any compat level'};
+}
+function tmlRun(sk, comp){
+  const rows = TML_F.map(f => Object.assign({f}, tmlCheck(f, sk, comp)));
+  const v = tmlFind(sk), cnt = {yes:0, warn:0, no:0};
+  rows.forEach(r => cnt[r.s]++);
+  const unlock = comp < v.compat ? TML_F.filter((f, i) => rows[i].compat && tmlCheck(f, sk, v.compat).s !== 'no').length : 0;
+  return {rows, cnt, unlock, top:v.compat};
+}
+function tmlVerdict(sk, comp, res){
+  const n = (x, one, many) => x + ' ' + (x === 1 ? one : many);
+  let t = tmlVer(sk) + ' at compat ' + comp + ': ' + n(res.cnt.yes, 'works', 'work') + ', ' + n(res.cnt.warn, 'works', 'work') + ' with a catch, ' + n(res.cnt.no, 'is', 'are') + ' not available.';
+  if (res.unlock) t += ' Raising this database to compat ' + res.top + ' would unlock ' + res.unlock + ' more (test first: plans can change).';
+  else if (comp === res.top) t += ' This database is already at the newest level this server offers.';
+  return t;
+}
+const TML_MARK = {yes:['✓', 'works'], warn:['!', 'works with a catch'], no:['✗', 'not available']};
+function tmlList(res){
+  return res.rows.map(r => '<li class="tml-f tml-' + r.s + '"><span class="tml-mark" role="img" aria-label="' + TML_MARK[r.s][1] + '">' + TML_MARK[r.s][0] + '</span>' +
+    '<span class="tml-fn"><b>' + esc(r.f.n) + '</b><span class="tml-why">' + esc(r.why) + '</span></span>' +
+    (r.f.ln ? '<a class="tml-go" href="#' + r.f.ln + '">' + esc(TML_LBL[r.f.ln]) + '</a>' : '') + '</li>').join('');
+}
+function tmlSrvBtns(sel){
+  return TML_V.map(v => '<button type="button" data-v="' + v.k + '" aria-pressed="' + (v.k === sel ? 'true' : 'false') + '">' + esc(v.k.replace('R2', ' R2')) + '</button>').join('');
+}
+function tmlCmpBtns(sk, comp){
+  return tmlLevels(sk).map(l => '<button type="button" data-v="' + l + '" aria-pressed="' + (l === comp ? 'true' : 'false') + '">' + l + '</button>').join('');
+}
+
+/* ---------- SQL Server through time: wiring ---------- */
+let tmlSel = '2016', tmlKS = '2019', tmlKC = 120;
+function tmlKPaint(){
+  const kc = $('#tmlKC'), list = $('#tmlKL'), sum = $('#tmlKSum'), vd = $('#tmlKV');
+  if (!kc || !list) return;
+  kc.innerHTML = tmlCmpBtns(tmlKS, tmlKC);
+  const res = tmlRun(tmlKS, tmlKC);
+  list.innerHTML = tmlList(res);
+  if (sum) sum.innerHTML = '<div><div class="k">Works</div><div class="v tml-ok">' + res.cnt.yes + '</div></div>' +
+    '<div><div class="k">With a catch</div><div class="v tml-hot">' + res.cnt.warn + '</div></div>' +
+    '<div><div class="k">Not available</div><div class="v tml-bad">' + res.cnt.no + '</div></div>';
+  if (vd) vd.textContent = tmlVerdict(tmlKS, tmlKC, res);
+}
+(function tmlInit(){
+  const strip = $('#tmlTS'), card = $('#tmlTC');
+  if (strip && card){
+    strip.innerHTML = tmlStrip(tmlSel);
+    card.innerHTML = tmlCard(tmlSel);
+    seg(strip, k => { tmlSel = k; card.innerHTML = tmlCard(k); });
+  }
+  const ks = $('#tmlKS'), kc = $('#tmlKC');
+  if (ks && kc){
+    ks.innerHTML = tmlSrvBtns(tmlKS);
+    seg(ks, k => { tmlKS = k; if (tmlLevels(k).indexOf(tmlKC) < 0) tmlKC = tmlFind(k).compat; tmlKPaint(); });
+    seg(kc, c => { tmlKC = +c; tmlKPaint(); });
+    tmlKPaint();
+  }
+})();
+
+
+/* ---------- capstone: milestone progress ---------- */
+const CAP_KEY = 'sqlguide-capstone';
+function capParse(raw){
+  if (typeof raw !== 'string' || !raw) return {};
+  try {
+    const o = JSON.parse(raw), out = {};
+    if (!o || typeof o !== 'object' || Array.isArray(o)) return {};
+    Object.keys(o).forEach(k => { if (Array.isArray(o[k])) out[k] = o[k].map(v => v === 1 ? 1 : 0); });
+    return out;
+  } catch(e){ return {}; }
+}
+function capTicks(st, id, n){ return (st[id] || []).slice(0, n).filter(v => v === 1).length; }
+function capStepDone(st, id, n){ return n > 0 && capTicks(st, id, n) === n; }
+function capTally(st, steps){ return steps.reduce((t, s) => t + (capStepDone(st, s.id, s.n) ? 1 : 0), 0); }
+function capLabel(done, total){ return done + ' of ' + total + ' milestones done'; }
+const capRoot = $('#capstone');
+if (capRoot && $('#capProg')){
+  let capSt = {};
+  try { capSt = capParse(localStorage.getItem(CAP_KEY)); } catch(e){ capSt = {}; }
+  const capSave = () => { try { localStorage.setItem(CAP_KEY, JSON.stringify(capSt)); } catch(e){} };
+  const capSteps = $$('.cap-step', capRoot).map(el => { const boxes = $$('input.cap-ck', el); return { id: el.dataset.cap, el, boxes, n: boxes.length }; });
+  const capDotsEl = $('#capDots');
+  capDotsEl.innerHTML = capSteps.map((s, i) => '<button type="button" class="cap-dot" data-i="' + i + '" aria-label="Milestone ' + (i + 1) + ': ' + esc($('.cap-title', s.el).textContent) + '">' + (i + 1) + '</button>').join('');
+  const capDotBtns = $$('.cap-dot', capDotsEl);
+  const capGen = capSteps.map(() => 0);
+  function capPaint(popIdx){
+    const done = capTally(capSt, capSteps), total = capSteps.length;
+    $('#capProg').textContent = capLabel(done, total);
+    $('#capProg').classList.toggle('good', done === total);
+    $('#capFill').style.width = (total ? done / total * 100 : 0) + '%';
+    $('#capMeter').setAttribute('aria-valuenow', String(done));
+    $('#capMeter').setAttribute('aria-valuemax', String(total));
+    capSteps.forEach((s, i) => {
+      const a = capSt[s.id] || [], ok = capStepDone(capSt, s.id, s.n);
+      s.boxes.forEach((b, j) => { b.checked = a[j] === 1; });
+      const badge = $('.cap-badge', s.el);
+      badge.textContent = ok ? 'Done' : capTicks(capSt, s.id, s.n) + ' / ' + s.n;
+      badge.classList.toggle('good', ok);
+      s.el.classList.toggle('cap-ok', ok);
+      capDotBtns[i].classList.toggle('cap-on', ok);
+      capDotBtns[i].setAttribute('aria-pressed', ok ? 'true' : 'false');
+    });
+    $('#capWin').hidden = done !== total;
+    if (popIdx != null) capPop(popIdx);
+  }
+  async function capPop(i){
+    const g = ++capGen[i], b = capDotBtns[i];
+    b.classList.remove('cap-pop'); void b.offsetWidth; b.classList.add('cap-pop');
+    await wait(650);
+    if (g === capGen[i]) b.classList.remove('cap-pop');
+  }
+  capRoot.addEventListener('change', e => {
+    const box = e.target.closest('input.cap-ck'); if (!box) return;
+    const i = capSteps.findIndex(s => s.el.contains(box)); if (i < 0) return;
+    const s = capSteps[i], was = capStepDone(capSt, s.id, s.n);
+    capSt[s.id] = s.boxes.map(b => b.checked ? 1 : 0);
+    capSave();
+    capPaint(!was && capStepDone(capSt, s.id, s.n) ? i : null);
+  });
+  const capOpen = s => { s.el.open = true; s.el.scrollIntoView({ behavior: RM ? 'auto' : 'smooth', block: 'start' }); const f = $('summary', s.el); if (f) f.focus({ preventScroll: true }); };
+  capDotsEl.addEventListener('click', e => { const b = e.target.closest('.cap-dot'); if (b) capOpen(capSteps[+b.dataset.i]); });
+  $('#capNext').addEventListener('click', () => {
+    const s = capSteps.find(x => !capStepDone(capSt, x.id, x.n));
+    if (s) capOpen(s); else $('#capWin').scrollIntoView({ behavior: RM ? 'auto' : 'smooth', block: 'center' });
+  });
+  const capResetBtn = $('#capReset');
+  let capArmed = 0;
+  capResetBtn.addEventListener('click', () => {
+    if (!capArmed){
+      const t = capArmed = Date.now();
+      capResetBtn.textContent = 'Sure? Click again';
+      setTimeout(() => { if (capArmed === t){ capArmed = 0; capResetBtn.textContent = 'Reset progress'; } }, 3000);
+      return;
+    }
+    capArmed = 0; capResetBtn.textContent = 'Reset progress';
+    capSt = {};
+    try { localStorage.removeItem(CAP_KEY); } catch(e){}
+    capPaint(null);
+  });
+  capPaint(null);
+}
+
+
+/* ---------- flashcards with spaced review ---------- */
+const FLC_KEY = 'sqlguide-cards';
+const FLC_DAYS = [0, 0, 1, 3, 7, 14];
+const FLC_NEW_MAX = 10;
+let flcStore = {}, flcDeck = 'both', flcTopic = '', flcCur = null, flcFlipped = false, flcRetry = [], flcAll = [];
+
+function flcDay(dt){
+  const p = n => (n < 10 ? '0' : '') + n;
+  return dt.getFullYear() + '-' + p(dt.getMonth() + 1) + '-' + p(dt.getDate());
+}
+function flcToday(){ return flcDay(new Date()); }
+function flcAdd(day, n){
+  const a = day.split('-').map(Number);
+  return flcDay(new Date(a[0], a[1] - 1, a[2] + n, 12));
+}
+// FNV-1a: keeps a rule card’s id the same between releases unless its text changes
+function flcHash(s){
+  let h = 0x811c9dc5;
+  const t = String(s).replace(/\s+/g, ' ').trim();
+  for (let i = 0; i < t.length; i++){ h ^= t.charCodeAt(i); h = Math.imul(h, 0x01000193); }
+  return (h >>> 0).toString(36);
+}
+function flcBuild(terms, quizzes, order){
+  const out = [], seen = new Set();
+  const add = c => { if (!seen.has(c.id)){ seen.add(c.id); out.push(c); } };
+  (terms || []).forEach(t => add({ id: 'g:' + t[0], kind: 'g', front: t[0], back: t[1], topics: t[2] || [] }));
+  (order || []).forEach(sec => {
+    const q = quizzes && quizzes[sec];
+    ((q && q.cheat) || []).forEach(c => add({ id: 'c:' + sec + ':' + flcHash(c.rule), kind: 'c', front: c.rule, back: c.why, topics: [sec] }));
+  });
+  return out;
+}
+function flcParse(raw){
+  const out = {};
+  let o = null;
+  try { o = JSON.parse(raw || '{}'); } catch(e){ return out; }
+  if (!o || typeof o !== 'object' || Array.isArray(o)) return out;
+  const day = /^\d{4}-\d{2}-\d{2}$/;
+  Object.keys(o).forEach(k => {
+    const v = o[k];
+    if (!v || typeof v !== 'object' || !day.test(v.d)) return;
+    if (k === '_new'){ if (v.n >= 0) out[k] = { d: v.d, n: Math.floor(v.n) }; }
+    else if (v.b === Math.floor(v.b) && v.b >= 1 && v.b <= 5) out[k] = { b: v.b, d: v.d };
+  });
+  return out;
+}
+function flcNext(state, got, today){
+  const b = got ? Math.min(5, (state ? state.b : 1) + 1) : 1;
+  return { b: b, d: flcAdd(today, FLC_DAYS[b]) };
+}
+function flcAllowance(store, today){
+  const n = store._new && store._new.d === today ? store._new.n : 0;
+  return Math.max(0, FLC_NEW_MAX - n);
+}
+function flcApply(store, id, got, today){
+  const old = store[id];
+  if (!old) store._new = { d: today, n: (store._new && store._new.d === today ? store._new.n : 0) + 1 };
+  store[id] = flcNext(old, got, today);
+  return store[id];
+}
+function flcFilter(cards, deck, topic){
+  const list = cards.filter(c => (deck === 'both' || c.kind === deck) && (!topic || c.topics.indexOf(topic) >= 0));
+  if (deck !== 'both') return list;
+  const g = list.filter(c => c.kind === 'g'), c = list.filter(x => x.kind === 'c'), out = [];
+  for (let i = 0; i < Math.max(g.length, c.length); i++){ if (g[i]) out.push(g[i]); if (c[i]) out.push(c[i]); }
+  return out;
+}
+function flcStats(cards, store, today){
+  const s = { due: 0, fresh: 0, learned: 0, boxes: [0, 0, 0, 0, 0], next: '' };
+  let unseen = 0;
+  cards.forEach(c => {
+    const v = store[c.id];
+    if (!v){ unseen++; return; }
+    s.boxes[v.b - 1]++;
+    if (v.b > 1) s.learned++;
+    if (v.d <= today) s.due++;
+    else if (!s.next || v.d < s.next) s.next = v.d;
+  });
+  s.fresh = Math.min(unseen, flcAllowance(store, today));
+  s.unseen = unseen;
+  return s;
+}
+// due reviews first, then new cards, then the ones missed in this visit
+function flcPick(cards, store, today, retry){
+  const due = cards.filter(c => store[c.id] && store[c.id].d <= today);
+  const first = due.filter(c => retry.indexOf(c.id) < 0).sort((a, b) => store[a.id].d < store[b.id].d ? -1 : store[a.id].d > store[b.id].d ? 1 : 0)[0];
+  if (first) return first;
+  if (flcAllowance(store, today) > 0){
+    const fresh = cards.find(c => !store[c.id]);
+    if (fresh) return fresh;
+  }
+  for (let i = 0; i < retry.length; i++){ const c = due.find(x => x.id === retry[i]); if (c) return c; }
+  return null;
+}
+
+function flcLabel(id){
+  if (typeof GLS_LBL !== 'undefined' && GLS_LBL[id]) return GLS_LBL[id];
+  const a = document.querySelector('.toc a[href="#' + id + '"]');
+  return a ? a.textContent.trim() : id;
+}
+const flcTxt = s => esc(s).replace(/`([^`]+)`/g, '<code>$1</code>');
+function flcLink(id){ return '<a href="#' + esc(id) + '">' + esc(flcLabel(id)) + '</a>'; }
+function flcSave(){ try { localStorage.setItem(FLC_KEY, JSON.stringify(flcStore)); } catch(e){} }
+
+function flcSetFlip(on){
+  flcFlipped = on;
+  $('#flcCard').classList.toggle('flc-on', on);
+  $('#flcFront').setAttribute('aria-hidden', on ? 'true' : 'false');
+  $('#flcBack').setAttribute('aria-hidden', on ? 'false' : 'true');
+  $('#flcShow').hidden = on || !flcCur;
+  $('#flcNo').hidden = !on;
+  $('#flcYes').hidden = !on;
+}
+function flcPaintStats(){
+  const s = flcStats(flcFilter(flcAll, flcDeck, flcTopic), flcStore, flcToday());
+  $('#flcCount').textContent = s.due + ' due today · ' + s.fresh + ' new · ' + s.learned + ' learned';
+  const max = Math.max(1, ...s.boxes), lbl = ['today', '1 day', '3 days', '7 days', '14 days'];
+  $('#flcHist').innerHTML = s.boxes.map((n, i) =>
+    '<div class="flc-col"><span class="flc-n">' + n + '</span><div class="flc-tube"><div class="flc-fill" style="height:' + Math.round(n / max * 100) + '%"></div></div><span class="flc-lbl">Box ' + (i + 1) + '<br>' + lbl[i] + '</span></div>').join('');
+  return s;
+}
+function flcShowNext(){
+  const today = flcToday(), list = flcFilter(flcAll, flcDeck, flcTopic);
+  flcCur = flcPick(list, flcStore, today, flcRetry);
+  const s = flcPaintStats(), card = $('#flcCard');
+  // no flip-back animation, or the next answer would show for a moment
+  card.classList.add('flc-still');
+  flcSetFlip(false);
+  if (!flcCur){
+    let t = 'No cards match this choice.';
+    if (list.length) t = 'All done for today. ' + (s.next ? 'Next review: ' + s.next + '.' : '') + (s.unseen ? ' More new cards unlock tomorrow.' : '');
+    $('#flcFront').innerHTML = '<div class="flc-q">' + esc(t) + '</div>';
+    $('#flcBack').innerHTML = '';
+  } else {
+    const c = flcCur, g = c.kind === 'g';
+    const where = g ? 'Glossary term' : 'Cheat-sheet rule · ' + flcLabel(c.topics[0]);
+    $('#flcFront').innerHTML = '<span class="flc-kind">' + esc(where) + (flcStore[c.id] ? '' : ' · new') + '</span><div class="flc-q">' + (g ? esc(c.front) : flcTxt(c.front)) + '</div>';
+    $('#flcBack').innerHTML = g
+      ? '<span class="flc-kind">' + esc(c.front) + '</span><div class="flc-a">' + flcTxt(c.back) + '</div>' + (c.topics.length ? '<div class="flc-see">See: ' + c.topics.map(flcLink).join(', ') + '</div>' : '')
+      : '<div class="flc-a"><span class="whyline"><b>Why?</b> ' + flcTxt(c.back) + '</span></div><div class="flc-see">Lesson: ' + flcLink(c.topics[0]) + '</div>';
+  }
+  void card.offsetWidth;
+  if (!RM) card.classList.remove('flc-still');
+}
+function flcFocus(){ const c = $('#flcCard'); try { c.focus({ preventScroll: true }); } catch(e){ c.focus(); } }
+function flcFlip(){
+  if (!flcCur) return;
+  flcSetFlip(!flcFlipped);
+  flcFocus();
+}
+function flcRate(got){
+  if (!flcCur || !flcFlipped) return;
+  const id = flcCur.id, v = flcApply(flcStore, id, got, flcToday());
+  flcRetry = flcRetry.filter(x => x !== id);
+  if (!got) flcRetry.push(id);
+  flcSave();
+  $('#flcMsg').textContent = got ? 'Moved to box ' + v.b + '. Back on ' + v.d + '.' : 'Back to box 1. You will see it again today.';
+  flcShowNext();
+  flcFocus();
+}
+function flcTopics(){
+  const have = new Set();
+  flcFilter(flcAll, flcDeck, '').forEach(c => c.topics.forEach(t => have.add(t)));
+  if (!have.has(flcTopic)) flcTopic = '';
+  const rows = Array.from(have).map(id => [id, flcLabel(id)]).sort((a, b) => a[1].localeCompare(b[1]));
+  const sel = $('#flcTopic');
+  sel.innerHTML = '<option value="">All topics</option>' + rows.map(r => '<option value="' + esc(r[0]) + '">' + esc(r[1]) + '</option>').join('');
+  sel.value = flcTopic;
+}
+(function flcInit(){
+  const w = $('#flcW');
+  if (!w) return;
+  const terms = typeof GLS_TERMS !== 'undefined' ? GLS_TERMS : [];
+  const quizzes = typeof QZ_DATA !== 'undefined' ? QZ_DATA : {};
+  flcAll = flcBuild(terms, quizzes, $$('section.topic').map(s => s.id));
+  try { flcStore = flcParse(localStorage.getItem(FLC_KEY)); } catch(e){ flcStore = {}; }
+  const reload = () => { flcRetry = []; $('#flcMsg').textContent = ''; flcShowNext(); };
+  seg($('#flcDeck'), v => { flcDeck = v; flcTopics(); reload(); });
+  $('#flcTopic').addEventListener('change', e => { flcTopic = e.target.value; reload(); });
+  $('#flcShow').addEventListener('click', flcFlip);
+  $('#flcNo').addEventListener('click', () => flcRate(false));
+  $('#flcYes').addEventListener('click', () => flcRate(true));
+  $('#flcCard').addEventListener('click', e => { if (!e.target.closest('a')) flcFlip(); });
+  $('#flcReset').addEventListener('click', () => {
+    if (!confirm('Reset all flashcard progress? This cannot be undone.')) return;
+    flcStore = {};
+    try { localStorage.removeItem(FLC_KEY); } catch(e){}
+    reload();
+  });
+  w.addEventListener('keydown', e => {
+    if (e.ctrlKey || e.altKey || e.metaKey || e.repeat) return;
+    if (e.target.closest('select, input, textarea')) return;
+    if (e.key === '1' || e.key === '2'){ if (flcFlipped){ e.preventDefault(); flcRate(e.key === '2'); } return; }
+    // buttons and links keep their own Space / Enter
+    if ((e.key === ' ' || e.key === 'Enter') && !e.target.closest('button, a')){ e.preventDefault(); flcFlip(); }
+  });
+  flcTopics();
+  flcShowNext();
+})();
+
+
+/* ---------- interview practice ---------- */
+const IVW_KEY = 'sqlguide-interview';
+const IVW_LV = {junior:'Junior', mid:'Mid', senior:'Senior'};
+const IVW_TP = {query:'Querying', perf:'Indexes and performance', tx:'Transactions and concurrency', design:'Design and modelling', app:'App code and security', ops:'Deploy and operations'};
+const IVW_G = {nailed:'Nailed it', partly:'Partly', missed:'Missed'};
+const IVW_LT = {
+  indexing:'Indexing', ixstrategy:'Indexing strategy', plans:'Execution plans', sargable:'Sargability', joins:'JOINs', nulls:'NULL traps',
+  semijoins:'EXISTS, IN, JOIN', order:'How a query runs', patterns:'Query patterns', security:'Security', dynamic:'Dynamic SQL',
+  appcode:'SQL from app code', modelling:'Data modelling', integrity:'Constraints', mindset:'Design mindset', windows:'Window functions',
+  ctes:'CTEs, views, functions', tempdata:'#temp vs @table', statistics:'Statistics', cardinality:'Cardinality estimation',
+  transactions:'Transactions', errors:'Error handling', procs:'Stored procedures', locking:'Locking and isolation', deadlocks:'Deadlocks',
+  xevents:'Extended Events and waits', orm:'ORM traps', triage:'Finding slow queries', retention:'Soft delete and retention',
+  history:'Change history', deploy:'Idempotent deploys', schemachange:'Zero-downtime changes', testing:'Testing T-SQL',
+  lostupdates:'Lost updates', debugging:'Debugging wrong results', sniffing:'Parameter sniffing', querystore:'Query Store',
+  batching:'Batching big writes', outbox:'Outbox pattern', contracts:'API and DB contracts', backup:'Backup and recovery',
+  ha:'High availability', agentjobs:'SQL Agent jobs', partitioning:'Partitioning and archiving', columnstore:'Columnstore',
+  timeline:'SQL Server timeline', perfcases:'Performance case studies', mysteries:'Whodunit mysteries',
+  setops:'Set operators', types:'Data types', dates:'Dates and times', json:'JSON in T-SQL', triggers:'Triggers', spills:'Memory grants and spills',
+  review:'Code review checklist', styleguide:'T-SQL style guide', datafix:'Safe data fixes'
+};
+const IVW_Q = [
+  /* ===== Junior ===== */
+  {id:'j-cix', lv:'junior', tp:'perf',
+   q:"What is the difference between a clustered and a nonclustered index?",
+   chk:"Do you know how SQL Server actually finds rows, or did you just memorise “clustered is faster”?",
+   a:"A clustered index is the table itself, kept sorted by the index key, so its bottom level holds the full rows. A table can have only one, because the rows can only be sorted one way. A nonclustered index is a separate, smaller structure holding a few columns in their own order, plus a pointer back to the full row. It is like the index at the back of a textbook: a sorted list that tells you which page to turn to. If `dbo.Loan` is clustered on `LoanId` and we often search by `BrokerId`, I add a nonclustered index on `BrokerId`. If the query also needs columns that index does not hold, SQL Server does a key lookup back to the clustered index for every row, so I add those columns with `INCLUDE` to cover the query.",
+   sql:`CREATE NONCLUSTERED INDEX IX_Loan_BrokerId
+ON dbo.Loan (BrokerId)
+INCLUDE (Amount, Status);  -- covers the query: no key lookups`,
+   bonus:["The clustered key is copied into every nonclustered index as the row pointer, so a narrow, unique, ever-increasing, never-changing key (like an INT IDENTITY) keeps every index small.",
+     "A table with no clustered index is a heap: nonclustered indexes then point at a physical row ID (RID), and updates that grow a row can leave forwarding pointers behind.",
+     "A table can have up to 999 nonclustered indexes, but every one slows inserts, updates and deletes, so each must earn its place."],
+   wrong:"The primary key and the clustered index are the same thing.",
+   wrongWhy:"A primary key is a rule: unique and not NULL. SQL Server backs it with a clustered index by default, but you can make the key nonclustered and cluster on something else.",
+   links:['indexing', 'ixstrategy', 'plans']},
+  {id:'j-sarg', lv:'junior', tp:'perf',
+   q:"What does “sargable” mean, and how do you make a WHERE clause sargable?",
+   chk:"Can you explain why an index exists but the query still reads the whole table?",
+   a:"Sargable means Search ARGument ABLE: the condition is written so SQL Server can seek straight into a range of an index instead of checking every row. The rule of thumb is to leave the indexed column bare on one side of the comparison. Wrapping the column in a function, doing maths on it, or comparing it with a different data type usually forces a scan, because the expression has to be worked out for every row first. For example, `WHERE YEAR(SettledOn) = 2026` cannot seek on an index on `SettledOn`, but the same filter written as a date range can. A leading wildcard, as in `LIKE '%smith'`, is the same problem, because the index is sorted from the first letter. I confirm it in the plan: I want an Index Seek with a tight range.",
+   sql:`-- not sargable: YEAR() runs on every row
+SELECT LoanId FROM dbo.Loan WHERE YEAR(SettledOn) = 2026;
+
+-- sargable: the column is left alone
+SELECT LoanId FROM dbo.Loan
+WHERE SettledOn >= '20260101' AND SettledOn < '20270101';`,
+   bonus:["Implicit conversions are the sneaky version: an NVARCHAR parameter compared with a VARCHAR column can turn a seek into a scan. Look for a CONVERT_IMPLICIT warning in the plan.",
+     "`CAST(SettledOn AS date) = @Day` is a known exception: SQL Server (2008+) can still seek using a computed range, although the row estimate can be poorer.",
+     "`LIKE 'smi%'` (wildcard only at the end) is sargable. `ISNULL(Col, 0) = 0` is not, so write `(Col = 0 OR Col IS NULL)` instead."],
+   wrong:"Sargable means there is an index on the column.",
+   wrongWhy:"The index can exist and still be ignored. Sargability is about how the condition is written, not whether an index is there.",
+   links:['sargable', 'indexing', 'plans']},
+  {id:'j-join', lv:'junior', tp:'query',
+   q:"What is the difference between INNER JOIN and LEFT JOIN, and does it matter whether a filter goes in ON or WHERE?",
+   chk:"Whether you know a WHERE filter on the right-hand table can quietly turn a LEFT JOIN into an INNER JOIN.",
+   a:"An INNER JOIN keeps only rows that match on both sides. A LEFT JOIN keeps every row from the left table, and fills the right-hand columns with NULL where there is no match. So “every loan, with its cleared payments if it has any” is `Loan LEFT JOIN Payment`. For a LEFT JOIN, where the filter goes matters. A condition on the right table inside ON decides which rows get matched, so loans with no cleared payments still appear. The same condition in WHERE runs after the join, the NULL rows fail it, and those loans vanish, so you have quietly written an INNER JOIN. For an INNER JOIN, ON and WHERE give the same result.",
+   sql:`SELECT l.LoanId, p.Amount
+FROM dbo.Loan AS l
+LEFT JOIN dbo.Payment AS p
+       ON p.LoanId = l.LoanId
+      AND p.Status = 'Cleared';  -- in ON: loans with no cleared payment stay
+-- moving p.Status = 'Cleared' to WHERE would drop those loans`,
+   bonus:["`LEFT JOIN ... WHERE p.LoanId IS NULL` finds loans with no payments (an anti-join). `NOT EXISTS` says the same thing more clearly and can never duplicate rows.",
+     "The optimizer notices when WHERE rejects NULLs from the right table, and really does turn the LEFT JOIN into an INNER JOIN in the plan.",
+     "A join can multiply rows: one loan with three payments becomes three rows, which matters before you SUM anything that belongs to the loan."],
+   wrong:"ON and WHERE are interchangeable, it is just style.",
+   wrongWhy:"That is only true for INNER JOIN. For an outer join, a right-table filter in WHERE removes the unmatched rows the LEFT JOIN was meant to keep.",
+   links:['joins', 'nulls', 'semijoins']},
+  {id:'j-having', lv:'junior', tp:'query',
+   q:"What is the difference between WHERE and HAVING?",
+   chk:"Whether you know the logical order a query runs in.",
+   a:"WHERE filters individual rows before they are grouped. HAVING filters whole groups after GROUP BY has run and the totals exist. That is why `WHERE COUNT(*) > 10` is an error: when WHERE runs, there are no counts yet. The logical order is FROM, WHERE, GROUP BY, HAVING, SELECT, then ORDER BY. So “brokers with more than 10 loans settled in 2026” puts the date in WHERE and the count in HAVING. Filters that do not need an aggregate belong in WHERE, so fewer rows reach the grouping step.",
+   sql:`SELECT BrokerId, COUNT(*) AS Loans
+FROM dbo.Loan
+WHERE SettledOn >= '20260101' AND SettledOn < '20270101'  -- rows
+GROUP BY BrokerId
+HAVING COUNT(*) > 10;                                      -- groups`,
+   bonus:["SELECT runs after WHERE and HAVING, so you cannot use a SELECT alias in them, but you can in ORDER BY.",
+     "The optimizer often moves a HAVING condition on a grouping column down to WHERE for you, but writing it in WHERE says what you mean.",
+     "HAVING without GROUP BY treats the whole result as one group: `SELECT COUNT(*) FROM dbo.Loan HAVING COUNT(*) > 0` returns one row or none."],
+   wrong:"HAVING is just WHERE for queries that have a GROUP BY.",
+   wrongWhy:"They run at different steps. A plain row filter in HAVING still works, but it groups rows you were going to throw away anyway.",
+   links:['order', 'patterns']},
+  {id:'j-null', lv:'junior', tp:'query',
+   q:"Why does `WHERE MiddleName = NULL` return no rows, even when some middle names are NULL?",
+   chk:"Whether you understand three-valued logic: TRUE, FALSE and UNKNOWN.",
+   a:"NULL means “unknown”, not empty and not zero. Comparing anything with an unknown value gives UNKNOWN rather than TRUE, and that includes NULL = NULL, because two unknown middle names are not known to be the same. WHERE keeps only rows where the condition is TRUE, so every UNKNOWN row is dropped. The right test is `IS NULL` or `IS NOT NULL`. The same logic explains other traps: `Amount + NULL` is NULL, and `NOT IN` against a list that contains a NULL returns no rows at all. In SQL Server 2022+ you can write `IS [NOT] DISTINCT FROM` to compare two values while treating two NULLs as equal.",
+   sql:`SELECT BorrowerId FROM dbo.Borrower WHERE MiddleName = NULL;   -- always 0 rows
+SELECT BorrowerId FROM dbo.Borrower WHERE MiddleName IS NULL;  -- correct`,
+   bonus:["A UNIQUE constraint in SQL Server allows only one NULL. For “unique when filled in”, use a filtered unique index with `WHERE Col IS NOT NULL`.",
+     "GROUP BY, DISTINCT and UNION treat NULLs as equal to each other, even though `=` does not.",
+     "`COUNT(*)` counts rows, `COUNT(Col)` skips NULLs, and SUM and AVG ignore NULLs, so an average can be over fewer rows than you think."],
+   wrong:"NULL is the same as an empty string or zero.",
+   wrongWhy:"NULL is the absence of a value. An empty string and 0 are real values that compare normally; NULL compares as UNKNOWN.",
+   links:['nulls', 'semijoins']},
+  {id:'j-exists', lv:'junior', tp:'query',
+   q:"EXISTS or IN: which should you use, and is one faster?",
+   chk:"Whether you know the NOT IN + NULL trap, rather than folklore about speed.",
+   a:"Both ask “is there at least one matching row?”, which is called a semi-join. For the positive versions, `IN (subquery)` and `EXISTS` usually get the same plan in SQL Server, so pick whichever reads best. The real difference is in the negative versions. If the subquery behind `NOT IN` returns even one NULL, the condition is UNKNOWN for every row and you get nothing back. `NOT EXISTS` does not have that problem, so it is my default for questions like “loans with no payment”. Both also beat a plain JOIN for this job, because a JOIN returns one row per match and can duplicate loans.",
+   sql:`-- loans with no payment yet: NULL-safe
+SELECT l.LoanId
+FROM dbo.Loan AS l
+WHERE NOT EXISTS (SELECT 1 FROM dbo.Payment AS p WHERE p.LoanId = l.LoanId);`,
+   bonus:["What you select inside EXISTS does not matter: `SELECT 1`, `SELECT *` and `SELECT NULL` behave the same, because only existence is checked.",
+     "A huge literal list like `IN (1, 2, ... 5000)` slows compiling; pass the values as a table-valued parameter or temp table and use EXISTS or a join against it.",
+     "EXISTS can stop at the first matching row for each outer row, which is why it fits “does any exist?” questions."],
+   wrong:"EXISTS is always faster than IN.",
+   wrongWhy:"For positive checks the optimizer normally builds the same plan. The difference that bites is correctness: NOT IN with a NULL returns nothing.",
+   links:['semijoins', 'nulls', 'joins']},
+  {id:'j-inject', lv:'junior', tp:'app',
+   q:"How do you prevent SQL injection?",
+   chk:"Whether you know parameters are the fix, and that stored procedures alone are not.",
+   a:"SQL injection happens when user input is glued into a SQL string, so the input can change the command itself. If search-box text is pasted straight into the query, a user can type `x'; DROP TABLE dbo.Loan; --` and the quote ends the string early, so the rest runs as code. The fix is parameters: the SQL text stays fixed and the input travels separately as a value, so it can never be read as code. In app code that means command parameters or the ORM’s normal queries; in T-SQL dynamic SQL it means `sp_executesql` with a parameter list. Table and column names cannot be parameters, so I check them against a whitelist and wrap them in `QUOTENAME`. On top of that, the app’s login gets only the permissions it needs, so even a mistake cannot drop a table.",
+   sql:`DECLARE @sql NVARCHAR(MAX) =
+    N'SELECT LoanId, Amount FROM dbo.Loan WHERE BrokerId = @BrokerId;';
+EXEC sp_executesql @sql, N'@BrokerId INT', @BrokerId = @BrokerId;`,
+   bonus:["A stored procedure that builds dynamic SQL by concatenation is just as injectable as app code. What protects you is parameters, not where the SQL lives.",
+     "Escaping quotes by hand (doubling them) is fragile; truncation and nested dynamic SQL create edge cases, so do not rely on it.",
+     "ORMs are safe until someone uses a raw-SQL method with concatenated input. In EF Core, `FromSqlRaw` with concatenation is injectable, while interpolated `FromSqlInterpolated` (or `FromSql` in EF Core 7+) parameterises for you."],
+   wrong:"We only use stored procedures, so we are safe.",
+   wrongWhy:"Only if every procedure uses parameters all the way down. A procedure that concatenates input into dynamic SQL is still injectable.",
+   links:['security', 'dynamic', 'appcode']},
+  {id:'j-m2m', lv:'junior', tp:'design',
+   q:"A loan can have several borrowers, and a borrower can have several loans. How do you design that?",
+   chk:"Whether you reach for a junction table, and put the relationship’s own data on it.",
+   a:"That is a many-to-many relationship, and it needs a third table, `LoanBorrower`, with one row per loan-and-borrower pair. It holds `LoanId` and `BorrowerId`, each a foreign key to its parent table, and the pair is the primary key, so the same person cannot be added to a loan twice. Facts about the relationship itself, like the borrower’s role (primary, co-borrower, guarantor), live on this table, because they belong to neither the loan nor the person alone. I also add an index that starts with `BorrowerId`, because the primary key only helps when you start from the loan. Columns like `Borrower1Id` and `Borrower2Id` on Loan break the day a loan has three borrowers.",
+   sql:`CREATE TABLE dbo.LoanBorrower (
+    LoanId     INT         NOT NULL REFERENCES dbo.Loan (LoanId),
+    BorrowerId INT         NOT NULL REFERENCES dbo.Borrower (BorrowerId),
+    Role       VARCHAR(20) NOT NULL,
+    CONSTRAINT PK_LoanBorrower PRIMARY KEY (LoanId, BorrowerId)
+);
+CREATE INDEX IX_LoanBorrower_Borrower ON dbo.LoanBorrower (BorrowerId, LoanId);`,
+   bonus:["SQL Server does not index foreign key columns for you. Without that second index, “all loans for this borrower” scans, and deleting a borrower checks LoanBorrower slowly.",
+     "“Exactly one primary borrower per loan” can be enforced with a filtered unique index: `CREATE UNIQUE INDEX UX_OnePrimary ON dbo.LoanBorrower (LoanId) WHERE Role = 'Primary'`.",
+     "A CHECK constraint or a small lookup table on Role stops typos like 'Gurantor' from inventing a fourth kind of borrower."],
+   wrong:"Store the borrower IDs in a comma-separated column on Loan.",
+   wrongWhy:"You lose foreign keys, indexes and simple joins, and every query has to split strings. One row per pair is the relational answer.",
+   links:['modelling', 'integrity', 'mindset']},
+  {id:'j-window', lv:'junior', tp:'query',
+   q:"What is the difference between a window function and GROUP BY?",
+   chk:"Whether you know a window function keeps every row while still seeing its group.",
+   a:"GROUP BY collapses each group into one row, so you get one line per loan with its total, and the individual payments are gone. A window function, written with OVER, calculates across a set of related rows but keeps every row. So I can list every payment and show, next to it, the loan’s total paid or a running balance. `PARTITION BY` says which rows belong together, like GROUP BY does, and `ORDER BY` inside OVER sets the order for running totals and rankings. `ROW_NUMBER()` is the classic use: number each loan’s payments newest first, then keep row 1 to get the latest payment per loan.",
+   sql:`SELECT LoanId, PaidOn, Amount,
+       SUM(Amount) OVER (PARTITION BY LoanId ORDER BY PaidOn
+                         ROWS UNBOUNDED PRECEDING) AS PaidSoFar,
+       ROW_NUMBER() OVER (PARTITION BY LoanId ORDER BY PaidOn DESC) AS NewestFirst
+FROM dbo.Payment;`,
+   bonus:["With ORDER BY but no frame, the default frame is RANGE UNBOUNDED PRECEDING, which gives payments on the same date the same running total and is often slower. Write ROWS explicitly.",
+     "Window functions run after WHERE, so you cannot filter on them directly; wrap the query in a CTE and filter `WHERE NewestFirst = 1` outside it.",
+     "Running totals (ORDER BY inside OVER for SUM) need SQL Server 2012+; ROW_NUMBER and RANK have existed since 2005."],
+   wrong:"A window function is just a faster GROUP BY.",
+   wrongWhy:"They answer different questions. GROUP BY gives one row per group; a window function keeps the detail rows and adds group-level numbers to each.",
+   links:['windows', 'patterns', 'ctes']},
+  {id:'j-temp', lv:'junior', tp:'perf',
+   q:"When would you use a temp table (#temp) instead of a table variable (@table)?",
+   chk:"Whether you know the real difference is statistics, not memory versus disk.",
+   a:"Both live in tempdb, so the idea that a table variable is “in memory” is a myth. The big difference is that a #temp table gets column statistics and can be indexed freely, so the optimizer knows roughly how many rows and which values are inside. A table variable has no column statistics, and before SQL Server 2019 it was usually estimated at one row, which leads to bad plans when it really holds 50,000 loans. So I use a table variable for small sets, like a handful of IDs, and a #temp table for anything large or joined to big tables. One handy quirk: a table variable keeps its rows after a ROLLBACK, which is useful for logging what went wrong.",
+   sql:`CREATE TABLE #Arrears (LoanId INT PRIMARY KEY, DaysLate INT);  -- has statistics
+DECLARE @Picked TABLE (LoanId INT PRIMARY KEY);                  -- no column statistics`,
+   bonus:["SQL Server 2019+ (compatibility level 150) has table variable deferred compilation: the plan uses the real row count at first execution, but there are still no column statistics.",
+     "Table-valued parameters are table variables, which is how app code passes a list of IDs into a procedure in one call.",
+     "#temp tables can cause recompiles as their row counts change; that is usually a good trade for accurate plans."],
+   wrong:"Table variables live in memory, so they are always faster.",
+   wrongWhy:"Both use tempdb. With many rows, the table variable’s missing statistics often make it the slower choice.",
+   links:['tempdata', 'statistics', 'cardinality']},
+
+  /* ===== Mid ===== */
+  {id:'m-tx', lv:'mid', tp:'tx',
+   q:"Walk me through a transaction that records a payment safely. What do XACT_ABORT and TRY/CATCH add?",
+   chk:"Whether you know a plain BEGIN TRAN does not roll back on most errors by itself.",
+   a:"Recording a payment is two writes: insert the Payment row and reduce the Loan balance, and they must both happen or neither. So I wrap them in a transaction. But by default many runtime errors only fail the one statement, and the transaction carries on and can commit half the work. `SET XACT_ABORT ON` makes almost any runtime error roll back the whole transaction and stop the batch. TRY/CATCH lets me handle the error: in CATCH I roll back if a transaction is still open, then `THROW` so the caller still sees the original error. XACT_ABORT also covers client timeouts, where the app cancels the call and CATCH never runs at all.",
+   sql:`SET XACT_ABORT ON;
+BEGIN TRY
+    BEGIN TRAN;
+        INSERT dbo.Payment (LoanId, Amount) VALUES (@LoanId, @Amount);
+        UPDATE dbo.Loan SET Balance = Balance - @Amount WHERE LoanId = @LoanId;
+    COMMIT;
+END TRY
+BEGIN CATCH
+    IF @@TRANCOUNT > 0 ROLLBACK;
+    THROW;  -- re-raise the original error
+END CATCH;`,
+   bonus:["`XACT_STATE()` returns -1 when the transaction is doomed and can only be rolled back; check it rather than trying to commit after an error.",
+     "Nested BEGIN TRAN is not real nesting: an inner COMMIT only lowers @@TRANCOUNT, and any ROLLBACK undoes everything back to the outermost BEGIN TRAN.",
+     "Some errors skip CATCH at the same level, such as compile errors and a missing table found at run time. THROW (2012+) re-raises the original error number; RAISERROR raises a new one."],
+   wrong:"Anything inside BEGIN TRAN rolls back automatically if there is an error.",
+   wrongWhy:"Without XACT_ABORT ON, many errors only cancel the failing statement. The rest of the transaction runs on and can COMMIT, leaving half a payment.",
+   links:['transactions', 'errors', 'procs']},
+  {id:'m-iso', lv:'mid', tp:'tx',
+   q:"Explain the isolation levels, and what Read Committed Snapshot Isolation (RCSI) changes.",
+   chk:"Whether you understand blocking and row versions, and why NOLOCK is not the fix.",
+   a:"Isolation levels decide how much one transaction sees of another’s unfinished work, and how much they block each other. SQL Server’s default, READ COMMITTED, uses shared locks, so a report reading a loan waits while a payment is updating it. REPEATABLE READ and SERIALIZABLE hold locks longer for stronger guarantees, while READ UNCOMMITTED (NOLOCK) reads unfinished, dirty data. RCSI is a database setting that keeps READ COMMITTED but reads the last committed version of a row instead of waiting for the lock. Readers stop blocking writers and writers stop blocking readers, which removes a lot of everyday blocking. Writers still block writers, so two updates to the same loan still queue.",
+   sql:`-- needs a moment with no other sessions in the database
+ALTER DATABASE LoanDb SET READ_COMMITTED_SNAPSHOT ON WITH ROLLBACK IMMEDIATE;`,
+   bonus:["RCSI gives each statement a consistent view. SNAPSHOT isolation gives the whole transaction one view, and a conflicting update fails with error 3960 instead of overwriting.",
+     "Row versions live in tempdb, or in the database’s own persistent version store when Accelerated Database Recovery is on (SQL Server 2019+), so watch that space and long-running transactions.",
+     "Azure SQL Database has RCSI on by default; on-premises SQL Server does not."],
+   wrong:"Just add WITH (NOLOCK) to stop the blocking.",
+   wrongWhy:"NOLOCK reads uncommitted data and can skip or double-count rows while pages move. It trades blocking for wrong answers; RCSI removes the blocking without that.",
+   links:['locking', 'transactions', 'deadlocks']},
+  {id:'m-dead', lv:'mid', tp:'tx',
+   q:"What causes a deadlock, and how do you fix one?",
+   chk:"Whether you can read the cycle and fix the cause, not just retry blindly.",
+   a:"A deadlock is two sessions each holding a lock the other one needs, so neither can ever finish. For example, one procedure updates Loan then Payment, while another updates Payment then Loan; each grabs its first table and waits forever for the second. SQL Server’s deadlock monitor spots the cycle, picks a victim, rolls it back and returns error 1205. To fix it, I first get the deadlock graph, which the built-in system_health Extended Events session already records. Then the usual cures: touch tables in the same order everywhere, keep transactions short, and add indexes so statements lock fewer rows. The app should also retry the whole transaction on 1205, because some rare deadlocks cannot be designed away.",
+   sql:`-- deadlock graphs already captured by the system_health session
+SELECT CAST(event_data AS XML) AS DeadlockGraph
+FROM sys.fn_xe_file_target_read_file('system_health*.xel', NULL, NULL, NULL)
+WHERE object_name = 'xml_deadlock_report';`,
+   bonus:["The victim is the session with the lowest DEADLOCK_PRIORITY; if they tie, SQL Server picks the one that is cheapest to roll back.",
+     "A classic hidden one is the key-lookup deadlock: a reader holds the nonclustered index row and wants the clustered row, while a writer holds the clustered row and wants to update the index. A covering index removes it.",
+     "For read-then-update patterns, taking `UPDLOCK` on the first read stops two sessions both reading and then both trying to upgrade their locks."],
+   wrong:"Deadlocks are just slow blocking, so raise the timeout.",
+   wrongWhy:"Blocking ends when the blocker finishes; a deadlock never would. SQL Server kills a victim within seconds, so a longer timeout changes nothing.",
+   links:['deadlocks', 'locking', 'xevents']},
+  {id:'m-plan', lv:'mid', tp:'perf',
+   q:"How do you read an execution plan? What do you look for first?",
+   chk:"Whether you can go from a plan to a likely fix, not just name the operators.",
+   a:"I get the actual plan, not only the estimated one, so I can compare estimated rows with actual rows on each operator. I read it right to left, following the data from where it is read to where it is returned, and watch the thick arrows, because they show where lots of rows flow. A big gap between estimated and actual rows is the first clue: the optimizer planned for 10 rows, got 200,000, and every choice after that is wrong. Then I look for scans of big tables where I expected seeks, and Key Lookups that run thousands of times, which mean the index found the rows but had to go back to the clustered index for missing columns. Warnings matter too: implicit conversions, spills to tempdb and missing-index hints. The fix often follows directly: cover the lookup with INCLUDE, make the filter sargable, or fix the bad estimate.",
+   sql:`SET STATISTICS IO, TIME ON;  -- reads and CPU per statement, in the Messages tab
+-- then in SSMS: Include Actual Execution Plan (Ctrl+M) and run the query`,
+   bonus:["Cost percentages are estimates even in an actual plan, so the “80%” operator is not always the slow one. Trust actual rows, executions and reads more.",
+     "A scan is not automatically bad: reading most of a small table is cheaper than thousands of seeks and lookups. A Key Lookup is fine for 10 rows and terrible for 100,000.",
+     "SQL Server 2019+ can keep the last actual plan for each query (database scoped setting `LAST_QUERY_PLAN_STATS`, read with `sys.dm_exec_query_plan_stats`), handy when you cannot rerun the query."],
+   wrong:"Find the operator with the highest cost percentage: that is the problem.",
+   wrongWhy:"Those percentages are the optimizer’s guesses. When the estimate is wrong, which is often why the query is slow, the percentages are wrong too.",
+   links:['plans', 'indexing', 'cardinality']},
+  {id:'m-stats', lv:'mid', tp:'perf',
+   q:"What are statistics and cardinality estimation, and why do they matter?",
+   chk:"Whether you know plans are built on row-count guesses, and where those guesses come from.",
+   a:"Before running a query, the optimizer has to guess how many rows each step will return; that guess is cardinality estimation. It uses statistics: a histogram of up to 200 steps describing how a column’s values are spread, plus density figures about how unique they are. If statistics say the status 'Arrears' has 50 loans, it picks a seek and nested loops; if there are really 400,000, that plan is a disaster. Statistics are created and updated automatically, but only after enough rows change, so a big overnight load can leave them stale. When estimates are off, I update statistics, sometimes WITH FULLSCAN, and look for filters the optimizer cannot estimate well, like functions on columns, local variables and table variables.",
+   sql:`DBCC SHOW_STATISTICS ('dbo.Loan', 'IX_Loan_Status') WITH HISTOGRAM;
+UPDATE STATISTICS dbo.Loan IX_Loan_Status WITH FULLSCAN;`,
+   bonus:["From SQL Server 2016 (compatibility level 130) the auto-update threshold for big tables drops from 20% + 500 rows to roughly the square root of 1,000 × rows, so large tables refresh far more often.",
+     "The cardinality estimator was rewritten in SQL Server 2014 (compatibility level 120). If a plan changes after a compatibility upgrade, `USE HINT ('FORCE_LEGACY_CARDINALITY_ESTIMATION')` on one query shows whether the new estimator is the cause.",
+     "An index rebuild updates that index’s statistics with a full scan, but not column statistics; a reorganise updates none."],
+   wrong:"The optimizer counts the rows each time the query runs.",
+   wrongWhy:"Counting would cost as much as running the query. It estimates from statistics, which can be stale or too coarse, and a wrong guess means a wrong plan.",
+   links:['statistics', 'cardinality', 'plans']},
+  {id:'m-n1', lv:'mid', tp:'app',
+   q:"What is the N+1 query problem, and how do you spot and fix it with an ORM?",
+   chk:"Whether you think in round trips, not just single-query speed.",
+   a:"N+1 is when the app runs one query to fetch a list, then one more query for each item in it. Showing 200 loans with each loan’s broker name becomes 1 query for the loans plus 200 for the brokers, usually because of lazy loading. Each query is fast on its own, so nothing looks slow in the database, but 201 network round trips add up to seconds. I spot it in the ORM’s SQL logging or an Extended Events trace: the same query shape repeated hundreds of times with different IDs. The fix is to fetch everything in one or two queries: eager-load with `Include`, or better, project just the columns the page needs with `Select` into a DTO.",
+   sql:`-- what the database sees with lazy loading: 1 + N round trips
+SELECT LoanId, BrokerId, Amount FROM dbo.Loan WHERE Status = 'Open';
+SELECT Name FROM dbo.Broker WHERE BrokerId = @p0;  -- repeated 200 times
+
+-- what one projection sends instead
+SELECT l.LoanId, l.Amount, b.Name
+FROM dbo.Loan AS l
+JOIN dbo.Broker AS b ON b.BrokerId = l.BrokerId
+WHERE l.Status = 'Open';`,
+   bonus:["Eager-loading several collections in one query can cause a cartesian explosion (loans × payments × fees); EF Core 5+ has `AsSplitQuery()` to load them in separate queries.",
+     "Projection also avoids loading tracked entities you never update; add `AsNoTracking()` for read-only lists.",
+     "N+1 also hides in plain loops in service code that call the database once per item, not only in lazy-loaded properties."],
+   wrong:"Add an index, the database is slow.",
+   wrongWhy:"Each query is already fast. The time goes on hundreds of round trips, so the fix is fewer queries, not faster ones.",
+   links:['orm', 'appcode', 'triage']},
+  {id:'m-soft', lv:'mid', tp:'design',
+   q:"Soft delete or a history table: how do you choose?",
+   chk:"Whether you see that they answer different questions, and that both have costs.",
+   a:"Soft delete means setting a flag like `IsDeleted` or `DeletedOn` instead of removing the row, so a borrower deleted by mistake can be brought back. Its cost is that every query, report and join must remember to skip deleted rows, and unique rules need a filtered index so a deleted borrower’s email can be used again. A history table answers a different question: what did this row look like before, and when did it change? Soft delete only shows the final state, not that the loan’s rate changed three times. For history, system-versioned temporal tables (SQL Server 2016+) keep every old version automatically and let you query `FOR SYSTEM_TIME AS OF` a moment in time. Often you want both: soft delete for “undo”, temporal history for audit.",
+   sql:`CREATE UNIQUE INDEX UX_Borrower_Email
+ON dbo.Borrower (Email)
+WHERE IsDeleted = 0;  -- unique among live borrowers only
+
+-- temporal table: the loan as it was at the end of June (times are UTC)
+SELECT LoanId, Rate FROM dbo.Loan
+FOR SYSTEM_TIME AS OF '2026-06-30T23:59:59' WHERE LoanId = 1001;`,
+   bonus:["Privacy laws can require personal data to be really erased; a soft-deleted row, or its temporal history, may still count as keeping it.",
+     "Hide deleted rows in one place, such as a view or a Row-Level Security filter predicate (2016+), rather than trusting every query to remember.",
+     "Temporal tables record when a row changed, not who changed it; add a ModifiedBy column if you need the who."],
+   wrong:"Soft delete gives us an audit trail.",
+   wrongWhy:"It records that a row is gone, not what changed before or who changed it. An audit needs history.",
+   links:['retention', 'history', 'integrity']},
+  {id:'m-deploy', lv:'mid', tp:'ops',
+   q:"What makes a deployment script idempotent, and why does it matter?",
+   chk:"Whether your scripts survive being run twice by a pipeline.",
+   a:"An idempotent script gives the same end result whether it runs once or ten times. Pipelines retry, people rerun scripts after a half-failed deploy, and the same script runs on dev, test and production, which may each be in a different state. So every change is guarded: add a column only if it is missing, and insert a seed row only if its code is missing. For procedures, views, functions and triggers, `CREATE OR ALTER` (SQL Server 2016 SP1+) does it in one statement, and `DROP ... IF EXISTS` (2016+) handles removals. I prove it in CI by running the script twice against a copy and checking the second run changes nothing.",
+   sql:`IF NOT EXISTS (SELECT 1 FROM INFORMATION_SCHEMA.COLUMNS
+               WHERE TABLE_SCHEMA = 'dbo' AND TABLE_NAME = 'Loan'
+                 AND COLUMN_NAME = 'SettledOn')
+    ALTER TABLE dbo.Loan ADD SettledOn DATE NULL;
+
+IF NOT EXISTS (SELECT 1 FROM dbo.LoanStatus WHERE Code = 'ARR')
+    INSERT dbo.LoanStatus (Code, Name) VALUES ('ARR', 'In arrears');`,
+   bonus:["A column added in a script cannot be used later in the same batch, because the batch compiles before the column exists; put a GO between them or use dynamic SQL.",
+     "Key seed data on a natural code, not an IDENTITY value, because identity values differ between environments.",
+     "Pair each deploy script with a rollback script that is idempotent too, so you can back out even after a partial run."],
+   wrong:"Idempotent means it has a rollback script.",
+   wrongWhy:"Rollback is about undoing; idempotent is about rerunning safely. You need both, but they are different things.",
+   links:['deploy', 'schemachange', 'testing']},
+  {id:'m-lost', lv:'mid', tp:'tx',
+   q:"What is a lost update, and how does ROWVERSION help?",
+   chk:"Whether you know transactions alone do not stop two users overwriting each other.",
+   a:"Two staff open the same loan. Ana changes the rate and saves; a minute later Ben, whose screen still shows the old rate, changes the address and saves the whole row, putting the old rate back. Nobody gets an error, and Ana’s change is simply gone. Under READ COMMITTED the read locks are released straight away, so wrapping each save in a transaction does not help. The usual fix is optimistic concurrency: a `ROWVERSION` column changes automatically on every update, the screen remembers the value it loaded, and the UPDATE only succeeds if it still matches. If no row was updated, someone else got there first, and the user reloads instead of overwriting.",
+   sql:`UPDATE dbo.Loan
+SET Rate = @NewRate
+WHERE LoanId = @LoanId
+  AND RowVer = @RowVerFromScreen;
+IF @@ROWCOUNT = 0
+    THROW 50040, 'Someone else changed this loan. Reload and try again.', 1;`,
+   bonus:["ROWVERSION is a database-wide counter stored as 8 bytes of binary, not a date or time; it only tells you the row changed.",
+     "In EF Core, mark the column with `[Timestamp]` or `IsRowVersion()` and a conflict throws `DbUpdateConcurrencyException`.",
+     "For short server-side read-modify-write, either do it in one statement (`SET Balance = Balance - @Amount`) or read WITH (UPDLOCK) inside the transaction so a second session waits."],
+   wrong:"Put both saves in transactions and it cannot happen.",
+   wrongWhy:"Each save is atomic, but the read happened minutes earlier on screen. The transaction cannot know the data changed in between.",
+   links:['lostupdates', 'locking', 'orm']},
+  {id:'m-total', lv:'mid', tp:'query',
+   q:"A report’s total is wrong. How do you debug it?",
+   chk:"Whether you have a method, and know the usual suspects: join fan-out, NULLs and date boundaries.",
+   a:"First I make it small: pick one loan or broker where the total is wrong, and get the right answer by hand or from another source. Then I rebuild the query step by step, checking the row count after each join. The most common cause is fan-out: joining Loan to both Payment and Fee multiplies rows, so for a loan with 3 payments and 2 fees, every payment is counted twice. Next I check NULLs, because SUM and `COUNT(Col)` skip them and `Amount + NULL` is NULL, and LEFT versus INNER joins that drop rows. Then the filters: BETWEEN on a datetime column often misses most of the last day, and integer division throws away decimals. The fix for fan-out is to total each child table first, then join the totals.",
+   sql:`SELECT l.LoanId, p.Paid, f.Fees
+FROM dbo.Loan AS l
+LEFT JOIN (SELECT LoanId, SUM(Amount) AS Paid FROM dbo.Payment GROUP BY LoanId) AS p
+       ON p.LoanId = l.LoanId
+LEFT JOIN (SELECT LoanId, SUM(Amount) AS Fees FROM dbo.Fee GROUP BY LoanId) AS f
+       ON f.LoanId = l.LoanId;`,
+   bonus:["Running `EXCEPT` both ways between the old and new query proves the fix changes only the rows you meant.",
+     "Adding up money in FLOAT gives rounding drift; money belongs in DECIMAL.",
+     "Turn the reproduction into a test with the known-good number, so the bug cannot quietly come back."],
+   wrong:"Add DISTINCT until the number looks right.",
+   wrongWhy:"DISTINCT hides the fan-out instead of fixing it, and `SUM(DISTINCT Amount)` also drops real repeat payments of the same amount.",
+   links:['debugging', 'joins', 'nulls']},
+
+  /* ===== Senior ===== */
+  {id:'s-sniff', lv:'senior', tp:'perf',
+   q:"What is parameter sniffing, and what are your options when it goes wrong?",
+   chk:"Whether you know it is normally good, and can pick a fix and explain its cost.",
+   a:"When a procedure compiles, SQL Server looks at, or sniffs, the parameter values of that first call and builds a plan for them. The plan is cached and reused for every later call, which saves compile time and is usually good. It goes wrong when data is skewed: if the first call is for a broker with 3 loans, the cached plan uses a seek and lookups, and then the big broker with 400,000 loans gets the same plan and crawls. Typical symptoms are “fast for me, slow for them” and a sudden change after a restart or statistics update. My options: `OPTION (RECOMPILE)` on the statement for rarely run queries, `OPTIMIZE FOR` a typical value, forcing a known-good plan in Query Store, or splitting the code into separate paths for big and small cases. SQL Server 2022 (compatibility level 160) adds Parameter Sensitive Plan optimization, which can cache several plans for one query depending on the parameter value.",
+   sql:`SELECT LoanId, Amount
+FROM dbo.Loan
+WHERE BrokerId = @BrokerId
+OPTION (RECOMPILE);  -- fresh plan every call: costs CPU, so only for rarely run queries`,
+   bonus:["Copying the parameter into a local variable gives an “average” plan from the density figures, the same idea as `OPTIMIZE FOR UNKNOWN`; it swaps the bad case for a mediocre one.",
+     "Clearing the plan cache or restarting “fixes” it by luck, throws away every other good plan, and destroys the evidence.",
+     "Query Store shows the same query with several plans and their timings side by side, which is the quickest proof that it is sniffing."],
+   wrong:"Parameter sniffing is a bug, so turn it off everywhere.",
+   wrongWhy:"Reusing plans is what keeps CPU down, and most queries benefit. You fix the few skewed ones on purpose.",
+   links:['sniffing', 'querystore', 'statistics']},
+  {id:'s-slow', lv:'senior', tp:'perf',
+   q:"How would you find the slowest queries on a server?",
+   chk:"Whether you know the tools, and that “slowest” has more than one meaning.",
+   a:"First I ask what slow means: the longest single run, the highest average, or the biggest total, because a 20 ms query run a million times a day can cost more than one 30-second report. Query Store (SQL Server 2016+, on by default for new databases from 2022) is my first stop: it keeps query text, plans and runtime stats over time, so I can see top consumers and queries that regressed. Without it, `sys.dm_exec_query_stats` lists CPU, reads and duration for plans currently in the cache, but it empties on restart and loses plans that were evicted. For what is slow right now, `sys.dm_exec_requests` shows running queries, what they are waiting on, and who blocks whom. Then I check wait statistics to see what the whole server waits on, such as disk, locks or CPU.",
+   sql:`SELECT TOP (10)
+       qs.total_worker_time / 1000 AS total_cpu_ms,
+       qs.execution_count,
+       qs.total_elapsed_time / qs.execution_count / 1000 AS avg_ms,
+       SUBSTRING(st.text, 1, 200) AS query_text
+FROM sys.dm_exec_query_stats AS qs
+CROSS APPLY sys.dm_exec_sql_text(qs.sql_handle) AS st
+ORDER BY qs.total_worker_time DESC;`,
+   bonus:["These DMVs measure time in microseconds; divide by 1,000 for milliseconds.",
+     "Extended Events with a duration filter captures slow statements with very little overhead; SQL Profiler and SQL Trace are deprecated.",
+     "Rank by CPU or reads, not only duration: duration includes time spent blocked behind someone else."],
+   wrong:"Run Profiler on production for a day.",
+   wrongWhy:"Profiler is deprecated and can add heavy overhead to a busy server. Query Store and Extended Events give the same answers far more cheaply.",
+   links:['triage', 'querystore', 'xevents']},
+  {id:'s-rename', lv:'senior', tp:'ops',
+   q:"How do you rename a column with zero downtime?",
+   chk:"Whether you know expand/contract, and that old and new app versions run at the same time.",
+   a:"A plain `sp_rename` instantly breaks every running copy of the app, every procedure and every report that still uses the old name. During a rolling deploy, old and new app versions run side by side, so for a while both names must work. So I do it in steps, called expand and contract. Expand: add the new column, keep both in sync (the app writes both, or a trigger copies), and backfill old rows in small batches. Then release app code that reads the new column, and once nothing uses the old one, contract: stop writing it and drop it in a later release. It takes several deploys, but no single step is a breaking change.",
+   sql:`ALTER TABLE dbo.Borrower ADD MobilePhone VARCHAR(20) NULL;  -- expand (old name: Phone)
+
+WHILE 1 = 1  -- backfill in small batches
+BEGIN
+    UPDATE TOP (4000) dbo.Borrower
+    SET MobilePhone = Phone
+    WHERE MobilePhone IS NULL AND Phone IS NOT NULL;
+    IF @@ROWCOUNT = 0 BREAK;
+END;
+-- releases later, when nothing reads Phone any more:
+-- ALTER TABLE dbo.Borrower DROP COLUMN Phone;`,
+   bonus:["Batches below about 5,000 rows avoid lock escalation to a whole-table lock, which would block the live app.",
+     "Adding a NOT NULL column with a constant default is a metadata-only, instant change in Enterprise edition (SQL Server 2012+); in other editions it rewrites every row.",
+     "A view or synonym can give old code the old name for a while, but it is a crutch; schedule the contract step or it never happens."],
+   wrong:"Run sp_rename at 2 am when nobody is using it.",
+   wrongWhy:"The app still asks for the old name at 9 am. A rename is only safe once nothing references the old name, which is exactly what expand/contract arranges.",
+   links:['schemachange', 'deploy', 'batching']},
+  {id:'s-outbox', lv:'senior', tp:'app',
+   q:"When a loan is approved you must save it and publish a “LoanApproved” message. How do you make that reliable?",
+   chk:"Whether you see the dual-write problem and know the outbox pattern.",
+   a:"The trap is the dual write: SQL Server and the message broker are two systems, and you cannot commit both together. If the app saves and then crashes before publishing, the approval exists but nobody hears about it; if it publishes first and the save fails, other systems act on an approval that never happened. The outbox pattern fixes this by writing the message into an `Outbox` table in the same database transaction as the approval, so either both rows commit or neither does. A separate relay process reads unsent outbox rows, publishes them and marks them sent. Delivery is then at-least-once, because the relay can crash after publishing but before marking. So consumers must handle duplicates, usually by remembering message IDs they have already processed.",
+   sql:`SET XACT_ABORT ON;
+BEGIN TRAN;
+    UPDATE dbo.Loan SET Status = 'Approved' WHERE LoanId = @LoanId;
+    INSERT dbo.Outbox (MessageId, Type, Payload)
+    VALUES (NEWID(), 'LoanApproved', @Payload);
+COMMIT;  -- both rows, or neither`,
+   bonus:["Several relay workers can share the table safely with `WITH (UPDLOCK, READPAST, ROWLOCK)`, so each claims different rows without blocking the others.",
+     "Ordering usually matters per loan, not globally; publish one loan’s messages in sequence, and delete or archive sent rows on a schedule.",
+     "Change Data Capture can play the relay role, reading new outbox rows from the transaction log instead of polling the table."],
+   wrong:"Wrap the save and the publish in one distributed transaction.",
+   wrongWhy:"Most modern brokers cannot join a SQL Server transaction, and distributed transactions are slow and fragile. The outbox gets the same safety from one local transaction.",
+   links:['outbox', 'transactions', 'contracts']},
+  {id:'s-denorm', lv:'senior', tp:'design',
+   q:"When would you denormalise a design?",
+   chk:"Whether you normalise by default, and denormalise only with evidence and a plan to keep copies in sync.",
+   a:"I start normalised, because a fact stored once cannot disagree with itself: a borrower’s address lives in one row, not on every loan. I denormalise only when a real, measured read problem cannot be fixed with indexes or a better query. A common case is storing `CurrentBalance` on Loan instead of adding up millions of Payment rows on every screen load. The price is that two places now hold the same truth, so I update both in the same transaction as each payment, and add a reconciliation job that flags any loan where they drift apart. Before doing it by hand, I consider an indexed view, which SQL Server keeps in sync automatically, or a separate reporting copy.",
+   sql:`CREATE VIEW dbo.LoanPaidTotal WITH SCHEMABINDING AS
+SELECT LoanId, SUM(Amount) AS Paid, COUNT_BIG(*) AS PaymentCount
+FROM dbo.Payment          -- Amount must be NOT NULL to SUM it in an indexed view
+GROUP BY LoanId;
+GO
+CREATE UNIQUE CLUSTERED INDEX UX_LoanPaidTotal ON dbo.LoanPaidTotal (LoanId);`,
+   bonus:["The optimizer only uses indexed views automatically in Enterprise edition; in other editions, query the view WITH (NOEXPAND).",
+     "Values that must be frozen in time, like the interest rate at settlement, are not denormalisation: “the rate on that day” is a different fact and belongs on the record.",
+     "Heavy reporting often wants a separate star schema or columnstore copy, rather than denormalising the tables the app writes to all day."],
+   wrong:"Joins are slow, so flatten everything into one wide table.",
+   wrongWhy:"Joins on indexed keys are cheap. A wide table copies facts everywhere, and every copy is another chance for the numbers to disagree.",
+   links:['modelling', 'mindset', 'ctes']},
+  {id:'s-backup', lv:'senior', tp:'ops',
+   q:"Design a backup strategy for the loan database. What are RPO and RTO?",
+   chk:"Whether you start from business needs, and whether you test restores.",
+   a:"RPO, the recovery point objective, is how much data the business can afford to lose, measured in time: “at most 15 minutes of payments”. RTO, the recovery time objective, is how long it can be down while we restore: “back within an hour”. Those two numbers drive the design. For a 15-minute RPO the database uses the FULL recovery model, with a weekly full backup, daily differentials and log backups every 15 minutes or less, all copied off the server. To restore, you apply the full, the latest differential and every log backup since, and `STOPAT` can stop just before someone’s accidental DELETE. The step people skip is testing: a backup is only proven once you have restored it, timed it against the RTO, and run DBCC CHECKDB on the result.",
+   sql:`RESTORE DATABASE LoanDb FROM DISK = 'LoanDb_full.bak' WITH NORECOVERY;
+RESTORE DATABASE LoanDb FROM DISK = 'LoanDb_diff.bak' WITH NORECOVERY;
+RESTORE LOG LoanDb FROM DISK = 'LoanDb_1415.trn' WITH NORECOVERY;
+RESTORE LOG LoanDb FROM DISK = 'LoanDb_1430.trn'
+    WITH STOPAT = '2026-12-24T14:27:00', RECOVERY;  -- just before the bad DELETE`,
+   bonus:["Take a tail-log backup before restoring over a damaged database, or you lose the transactions since the last log backup.",
+     "An Availability Group or replica is not a backup: a bad DELETE reaches every copy within seconds.",
+     "Back up WITH CHECKSUM. RESTORE VERIFYONLY checks the file is readable, but only a real restore proves you can recover."],
+   wrong:"We have an Availability Group, so we do not need backups.",
+   wrongWhy:"High availability protects against a server dying, not against mistakes or corruption, which are copied to every replica.",
+   links:['backup', 'ha', 'agentjobs']},
+  {id:'s-part', lv:'senior', tp:'design',
+   q:"When does table partitioning help, and when does it not?",
+   chk:"Whether you know partitioning is mainly a data-management tool, not a speed switch.",
+   a:"Partitioning splits one big table, say `Payment`, into pieces by a column such as the payment month, using a partition function and scheme, while queries still see a single table. Its biggest wins are in managing data: you can switch an old month out to an archive table almost instantly, empty a single partition, and rebuild indexes one partition at a time. Queries that filter on the partition column can skip partitions they do not need, which is called partition elimination. But queries that do not filter on that column may get slower, because they have to look in every partition. Unique indexes must include the partition column, and indexes must be aligned with the partitions for switching to work. For a slow OLTP query, a good index almost always beats partitioning.",
+   sql:`CREATE PARTITION FUNCTION pfPaymentMonth (DATE)
+AS RANGE RIGHT FOR VALUES ('20260101', '20260201', '20260301');
+
+CREATE PARTITION SCHEME psPaymentMonth
+AS PARTITION pfPaymentMonth ALL TO ([PRIMARY]);`,
+   bonus:["Partitioning is available in every edition from SQL Server 2016 SP1; before that it needed Enterprise.",
+     "`TRUNCATE TABLE ... WITH (PARTITIONS (n))` (2016+) empties one partition instantly. SPLIT and MERGE only empty partitions, or SQL Server moves rows one by one with heavy logging.",
+     "Statistics stay table-wide (incremental statistics, 2014+, only make updating them cheaper), so the optimizer still has one 200-step histogram for the whole table."],
+   wrong:"Partitioning makes every query faster because it reads smaller pieces.",
+   wrongWhy:"Only queries that filter on the partition column skip pieces. Others check every partition and can get slower.",
+   links:['partitioning', 'retention', 'indexing']},
+  {id:'s-cstore', lv:'senior', tp:'perf',
+   q:"When would you use a columnstore index?",
+   chk:"Whether you know it is for scanning and totalling many rows, not single-row lookups.",
+   a:"A normal rowstore index keeps whole rows together; a columnstore stores each column separately, compressed, in groups of up to about a million rows. A report like “total paid per month for the last five years” then reads only the few columns it needs, the data often compresses around ten times, and SQL Server processes it in batch mode, many rows at a time. So a clustered columnstore suits big, mostly append-only tables like payment history or a reporting copy. It is poor at single-row lookups and frequent updates: an update is a delete plus an insert, and small inserts wait in an uncompressed delta store until there are enough rows. For live reporting on a busy OLTP table, an updatable nonclustered columnstore (SQL Server 2016+) can sit next to the normal indexes.",
+   sql:`CREATE CLUSTERED COLUMNSTORE INDEX CCI_PaymentHistory
+ON dbo.PaymentHistory;`,
+   bonus:["Rowgroups hold up to 1,048,576 rows; bulk loads of 102,400 rows or more go straight into compressed rowgroups, smaller loads go to the delta store.",
+     "Segment elimination skips rowgroups whose min/max values cannot match, so loading data in date order makes date filters much faster.",
+     "SQL Server 2019+ (compatibility level 150, Enterprise edition) can use batch mode on ordinary rowstore tables too, so some reports speed up without any columnstore."],
+   wrong:"Put a columnstore on every table, it compresses better.",
+   wrongWhy:"Columnstores are slow at the single-row reads and updates an OLTP app does all day. Use them where queries scan and total lots of rows.",
+   links:['columnstore', 'indexing', 'partitioning']},
+  {id:'s-compat', lv:'senior', tp:'ops',
+   q:"How do you upgrade SQL Server and the database compatibility level safely?",
+   chk:"Whether you separate the engine upgrade from the optimizer change, and keep a way back.",
+   a:"I treat them as two separate changes. The engine upgrade comes first: a restored or upgraded database keeps its old compatibility level, so queries keep the old optimizer behaviour. Before raising the level, I turn on Query Store and let it collect a baseline of normal workload, ideally a full business cycle including month-end. Then I raise the level, for example to 160 for SQL Server 2022, and watch Query Store’s regressed-queries report. Any query that got slower can have its old plan forced straight away while I fix it properly. If many queries regress because of the new cardinality estimator, the database scoped setting `LEGACY_CARDINALITY_ESTIMATION = ON` is a targeted fallback, rather than going back a whole level.",
+   sql:`ALTER DATABASE LoanDb SET QUERY_STORE = ON;
+-- collect a baseline at the OLD level, then:
+ALTER DATABASE LoanDb SET COMPATIBILITY_LEVEL = 160;  -- SQL Server 2022
+-- one query regressed? pin its old plan while you fix it
+EXEC sp_query_store_force_plan @query_id = 42, @plan_id = 7;`,
+   bonus:["Levels map to versions: 130 = 2016, 140 = 2017, 150 = 2019, 160 = 2022, 170 = 2025.",
+     "Automatic tuning (`FORCE_LAST_GOOD_PLAN`, 2017+) can force the previous plan for you when Query Store detects a regression.",
+     "Test the app as well as the queries: some behaviour changes and deprecations are tied to the level too."],
+   wrong:"Upgrade the server and set the newest compatibility level on the same night.",
+   wrongWhy:"Then you cannot tell engine problems from optimizer regressions, and you have no baseline to compare against or old plan to force.",
+   links:['querystore', 'cardinality', 'timeline']},
+  {id:'s-night', lv:'senior', tp:'perf',
+   q:"A loan page was fine yesterday and is slow today. Walk me through it.",
+   chk:"Whether you work from evidence, in order, instead of guessing or restarting things.",
+   a:"First I scope it: is it one page or everything, all users or one broker, and when exactly did it start? Then I ask what changed: a deployment, a data load, an index or statistics job, a configuration change. Next I check whether the time is in the database at all, using the app’s timings, because the page might be slow from an API call or an N+1 pattern. If it is the database, I find the page’s query in Query Store and compare its plans and runtimes for yesterday and today; a new plan points to parameter sniffing, changed statistics or a new release. I also check `sys.dm_exec_requests` for blocking and waits right now. If a known-good plan exists, forcing it buys time, then I fix the root cause and remove the force.",
+   sql:`-- right now: who is running, waiting or blocked?
+SELECT r.session_id, r.blocking_session_id, r.wait_type, r.wait_time,
+       r.total_elapsed_time, SUBSTRING(t.text, 1, 200) AS query_text
+FROM sys.dm_exec_requests AS r
+CROSS APPLY sys.dm_exec_sql_text(r.sql_handle) AS t
+WHERE r.session_id <> @@SPID;`,
+   bonus:["Do not restart the server or clear the plan cache first: it might make things fast again by accident, and it destroys the evidence you needed.",
+     "Change one thing at a time and measure, so you know which fix actually worked.",
+     "Afterwards, write down the cause and add an alert or a test, so the same problem is caught before users notice next time."],
+   wrong:"Restart SQL Server, that usually fixes it.",
+   wrongWhy:"It empties the cache, kills sessions and resets the DMVs. If it helps, you still do not know why, and the problem will come back.",
+   links:['triage', 'querystore', 'perfcases', 'mysteries']},
+  /* ===== v25 additions: new ids appended so saved grades for the first 30 still load ===== */
+  /* ----- Junior ----- */
+  {id:'j-pkuq', lv:'junior', tp:'design',
+   q:"What is the difference between a primary key and a unique constraint?",
+   chk:"Whether you know both enforce uniqueness and can explain the NULL, count and clustering differences.",
+   a:"Both stop duplicate values, and both are enforced by a unique index behind the scenes. A table has exactly one primary key, its columns can never be NULL, and it is the main identity of the row that other tables point to with foreign keys. A table can have many unique constraints, and in SQL Server a unique column allows one NULL, because NULLs count as equal for uniqueness. In a loan system, `LoanId` is the primary key, while `LoanNumber`, the human-friendly number printed on letters, gets a unique constraint so a duplicate number can never be issued. By default the primary key creates a clustered index and a unique constraint creates a nonclustered one, but you can change either. I use the primary key for the narrow, stable surrogate key and unique constraints for the business keys people actually type.",
+   sql:`CREATE TABLE dbo.Loan (
+    LoanId     INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_Loan PRIMARY KEY,
+    LoanNumber VARCHAR(20) NOT NULL CONSTRAINT UQ_Loan_LoanNumber UNIQUE,
+    Amount     DECIMAL(19,4) NOT NULL
+);`,
+   bonus:["Need many NULLs but unique real values, like an optional `TaxFileNumber`? Use a filtered unique index (2008+): `CREATE UNIQUE INDEX UX_Borrower_TFN ON dbo.Borrower (TaxFileNumber) WHERE TaxFileNumber IS NOT NULL`.",
+     "A foreign key can reference a unique constraint as well as a primary key.",
+     "Uniqueness also helps the optimizer: it knows a lookup on that column returns at most one row."],
+   wrong:"A unique constraint is just a primary key that allows NULLs.",
+   wrongWhy:"It allows only one NULL, a table can have many of them, and it is not the row’s main identity. The difference is about role as well as NULLs.",
+   links:['integrity', 'modelling', 'indexing']},
+  {id:'j-types', lv:'junior', tp:'design',
+   q:"Which data types would you use for money amounts and for dates in a loan table?",
+   chk:"Whether you avoid FLOAT for money and know the difference between DATE, DATETIME and DATETIME2.",
+   a:"For money I use `DECIMAL`, for example `DECIMAL(19,4)` for loan amounts and `DECIMAL(9,6)` for interest rates, because it stores exact decimal values. `FLOAT` and `REAL` are approximate binary numbers, so cents can drift and totals stop matching to the cent. The `MONEY` type is exact too, but it keeps only four decimal places in intermediate maths, so a division followed by a multiplication can round early. A settlement date has no time, so it is a `DATE` (SQL Server 2008+), which takes just 3 bytes. For a moment in time, like when a payment was received, I use `DATETIME2` (2008+) rather than the old `DATETIME`, which only stores time in steps of about 3 milliseconds. I store those moments in UTC, or use `DATETIMEOFFSET` if the offset matters, and convert to local time in the app.",
+   sql:`CREATE TABLE dbo.Payment (
+    PaymentId   INT IDENTITY(1,1) PRIMARY KEY,
+    LoanId      INT NOT NULL,
+    Amount      DECIMAL(19,4) NOT NULL,   -- exact
+    DueDate     DATE NOT NULL,            -- no time part
+    ReceivedUtc DATETIME2(3) NULL         -- a moment, in UTC
+);`,
+   bonus:["`SELECT CAST(0.1 AS FLOAT) + CAST(0.2 AS FLOAT)` is not exactly 0.3, which is why FLOAT totals drift.",
+     "Filter dates with a half-open range (`>= '20260101' AND < '20270101'`) so rows late on the last day are never lost to a time part.",
+     "`DATETIME2(0)` or `DATETIME2(3)` is 6 or 7 bytes instead of 8 for the default `(7)`, so pick only the precision you need."],
+   wrong:"Use FLOAT for amounts because it is the most precise number type.",
+   wrongWhy:"FLOAT has a huge range, but it is approximate: many decimal fractions like 0.1 cannot be stored exactly, so sums of payments drift.",
+   links:['types', 'dates']},
+  {id:'j-union', lv:'junior', tp:'query',
+   q:"What is the difference between UNION and UNION ALL?",
+   chk:"Whether you know UNION removes duplicates, what that costs, and when you actually want it.",
+   a:"Both stack the rows of two queries into one result, and both need the same number of columns with compatible types. `UNION` then removes duplicate rows, which means SQL Server has to sort or hash the whole combined result to find them. `UNION ALL` simply appends the second result to the first and keeps every row, so it is cheaper and starts returning rows sooner. If I list borrowers from current loans and archived loans, a person in both lists appears twice with `UNION ALL` and once with `UNION`. My default is `UNION ALL` when the two halves cannot overlap or when duplicates are real data, like two identical payments on the same day. I use `UNION` only when I genuinely want distinct rows, and I leave a comment saying so.",
+   sql:`-- every payment, live and archived: duplicates are real, keep them
+SELECT LoanId, Amount, PaidOn FROM dbo.Payment
+UNION ALL
+SELECT LoanId, Amount, PaidOn FROM archive.Payment;`,
+   bonus:["Column names come from the first query, and one `ORDER BY` at the very end sorts the combined result.",
+     "`UNION` treats two NULLs as equal when removing duplicates, unlike `=` in a WHERE clause.",
+     "`INTERSECT` and `EXCEPT` are the other set operators: rows in both results, and rows in the first but not the second."],
+   wrong:"UNION ALL is just the newer, faster version of UNION.",
+   wrongWhy:"They give different answers whenever duplicates exist. Swapping one for the other changes the result, not just the speed.",
+   links:['setops']},
+  {id:'j-cte', lv:'junior', tp:'query',
+   q:"CTE, temp table or subquery: how do you choose?",
+   chk:"Whether you know a CTE is not stored anywhere and when saving rows into a temp table pays off.",
+   a:"A subquery and a CTE are just ways of writing a query: SQL Server folds them into the main statement and optimises the whole thing as one. A CTE is mainly for readability, because it gives a step a name, and it is the only one of the three that can be recursive. It is not cached, so if I reference a CTE twice, that work is usually done twice. A temp table (`#temp`) is different, because it really stores the rows in tempdb, gets its own statistics and can be indexed. So for a report that first finds this month’s arrears loans and then joins that small set to five other tables, I load the set into a `#temp` once, which also gives the optimizer an accurate row count for later steps. For a simple one-step filter, a CTE or subquery is fine and avoids the extra write.",
+   sql:`-- CTE: a named step, folded into one query
+WITH Arrears AS (
+    SELECT LoanId FROM dbo.Loan WHERE DaysPastDue > 30
+)
+SELECT a.LoanId, b.FullName
+FROM Arrears AS a
+JOIN dbo.LoanBorrower AS lb ON lb.LoanId = a.LoanId
+JOIN dbo.Borrower AS b ON b.BorrowerId = lb.BorrowerId;
+
+-- temp table: stored once, has statistics, reusable
+SELECT LoanId INTO #Arrears FROM dbo.Loan WHERE DaysPastDue > 30;`,
+   bonus:["A recursive CTE stops after 100 levels by default; `OPTION (MAXRECURSION n)` changes that, and 0 means no limit.",
+     "A CTE lives only for the one statement straight after it; a temp table lasts until the procedure or session ends.",
+     "Splitting a monster query into temp-table steps often fixes bad estimates, because each step starts from real row counts."],
+   wrong:"A CTE runs once and caches its result, like a temp table.",
+   wrongWhy:"SQL Server does not materialise CTEs. Referencing one three times can mean three runs of that part of the plan.",
+   links:['ctes', 'tempdata']},
+  {id:'j-proc', lv:'junior', tp:'app',
+   q:"What are the pros and cons of stored procedures?",
+   chk:"Whether you can give a balanced view instead of repeating “procedures are always faster”.",
+   a:"A stored procedure is a named, saved T-SQL program that the app calls with parameters. On the plus side, the app account can be given `EXECUTE` on the procedure without direct rights on the tables, parameters make SQL injection much harder, and a multi-step job like recording a payment runs in one round trip. Plans are cached and reused, and the database team can tune a query without redeploying the app. On the minus side, business logic ends up split between C# and T-SQL, procedures need their own source control, deployment and tests, and T-SQL is a weak language for complex rules. They are also not compiled in advance: the plan is built on the first run, so they get parameter sniffing like any parameterised query. I use procedures for data-heavy, set-based work and as a security boundary, and keep rich business rules in the app.",
+   sql:`CREATE OR ALTER PROCEDURE dbo.Payment_Record
+    @LoanId INT, @Amount DECIMAL(19,4)
+AS
+BEGIN
+    SET NOCOUNT, XACT_ABORT ON;
+    INSERT dbo.Payment (LoanId, Amount, ReceivedUtc)
+    VALUES (@LoanId, @Amount, SYSUTCDATETIME());
+END;
+GO
+GRANT EXECUTE ON dbo.Payment_Record TO LoanApp;  -- no table rights needed`,
+   bonus:["The EXECUTE-only trick works through ownership chaining: when the procedure and tables have the same owner, table permissions are not checked. Dynamic SQL inside the procedure breaks the chain.",
+     "`CREATE OR ALTER` (SQL Server 2016 SP1+) makes procedure deploys idempotent.",
+     "Parameterised SQL sent through `sp_executesql` also gets plan reuse, so plan caching alone is not a reason to choose procedures."],
+   wrong:"Stored procedures are precompiled, so they are always faster than queries from the app.",
+   wrongWhy:"The plan is compiled on first execution and cached, the same as for parameterised queries. Speed comes from the query, not the wrapper.",
+   links:['procs', 'security', 'sniffing']},
+  {id:'j-nolock', lv:'junior', tp:'tx',
+   q:"A teammate adds WITH (NOLOCK) to every query to stop blocking. Is that OK?",
+   chk:"Whether you know NOLOCK can return wrong data, not just slightly stale data.",
+   a:"`NOLOCK` is the same as the `READ UNCOMMITTED` isolation level: the query reads without taking shared locks, so it does not wait for writers. The price is correctness. It can read a payment that another transaction later rolls back, so a report shows money that never arrived. Worse, while pages are splitting or moving it can skip rows or read the same row twice, so a loan book total can be wrong even when no transaction fails, and occasionally the query stops with error 601. In a loan system people make decisions from those numbers, so that is a real risk. The better fix for readers waiting on writers is Read Committed Snapshot Isolation (RCSI, 2005+), which gives readers the last committed version of each row without blocking and without dirty reads. I would also ask why the writes hold locks so long, such as a missing index or a long transaction.",
+   sql:`-- readers stop waiting for writers, and still see only committed data
+ALTER DATABASE LoanDb SET READ_COMMITTED_SNAPSHOT ON
+    WITH ROLLBACK IMMEDIATE;  -- needs a quiet moment: rolls back other sessions`,
+   bonus:["RCSI keeps row versions in tempdb (or inside the database when Accelerated Database Recovery is on, 2019+), so watch the version store size.",
+     "`NOLOCK` still takes a schema-stability lock, so it can still be blocked by schema changes such as an offline index rebuild.",
+     "If you truly need it, keep it to rough monitoring queries, never money totals or data used in a decision."],
+   wrong:"NOLOCK just means the data might be a second or two out of date.",
+   wrongWhy:"Stale would be fine. NOLOCK can show changes that are later rolled back, and can miss or double-count rows.",
+   links:['locking', 'transactions']},
+  {id:'j-fk', lv:'junior', tp:'design',
+   q:"What does a foreign key do, and does it slow the database down?",
+   chk:"Whether you know the real cost of foreign keys and the one index they nearly always need.",
+   a:"A foreign key says every value in a child column must exist in the parent table, so a `Payment` can never point at a `LoanId` that does not exist. SQL Server checks it on every insert or update of the child, and on every delete or key change in the parent. The check on insert is cheap, because it is a seek on the parent’s primary key. The expensive part is the other direction: deleting a loan means looking for payments with that `LoanId`, and SQL Server does not create an index on the foreign key column for you. Without one, every parent delete scans the whole child table. So I add an index on the child’s foreign key column, and in exchange I get data I can trust. Trusted foreign keys can even make queries faster, because the optimizer can skip a join it knows cannot remove rows.",
+   sql:`ALTER TABLE dbo.Payment ADD CONSTRAINT FK_Payment_Loan
+    FOREIGN KEY (LoanId) REFERENCES dbo.Loan (LoanId);
+
+-- SQL Server does not create this for you
+CREATE INDEX IX_Payment_LoanId ON dbo.Payment (LoanId);`,
+   bonus:["A foreign key added or re-enabled `WITH NOCHECK` is untrusted (`is_not_trusted = 1` in `sys.foreign_keys`), so the optimizer stops relying on it; fix it with `WITH CHECK CHECK CONSTRAINT`.",
+     "Join elimination needs a trusted foreign key and, for an inner join, a NOT NULL child column.",
+     "Dropping foreign keys “for speed” trades a tiny cost on writes for orphan rows that someone must clean up later."],
+   wrong:"Foreign keys slow everything down, so leave them out and check in the app.",
+   wrongWhy:"The app cannot see other apps, scripts and manual fixes, and races between two requests slip through. The cost is small when the child column is indexed.",
+   links:['integrity', 'indexing']},
+  /* ----- Mid ----- */
+  {id:'m-log', lv:'mid', tp:'ops',
+   q:"How does the transaction log work, and why does it keep growing?",
+   chk:"Whether you know what stops log space being reused and why shrinking is not the fix.",
+   a:"Every change is written to the transaction log before the data pages are changed on disk; this is write-ahead logging, and it is what makes rollback and crash recovery possible. The log is used like a ring: once the records in one part are no longer needed, that part can be reused, which is called truncation. In the FULL recovery model, log records are kept until a log backup has copied them, so a database in FULL with no log backups grows forever. Other things also hold the log, such as one long open transaction, like a forgotten `BEGIN TRAN` in a query window, or one giant delete of old payments. I ask SQL Server directly with `log_reuse_wait_desc`, which names the reason. Then I fix the cause, for example log backups every 15 minutes or batching the big delete. Shrinking only treats the symptom: the file grows again, and work pauses each time it grows.",
+   sql:`SELECT name, recovery_model_desc, log_reuse_wait_desc
+FROM sys.databases
+WHERE name = 'LoanDb';
+-- LOG_BACKUP: take log backups. ACTIVE_TRANSACTION: find the open one`,
+   bonus:["Log files cannot use instant file initialization, so each growth is zero-filled first (SQL Server 2022 makes an exception for growths of up to 64 MB).",
+     "In SIMPLE recovery the log truncates at checkpoints, but you lose point-in-time restore, and a long transaction still grows it.",
+     "`DBCC OPENTRAN` shows the oldest active transaction, and `sys.dm_db_log_space_usage` (2012+) shows how full the log is."],
+   wrong:"The log is growing, so shrink it every night.",
+   wrongWhy:"It grows back, each growth pauses writes while the new space is zeroed, and whatever was holding the log is still there.",
+   links:['backup', 'batching', 'transactions']},
+  {id:'m-api', lv:'mid', tp:'tx',
+   q:"Two apps edit loans through your API. Optimistic or pessimistic concurrency, and how does the API tell a client it lost?",
+   chk:"Whether you can turn a database concurrency idea into a clean API contract.",
+   a:"Pessimistic concurrency locks the row before editing so nobody else can change it, while optimistic concurrency lets everyone edit and checks for a clash at save time. Over HTTP, true pessimistic locking does not work, because you cannot hold a database lock open while a person thinks for five minutes between requests. So for edits I use optimistic: the GET returns the loan’s `ROWVERSION` as an ETag, the client sends it back in an `If-Match` header, and the UPDATE includes it in the WHERE clause. If zero rows were updated, the API returns 412 Precondition Failed (some teams use 409 Conflict), and the client reloads and shows what changed. When clashes must be prevented rather than detected, like an underwriter working one loan for an hour, I use a check-out with `AssignedTo` and `LockedUntil` columns, so an abandoned lock expires by itself. Inside the server, a short read-then-write still uses `UPDLOCK` in one transaction.",
+   sql:`UPDATE dbo.Loan
+SET Status = @Status
+OUTPUT inserted.RowVer          -- the new ETag for the response
+WHERE LoanId = @LoanId
+  AND RowVer = @IfMatch;        -- from the If-Match header
+-- no row returned: send 412, the client reloads`,
+   bonus:["Send the 8-byte rowversion as base64 or hex, and tell clients to treat the ETag as an opaque token.",
+     "`sp_getapplock` gives a named lock for server-side jobs, so two batch runs cannot process the same loan at once.",
+     "Return the current row with the 412, so the client can show a “someone else changed this” screen."],
+   wrong:"Begin a transaction when the user opens the edit screen and commit when they press Save.",
+   wrongWhy:"Locks would be held for minutes, blocking everyone, and a closed browser tab leaves them hanging until the connection dies.",
+   links:['lostupdates', 'locking', 'contracts']},
+  {id:'m-audit', lv:'mid', tp:'design',
+   q:"Design an audit trail for loan changes. What do you capture, and how?",
+   chk:"Whether you think about who, what, when and tamper-resistance, not just copying rows.",
+   a:"First I agree what the auditors need: who changed what, when, from which value to which value, and ideally why. Because the app connects with one shared login, the database cannot see the real user, so the app passes it with `sp_set_session_context` (SQL Server 2016+) and the audit code reads `SESSION_CONTEXT`. Audit rows go to a separate, append-only table: they are written by a trigger or procedure, and the app account has no UPDATE or DELETE rights on it. For a few critical columns like rate and approved amount I log old and new values per column; for the rest, a full row snapshot is enough. I plan for growth from day one, with an index on loan and date and a retention rule agreed with compliance. For tamper evidence on very sensitive data, ledger tables (SQL Server 2022+) add cryptographic proof that history was not edited.",
+   sql:`-- app, at the start of each request:
+EXEC sp_set_session_context @key = N'AppUser', @value = N'ana.lee';
+
+-- inside the AFTER UPDATE trigger on dbo.Loan:
+INSERT audit.LoanChange (LoanId, ChangedBy, ChangedUtc, OldRate, NewRate)
+SELECT d.LoanId, CAST(SESSION_CONTEXT(N'AppUser') AS NVARCHAR(128)),
+       SYSUTCDATETIME(), d.Rate, i.Rate
+FROM deleted AS d
+JOIN inserted AS i ON i.LoanId = d.LoanId
+WHERE EXISTS (SELECT d.Rate EXCEPT SELECT i.Rate);  -- changed, NULL-safe`,
+   bonus:["Temporal tables (2016+) record what changed and when, but not who, so they need a `ModifiedBy` column or a separate audit.",
+     "SQL Server Audit is a different tool: it records security events such as logins, permission changes, or who ran a SELECT on a table.",
+     "Change Data Capture reads changes from the log without triggers; it is in Standard edition since 2016 SP1 and relies on SQL Agent jobs."],
+   wrong:"Add CreatedBy and ModifiedBy columns to the Loan table, and that is our audit.",
+   wrongWhy:"They show only the last change and get overwritten. An audit must keep every change, with the old value.",
+   links:['history', 'triggers', 'security']},
+  {id:'m-json', lv:'mid', tp:'design',
+   q:"When would you store JSON in SQL Server, and when would you not?",
+   chk:"Whether you see JSON as a tool for flexible or raw data, not a way to skip table design.",
+   a:"SQL Server 2016+ can store JSON as text in `NVARCHAR(MAX)` and read it with `JSON_VALUE`, `OPENJSON` and `ISJSON`. I store JSON when the shape is owned by someone else or changes often and I rarely filter on it, such as the raw response from a credit bureau that I keep as evidence. It also suits loosely structured extras, like optional product attributes that differ per lender. I do not store JSON for anything I join on, filter on often, sum, or need a constraint on, such as loan amount, status or borrower id; those belong in real columns with types, foreign keys and indexes. If one field inside the JSON does become a hot filter, I add a computed column with `JSON_VALUE` and index that. I always add `CHECK (ISJSON(Payload) = 1)` so broken text cannot get in.",
+   sql:`CREATE TABLE dbo.BureauResponse (
+    ResponseId INT IDENTITY PRIMARY KEY,
+    BorrowerId INT NOT NULL REFERENCES dbo.Borrower (BorrowerId),
+    Payload    NVARCHAR(MAX) NOT NULL CHECK (ISJSON(Payload) = 1),
+    Score AS CAST(JSON_VALUE(Payload, '$.score') AS INT)   -- computed column
+);
+CREATE INDEX IX_BureauResponse_Score ON dbo.BureauResponse (Score);`,
+   bonus:["A native `json` data type exists in Azure SQL Database and SQL Server 2025; on older versions JSON is just `NVARCHAR` text.",
+     "`JSON_VALUE` returns a single value as `NVARCHAR(4000)`; for objects or arrays use `JSON_QUERY` or `OPENJSON`.",
+     "`FOR JSON PATH` builds JSON from rows, handy when an API wants nested output from one query."],
+   wrong:"Put the whole loan in one JSON column, then we never need schema changes.",
+   wrongWhy:"You lose types, constraints, foreign keys and good indexes, and every query parses text. The schema still exists; it just moved into the app, unchecked.",
+   links:['json', 'modelling']},
+  {id:'m-cascade', lv:'mid', tp:'design',
+   q:"Should your foreign keys use ON DELETE CASCADE?",
+   chk:"Whether you weigh convenience against hidden, large, hard-to-audit deletes.",
+   a:"`ON DELETE CASCADE` makes SQL Server delete the child rows automatically when the parent row is deleted. It is convenient for rows that truly belong to the parent and mean nothing alone, such as the lines of a draft application. For core loan data I usually say no. One innocent `DELETE` of a borrower could silently remove loans, payments and notes, the whole chain runs in one transaction holding locks on every table, and the person deleting may not even know the child tables exist. In lending, records often must be kept for years, so loans are normally closed or soft-deleted, not deleted. I prefer `NO ACTION`, the default, and delete children explicitly in a procedure, so the order and row counts are visible and can be audited. SQL Server also refuses cascades that could form a cycle or reach a table by two paths, which is a hint not to lean on them in complex models.",
+   sql:`-- fine: draft lines mean nothing without their draft
+ALTER TABLE dbo.DraftLine ADD CONSTRAINT FK_DraftLine_Draft
+    FOREIGN KEY (DraftId) REFERENCES dbo.Draft (DraftId)
+    ON DELETE CASCADE;
+
+-- core data: keep the default NO ACTION and delete children on purpose
+DELETE dbo.Payment WHERE LoanId = @LoanId;
+DELETE dbo.Loan    WHERE LoanId = @LoanId;`,
+   bonus:["The two-paths refusal is error 1785: the constraint “may cause cycles or multiple cascade paths”.",
+     "Cascaded deletes fire the child table’s AFTER DELETE triggers, which can surprise people.",
+     "`ON DELETE SET NULL` and `SET DEFAULT` also exist, for optional links like a loan’s referring broker."],
+   wrong:"Always cascade, it keeps the data clean automatically.",
+   wrongWhy:"It keeps it clean by deleting it. One mistaken parent delete can wipe years of payment history with no warning.",
+   links:['integrity', 'retention', 'modelling']},
+  {id:'m-batch', lv:'mid', tp:'ops',
+   q:"You need to delete 50 million old audit rows from a live table. How?",
+   chk:"Whether you protect the log, locks and other users instead of running one giant DELETE.",
+   a:"One single `DELETE` would be one huge transaction: the log must keep all of it until it commits, its locks will likely escalate to a table lock, and cancelling it means an equally long rollback. Instead I delete in small batches with `DELETE TOP`, each batch its own short transaction. Keeping each batch at a few thousand rows stays under the roughly 5,000-lock point where SQL Server tries to escalate to a table lock, so other sessions keep working. I make sure the filter column is indexed, so each batch is a seek rather than a scan from the start of the table. Between batches I pause briefly, and in FULL recovery the regular log backups let the log space be reused. I run it outside busy hours, log progress, and make it safe to stop and restart, because each batch is complete on its own.",
+   sql:`DECLARE @n INT = 1;
+WHILE @n > 0
+BEGIN
+    DELETE TOP (4000) FROM dbo.AuditLog
+    WHERE ChangedUtc < '20200101';   -- needs an index on ChangedUtc
+    SET @n = @@ROWCOUNT;
+    WAITFOR DELAY '00:00:01';        -- let other work in
+END;`,
+   bonus:["If you are deleting most of the table, copying the rows you keep into a new table and swapping names can be far faster.",
+     "With a partitioned table, `TRUNCATE TABLE ... WITH (PARTITIONS (...))` (2016+) or `SWITCH` removes a whole month almost instantly.",
+     "Watch `log_reuse_wait_desc` and blocking while it runs, and be ready to stop it between batches."],
+   wrong:"Run one DELETE overnight; nobody is using it then.",
+   wrongWhy:"Overnight jobs, backups and other time zones still need the table, the log can fill the disk, and a cancel rolls everything back slowly.",
+   links:['batching', 'partitioning', 'locking']},
+  {id:'m-csv', lv:'mid', tp:'ops',
+   q:"How would you load a 5 GB CSV file of loan payments safely?",
+   chk:"Whether you load into a staging area, validate, and only then touch real tables.",
+   a:"I never load straight into the live table. First the file goes into a staging table with loose types, often all `NVARCHAR`, using a bulk tool such as `BULK INSERT`, `bcp`, or `SqlBulkCopy` from C#. On SQL Server 2017+, `BULK INSERT` understands real CSV with `FORMAT = 'CSV'` and quoted fields, and `BATCHSIZE` commits in chunks so the log is not one giant transaction. Then I validate in T-SQL with `TRY_CONVERT` to find bad dates and amounts, check row counts and totals against the sender’s control figures, and flag rows whose `LoanId` does not exist. Only clean rows are inserted or merged into `dbo.Payment`, in batches, by a procedure that is safe to re-run. The rejects go back to the sender as a report, so nothing is silently dropped.",
+   sql:`BULK INSERT stage.PaymentRaw
+FROM 'D:\\Loads\\payments_20261224.csv'   -- path as the SERVER sees it
+WITH (FORMAT = 'CSV', FIRSTROW = 2, FIELDQUOTE = '"',
+      CODEPAGE = '65001', BATCHSIZE = 100000, TABLOCK,
+      MAXERRORS = 50, ERRORFILE = 'D:\\Loads\\payments_errors');
+
+SELECT * FROM stage.PaymentRaw
+WHERE TRY_CONVERT(DECIMAL(19,4), Amount) IS NULL;   -- bad amounts`,
+   bonus:["`BULK INSERT` reads the path from the SQL Server machine, not your laptop, and needs the `ADMINISTER BULK OPERATIONS` permission plus INSERT on the table.",
+     "With `TABLOCK` into an empty table or a heap under SIMPLE or BULK_LOGGED recovery, the load can be minimally logged.",
+     "Store the file name and load time on every staging row, so any payment can be traced back to its source file."],
+   wrong:"Open it in Excel, clean it up, and paste it into the table.",
+   wrongWhy:"Excel stops at 1,048,576 rows, silently changes dates and long numbers, and nothing is validated or repeatable.",
+   links:['batching', 'datafix', 'types']},
+  /* ----- Senior ----- */
+  {id:'s-grant', lv:'senior', tp:'perf',
+   q:"What are memory grants and spills, and how do you fix a query that spills?",
+   chk:"Whether you connect spills and memory waits back to row estimates and row width.",
+   a:"Sorts and hash operations need working memory, and SQL Server reserves it before the query starts, as a memory grant sized from the estimated rows and their estimated width. If it guessed too low, the operator runs out and spills to tempdb, and the actual plan shows a warning on the Sort or Hash Match operator. If it guessed far too high, memory is wasted, and when many queries ask for big grants they queue on `RESOURCE_SEMAPHORE` waits even though the CPU is idle. So the fix usually starts with the estimate: fresh statistics, a sargable filter, or splitting a complex query with a temp table. Width matters too, because the optimizer assumes variable-length columns are half full, so carrying an `NVARCHAR(4000)` notes column through a sort of a million loans inflates the grant. Removing a sort with a supporting index, or selecting fewer columns, often fixes it for good. Memory grant feedback helps on repeat runs: batch mode from SQL Server 2017, row mode from 2019.",
+   sql:`-- who is holding or waiting for a grant right now?
+SELECT session_id, requested_memory_kb, granted_memory_kb,
+       used_memory_kb, wait_time_ms
+FROM sys.dm_exec_query_memory_grants;
+
+-- last resort, per query:
+-- OPTION (MIN_GRANT_PERCENT = 5, MAX_GRANT_PERCENT = 20)`,
+   bonus:["In the actual plan, the root operator’s properties show the grant: desired, granted and maximum used memory.",
+     "SQL Server 2022 adds percentile and persisted grant feedback, so the learned size survives a plan cache flush (persistence needs Query Store).",
+     "The `MIN_GRANT_PERCENT` and `MAX_GRANT_PERCENT` hints (2016+, also 2012 SP3 and 2014 SP2) floor or cap one query, but they hide the estimate problem."],
+   wrong:"The query spills, so give SQL Server more RAM.",
+   wrongWhy:"A grant is sized from the estimate, not from free RAM. More memory does not fix a bad estimate, and huge grants then starve other queries.",
+   links:['spills', 'statistics', 'plans']},
+  {id:'s-tip', lv:'senior', tp:'perf',
+   q:"Your index on Loan(Status) is used for “Arrears” but ignored for “Active”. Why?",
+   chk:"Whether you understand the key-lookup tipping point and when a scan is the right choice.",
+   a:"The index on `Status` holds only the status and the clustered key, so for every matching row SQL Server must do a key lookup into the clustered index to fetch the other columns. Each lookup is a separate random read of a page. For “Arrears”, maybe 2,000 of 4 million loans, a seek plus 2,000 lookups is cheap. For “Active”, maybe 3 million loans, millions of lookups would cost far more than reading the whole table once, so the optimizer correctly chooses a clustered index scan. This switch, the tipping point, comes surprisingly early, often when only a few percent of the rows match, not half. If the “Active” query matters, I make the index covering with `INCLUDE` so no lookups are needed, or accept that a scan is the best plan for a filter that returns most of the table. I do not force the index with a hint, because then every large search pays for millions of lookups.",
+   sql:`-- seek + one key lookup per row: great for few rows, awful for many
+CREATE INDEX IX_Loan_Status ON dbo.Loan (Status);
+
+-- covering: no lookups at any row count
+CREATE INDEX IX_Loan_Status ON dbo.Loan (Status)
+    INCLUDE (BrokerId, Amount, SettledOn)
+    WITH (DROP_EXISTING = ON);`,
+   bonus:["The point depends on pages, not rows: a well-known rule of thumb puts it where the lookups reach roughly a quarter to a third of the table’s page count.",
+     "A filtered index such as `WHERE Status = 'Arrears'` (2008+) stays small and can cover the rare value only.",
+     "Parameter sniffing makes it worse: a plan compiled for “Arrears” and reused for “Active” does millions of lookups."],
+   wrong:"The optimizer made a mistake, so add WITH (INDEX(IX_Loan_Status)) to force it.",
+   wrongWhy:"For a value matching most rows, the scan really is cheaper. Forcing the index makes those searches much slower.",
+   links:['ixstrategy', 'indexing', 'plans']},
+  {id:'s-temporal', lv:'senior', tp:'design',
+   q:"To keep the history of loan rows, would you use temporal tables or triggers?",
+   chk:"Whether you know what temporal tables give for free and what they cannot capture.",
+   a:"System-versioned temporal tables (SQL Server 2016+) keep every previous version of a row in a history table automatically, with period columns that SQL Server fills in. The big win is querying: `FOR SYSTEM_TIME AS OF` shows any loan exactly as it was on a given date, with no custom code to maintain. The engine does the work, so nobody can forget it in a new procedure, and there is no trigger to be disabled by mistake. But temporal tables record when, not who or why, and the times are the UTC start times of the transactions. Triggers give full control: they can save the app user from `SESSION_CONTEXT`, a reason code, only the changed columns, or write to a central audit table. They also cost more to write and test, must handle multi-row updates, and run inside the user’s transaction. For “what did this loan look like on 30 June?” I choose temporal, and for “who changed the rate and why?” I add a trigger or app-side audit on top.",
+   sql:`ALTER TABLE dbo.Loan ADD
+    ValidFrom DATETIME2(3) GENERATED ALWAYS AS ROW START HIDDEN
+        NOT NULL DEFAULT SYSUTCDATETIME(),
+    ValidTo   DATETIME2(3) GENERATED ALWAYS AS ROW END HIDDEN
+        NOT NULL DEFAULT CONVERT(DATETIME2(3), '9999-12-31 23:59:59.999'),
+    PERIOD FOR SYSTEM_TIME (ValidFrom, ValidTo);
+ALTER TABLE dbo.Loan SET (SYSTEM_VERSIONING = ON
+    (HISTORY_TABLE = dbo.LoanHistory));
+
+SELECT * FROM dbo.Loan FOR SYSTEM_TIME AS OF '2026-06-30' WHERE LoanId = 42;`,
+   bonus:["`HISTORY_RETENTION_PERIOD` (2017+) lets SQL Server clean out old history automatically.",
+     "A delete simply ends the row’s history, so it records no “who” unless the app updates `ModifiedBy` just before deleting.",
+     "While versioning is on you cannot TRUNCATE the table or edit history rows, which auditors like."],
+   wrong:"Temporal tables are a full audit trail, so we are done.",
+   wrongWhy:"They show what changed and when, but not who made the change or why. Auditors usually need both.",
+   links:['history', 'triggers', 'retention']},
+  {id:'s-rls', lv:'senior', tp:'app',
+   q:"Several lenders share one database. How do you stop one lender seeing another’s loans?",
+   chk:"Whether you know row-level security, how the tenant reaches the database, and its limits.",
+   a:"Every tenant-owned table gets a `LenderId` column, and the first line of defence is that the app always filters by it. Because one missed WHERE clause is a data breach, I add row-level security (SQL Server 2016+) as a safety net. A security policy attaches a schema-bound inline function as a filter predicate, which SQL Server silently adds to every query on the table, plus block predicates that stop anyone writing a row into another lender’s data. The app tells the database who the tenant is with `sp_set_session_context`, and the predicate compares `LenderId` with `SESSION_CONTEXT(N'LenderId')`. The predicate runs for every row, so `LenderId` should lead the main indexes and the function must stay simple and sargable. Admin and support accounts need a deliberate rule, either an explicit bypass in the function or a separate reporting path.",
+   sql:`CREATE FUNCTION sec.fn_LenderFilter (@LenderId INT)
+RETURNS TABLE WITH SCHEMABINDING
+AS RETURN
+    SELECT 1 AS allowed
+    WHERE @LenderId = CAST(SESSION_CONTEXT(N'LenderId') AS INT);
+GO
+CREATE SECURITY POLICY sec.LenderPolicy
+    ADD FILTER PREDICATE sec.fn_LenderFilter(LenderId) ON dbo.Loan,
+    ADD BLOCK PREDICATE sec.fn_LenderFilter(LenderId) ON dbo.Loan AFTER INSERT
+    WITH (STATE = ON);`,
+   bonus:["RLS is not a full wall: crafted queries can infer hidden values through side channels such as divide-by-zero errors, so it backs up app checks rather than replacing them.",
+     "With connection pooling, set the session context at the start of every request, so a reused connection never carries the previous lender’s value.",
+     "A database per tenant is the alternative: the strongest isolation and easy per-lender restores, but many more databases to deploy and patch."],
+   wrong:"We add WHERE LenderId = @LenderId in the app, so we do not need anything else.",
+   wrongWhy:"That works until one query, report or ad hoc fix forgets it. A database-level safety net catches the mistake before customers do.",
+   links:['security', 'appcode', 'modelling']},
+  {id:'s-review', lv:'senior', tp:'app',
+   q:"How do you review a teammate’s T-SQL pull request?",
+   chk:"Whether you review in a sensible order, correctness and safety first, and do it kindly.",
+   a:"I go in order of how much damage a mistake could do. First correctness: does it return the right rows, can a join multiply rows, are NULLs handled, and is every UPDATE or DELETE filtered by a WHERE clause I can explain. Second safety: transactions with `SET XACT_ABORT ON` and TRY/CATCH, deploy scripts that are idempotent and have a rollback, and no string-built dynamic SQL without parameters. Third performance: sargable filters, no implicit conversions, sensible indexes for new queries, and no row-by-row loops where one set-based statement would do; for anything risky I ask for the actual plan on realistic data. Last come readability and the team style guide, which a formatter should mostly handle. I comment on the code, not the person, explain why with a link, and mark which items must be fixed and which are suggestions.",
+   sql:`-- red flags I look for
+UPDATE dbo.Loan SET Status = 'Closed';                -- no WHERE?
+SELECT * FROM dbo.Loan WHERE YEAR(SettledOn) = 2026;  -- SELECT *, not sargable
+EXEC ('SELECT * FROM dbo.Broker WHERE Code = ''' + @Code + '''');  -- injection`,
+   bonus:["Ask for a test, or at least before-and-after row counts, for every data fix.",
+     "Check that big-table changes come with a plan: online index builds (Enterprise edition), batching, or a maintenance window.",
+     "Say what is good too; reviews that are only criticism teach people to hide code."],
+   wrong:"I check the formatting and naming, then approve.",
+   wrongWhy:"Style matters least. A neatly formatted UPDATE without a WHERE clause still changes every loan.",
+   links:['review', 'styleguide', 'testing']},
+  {id:'s-force', lv:'senior', tp:'perf',
+   q:"Query Store lets you force a plan. What are the risks?",
+   chk:"Whether you treat forcing as a temporary fix with its own failure modes, not a permanent solution.",
+   a:"Plan forcing (SQL Server 2016+) tells SQL Server to always use one plan for a query, which is a great quick fix when a known-good plan regresses. The first risk is that the data keeps changing: the plan that suited 10,000 loans may be terrible for 10 million, and a forced plan cannot adapt. Second, forcing can fail quietly: if the plan needs an index that was dropped or renamed, SQL Server compiles a normal plan and only records the failure in `sys.query_store_plan`. Third, the force is tied to that exact query text and its SET options, so a small text change in the app creates a new query that is not forced at all. Finally, forgotten forces pile up, and nobody remembers why query 42 is pinned. So I record every force with its reason and owner, check `force_failure_count` regularly, and remove the force once the real fix, such as an index or a rewrite, is deployed.",
+   sql:`-- forced plans, and whether forcing is failing
+SELECT p.query_id, p.plan_id, p.force_failure_count,
+       p.last_force_failure_reason_desc
+FROM sys.query_store_plan AS p
+WHERE p.is_forced_plan = 1;
+
+EXEC sp_query_store_unforce_plan @query_id = 42, @plan_id = 7;`,
+   bonus:["Query Store hints (SQL Server 2022+) are a gentler tool: attach a hint like `RECOMPILE` or `MAXDOP 1` to one query without changing app code.",
+     "Automatic tuning with `FORCE_LAST_GOOD_PLAN` (2017+) forces and un-forces plans for you, but still review what it did.",
+     "Query Store is on by default for new databases from SQL Server 2022; on older versions turn it on first, or there is nothing to force."],
+   wrong:"Forcing the good plan fixed it, so we are done.",
+   wrongWhy:"Forcing hides the cause. Data growth, a dropped index or an app change can quietly undo it, and then nobody knows why it regressed again.",
+   links:['querystore', 'sniffing', 'perfcases']}
+];
+
+function ivwLoad(raw){
+  let o;
+  try { o = JSON.parse(raw || '{}'); } catch(e){ return {}; }
+  const out = {};
+  if (!o || typeof o !== 'object' || Array.isArray(o)) return out;
+  IVW_Q.forEach(q => { const g = o[q.id]; if (typeof g === 'string' && Object.prototype.hasOwnProperty.call(IVW_G, g)) out[q.id] = g; });
+  return out;
+}
+function ivwCounts(gr){
+  const c = {nailed:0, partly:0, missed:0, untried:0};
+  IVW_Q.forEach(q => { if (gr[q.id]) c[gr[q.id]]++; else c.untried++; });
+  return c;
+}
+const ivwSumText = c => 'Nailed ' + c.nailed + ' · Partly ' + c.partly + ' · Missed ' + c.missed + ' · ' + c.untried + ' not tried';
+const ivwWeakOf = g => g === 'partly' || g === 'missed';
+// questions matching level + topic; weak = only those graded Partly or Missed
+// sorted Junior, Mid, Senior (stable) because new questions are appended after the first 30
+const IVW_LO = Object.keys(IVW_LV);
+function ivwPool(lv, tp, weak, gr){
+  return IVW_Q.filter(q => (lv === 'all' || q.lv === lv) && (tp === 'all' || q.tp === tp) && (!weak || ivwWeakOf(gr[q.id])))
+    .map((q, i) => [q, i]).sort((x, y) => IVW_LO.indexOf(x[0].lv) - IVW_LO.indexOf(y[0].lv) || x[1] - y[1]).map(x => x[0]);
+}
+// random question; never the previous one while at least 2 remain
+function ivwPick(pool, prevId, rnd){
+  if (!pool.length) return null;
+  const c = pool.length >= 2 ? pool.filter(q => q.id !== prevId) : pool;
+  const r = typeof rnd === 'function' ? rnd() : Math.random();
+  return c[Math.min(c.length - 1, Math.floor(r * c.length))];
+}
+const ivwClockText = s => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+const ivwTx = s => esc(s).replace(/`([^`]+)`/g, '<code>$1</code>');
+const ivwGPill = g => g ? '<span class="pill ' + ({nailed:'good', partly:'hot', missed:'bad'})[g] + '">' + IVW_G[g] + '</span>' : '<span class="pill mute">Not tried</span>';
+const ivwMetaHtml = q => '<span class="pill">' + IVW_LV[q.lv] + '</span><span class="pill mute">' + esc(IVW_TP[q.tp]) + '</span>';
+function ivwGradeBar(id, g){
+  return '<div class="ivw-grade" role="group" aria-label="How did you do?">' + Object.keys(IVW_G).map(k =>
+    '<button type="button" class="ivw-g ivw-g-' + k + '" data-id="' + id + '" data-g="' + k + '" aria-pressed="' + (g === k) + '">' + IVW_G[k] + '</button>').join('') + '</div>';
+}
+function ivwBody(q, g){
+  return '<p class="ivw-chk"><b>What they’re really checking:</b> ' + ivwTx(q.chk) + '</p>'
+    + '<div class="ivw-ans"><h4>Model answer</h4><p>' + ivwTx(q.a) + '</p>'
+    + (q.sql ? '<div class="codewrap"><pre class="code"><code>' + hl(q.sql) + '</code></pre></div>' : '') + '</div>'
+    + '<div class="ivw-bonus"><h4>Bonus points</h4><ul>' + q.bonus.map(b => '<li>' + ivwTx(b) + '</li>').join('') + '</ul></div>'
+    + '<div class="callout bad ivw-wrong"><b>Wrong answer to avoid:</b> “' + ivwTx(q.wrong) + '” ' + ivwTx(q.wrongWhy) + '</div>'
+    + '<p class="ivw-links">Learn it: ' + q.links.map(id => '<a href="#' + id + '">' + esc(IVW_LT[id] || id) + '</a>').join(' · ') + '</p>'
+    + '<div class="ivw-gradebox"><span>How did you do?</span>' + ivwGradeBar(q.id, g) + '</div>';
+}
+
+/* ---------- mock interview: pure logic ---------- */
+const IVW_MN = 5;
+const IVW_ML = {junior:'Junior', mid:'Mid', senior:'Senior', mixed:'Mixed'};
+const IVW_PTS = {nailed:2, partly:1, missed:0};
+const ivwMockPool = lv => IVW_Q.filter(q => lv === 'mixed' || q.lv === lv);
+// n different questions from the level pool (partial Fisher-Yates shuffle)
+function ivwMockDraw(lv, n, rnd){
+  const a = ivwMockPool(lv), r = typeof rnd === 'function' ? rnd : Math.random, k = Math.min(n, a.length);
+  for (let i = 0; i < k; i++){
+    const j = i + Math.min(a.length - 1 - i, Math.floor(r() * (a.length - i)));
+    const t = a[i]; a[i] = a[j]; a[j] = t;
+  }
+  return a.slice(0, k);
+}
+const ivwMockScore = gs => gs.reduce((s, g) => s + (IVW_PTS[g] || 0), 0);
+function ivwMockVerdict(t){
+  if (t >= 9) return {k:'good', label:'Ready', line:'Clear, confident answers. You would hold your own in a real interview at this level.'};
+  if (t >= 6) return {k:'hot', label:'Nearly there', line:'Solid basics. Rework the answers you graded Partly or Missed, then go again.'};
+  return {k:'bad', label:'Keep practising', line:'Read the lessons linked below, then try another round. It gets easier every time.'};
+}
+// lessons behind Partly / Missed answers, no repeats, in question order
+function ivwMockLinks(qs, gs){
+  const out = [];
+  qs.forEach((q, i) => { if (ivwWeakOf(gs[i])) q.links.forEach(id => { if (!out.includes(id)) out.push(id); }); });
+  return out;
+}
+const ivwMockProg = (i, n) => 'Question ' + (i + 1) + ' of ' + n;
+function ivwMockCard(qs, gs, lv){
+  const t = ivwMockScore(gs), v = ivwMockVerdict(t), links = ivwMockLinks(qs, gs);
+  return '<h4 class="ivw-mh" id="ivwMResH" tabindex="-1">Scorecard · ' + IVW_ML[lv] + ' round</h4>'
+    + '<p class="ivw-mtotal"><span class="ivw-mnum">' + t + ' / ' + (qs.length * 2) + '</span><span class="pill ' + v.k + '">' + v.label + '</span></p>'
+    + '<p class="ivw-mverdict">' + esc(v.line) + '</p>'
+    + '<ol class="ivw-mlist">' + qs.map((q, i) => '<li><span class="ivw-sq">' + ivwTx(q.q) + '</span><span class="ivw-mrow">' + ivwGPill(gs[i])
+      + '<span class="ivw-mpts">' + (IVW_PTS[gs[i]] || 0) + ' / 2</span></span></li>').join('') + '</ol>'
+    + '<p class="ivw-links">' + (links.length ? 'Lessons to revisit: ' + links.map(id => '<a href="#' + id + '">' + esc(IVW_LT[id] || id) + '</a>').join(' · ')
+      : 'Nothing to revisit: every answer was Nailed.') + '</p>'
+    + '<p class="note">Scoring: Nailed it = 2, Partly = 1, Missed = 0. 9–10 Ready · 6–8 Nearly there · 5 or less Keep practising.</p>'
+    + '<div class="bench-bar"><button type="button" class="btn" id="ivwMAgain">Try another round</button></div>';
+}
+
+/* ---------- interview practice: UI ---------- */
+const ivwB = $('#ivwB');
+let ivwGr = {};
+const IVW_S = {lv:'all', tp:'all', mode:'practice', weak:false, cur:null, asked:0, tGen:0, tId:0, tStart:0, tk:'p'};
+const IVW_M = {lv:'mixed', qs:[], gs:[], i:0, on:false, done:false};
+// one timer at a time: practice card (ivwT, ivwClock, ...) or mock card (ivwMT, ivwMClock, ...)
+const ivwTE = n => $('#ivw' + (IVW_S.tk === 'm' ? 'M' : '') + n);
+function ivwSave(){ try { localStorage.setItem(IVW_KEY, JSON.stringify(ivwGr)); } catch(e){} }
+function ivwRenderSum(){
+  const c = ivwCounts(ivwGr), w = c.partly + c.missed;
+  $('#ivwSum').textContent = ivwSumText(c);
+  $('#ivwBar').innerHTML = ['nailed', 'partly', 'missed', 'untried'].map(k => c[k] ? '<span class="ivw-b-' + k + '" style="flex-grow:' + c[k] + '"></span>' : '').join('');
+  const wb = $('#ivwWeak');
+  wb.textContent = 'Practise my weak ones (' + w + ')';
+  wb.disabled = !w && !IVW_S.weak;
+}
+function ivwTimerStop(msg){
+  IVW_S.tGen++;
+  if (IVW_S.tId) clearInterval(IVW_S.tId);
+  IVW_S.tId = 0;
+  const b = ivwTE('T');
+  b.textContent = 'Start 60-second timer'; b.setAttribute('aria-pressed', 'false');
+  if (msg !== undefined) ivwTE('TMsg').textContent = msg;
+}
+function ivwTimerUse(k){ if (IVW_S.tk !== k){ ivwTimerStop(); IVW_S.tk = k; } }
+function ivwTimerReset(){
+  ivwTimerStop('');
+  ivwTE('Clock').textContent = ivwClockText(60);
+  ivwTE('Fill').style.width = '100%';
+  ivwTE('Card').classList.remove('ivw-low', 'ivw-ding');
+}
+function ivwTimerStart(){
+  ivwTimerReset();
+  const gen = ++IVW_S.tGen, clock = ivwTE('Clock'), fill = ivwTE('Fill'), card = ivwTE('Card');
+  IVW_S.tStart = Date.now();
+  const b = ivwTE('T');
+  b.textContent = 'Stop timer'; b.setAttribute('aria-pressed', 'true');
+  ivwTE('TMsg').textContent = 'Timer running. Answer out loud, as if the interviewer is listening.';
+  // real clock time, not wait(): reduced motion must not shorten the minute
+  IVW_S.tId = setInterval(() => {
+    if (gen !== IVW_S.tGen) return;
+    const ms = Math.min(60000, Date.now() - IVW_S.tStart), left = Math.ceil((60000 - ms) / 1000);
+    clock.textContent = ivwClockText(left);
+    fill.style.width = ((60000 - ms) / 600).toFixed(1) + '%';
+    card.classList.toggle('ivw-low', left <= 10);
+    if (ms >= 60000){
+      ivwTimerStop('Time! Now open the model answer and compare.');
+      if (!RM) card.classList.add('ivw-ding');
+    }
+  }, 250);
+}
+function ivwElapsedMsg(){
+  const s = Math.min(60, Math.round((Date.now() - IVW_S.tStart) / 1000));
+  return 'You talked for ' + ivwClockText(s) + '.';
+}
+function ivwShowCur(n){
+  ivwTimerUse('p');
+  const q = IVW_S.cur, card = $('#ivwCard');
+  ivwTimerReset();
+  const ans = $('#ivwAns'), sb = $('#ivwShow');
+  ans.hidden = true; ans.innerHTML = '';
+  sb.setAttribute('aria-expanded', 'false'); sb.textContent = 'Show model answer';
+  card.classList.toggle('ivw-empty', !q);
+  if (!q){
+    $('#ivwMeta').innerHTML = '';
+    $('#ivwQ').textContent = IVW_S.weak ? 'No questions graded Partly or Missed match this filter. Grade some first, widen the filter, or switch weak mode off.' : 'No questions match this filter.';
+    $('#ivwPool').textContent = '';
+    return;
+  }
+  IVW_S.asked++;
+  $('#ivwMeta').innerHTML = ivwMetaHtml(q) + ivwGPill(ivwGr[q.id]);
+  $('#ivwQ').innerHTML = ivwTx(q.q);
+  $('#ivwPool').textContent = 'Drawing from ' + n + ' question' + (n === 1 ? '' : 's') + (IVW_S.weak ? ' you graded Partly or Missed' : '') + ' · asked this session: ' + IVW_S.asked;
+}
+function ivwDraw(){
+  const pool = ivwPool(IVW_S.lv, IVW_S.tp, IVW_S.weak, ivwGr);
+  IVW_S.cur = ivwPick(pool, IVW_S.cur && IVW_S.cur.id);
+  ivwShowCur(pool.length);
+}
+function ivwRenderList(){
+  const pool = ivwPool(IVW_S.lv, IVW_S.tp, IVW_S.weak, ivwGr);
+  $('#ivwL').innerHTML = pool.length ? pool.map(q => '<details class="ivw-item" id="ivwI-' + q.id + '"><summary><span class="ivw-sm">' + ivwMetaHtml(q)
+    + '<span class="ivw-gp">' + ivwGPill(ivwGr[q.id]) + '</span></span><span class="ivw-sq">' + ivwTx(q.q) + '</span></summary><div class="ivw-body">'
+    + ivwBody(q, ivwGr[q.id]) + '</div></details>').join('')
+    : '<p class="note">' + (IVW_S.weak ? 'No questions graded Partly or Missed match this filter.' : 'No questions match this filter.') + '</p>';
+}
+/* ---------- mock interview: UI ---------- */
+function ivwMockDots(){
+  $('#ivwMDots').innerHTML = IVW_M.qs.map((q, k) => '<span class="ivw-md ivw-md-' + (IVW_M.gs[k] || (k === IVW_M.i ? 'cur' : 'todo')) + '"></span>').join('');
+}
+function ivwMockShowQ(auto){
+  const q = IVW_M.qs[IVW_M.i], g = IVW_M.gs[IVW_M.i], last = IVW_M.i === IVW_M.qs.length - 1;
+  $('#ivwMRes').hidden = true; $('#ivwMRun').hidden = false;
+  $('#ivwMProg').textContent = ivwMockProg(IVW_M.i, IVW_M.qs.length);
+  ivwMockDots();
+  $('#ivwMMeta').innerHTML = ivwMetaHtml(q);
+  $('#ivwMQ').innerHTML = ivwTx(q.q);
+  const ans = $('#ivwMAns'), sb = $('#ivwMShow'), nx = $('#ivwMNext');
+  ans.hidden = true; ans.innerHTML = '';
+  sb.setAttribute('aria-expanded', 'false'); sb.textContent = 'Show model answer';
+  nx.textContent = last ? 'See scorecard' : 'Next question';
+  nx.disabled = !g; $('#ivwMHint').hidden = !!g;
+  ivwTimerUse('m');
+  if (auto) ivwTimerStart();
+  else { ivwTimerReset(); ivwTE('TMsg').textContent = 'Timer paused while you were away. Start it again when you are ready.'; }
+}
+function ivwMockStart(){
+  IVW_M.qs = ivwMockDraw(IVW_M.lv, IVW_MN); IVW_M.gs = []; IVW_M.i = 0; IVW_M.on = true; IVW_M.done = false;
+  $('#ivwMGo').textContent = 'Start a new round';
+  ivwMockShowQ(true);
+  $('#ivwMQ').focus();
+}
+function ivwMockEnd(){
+  IVW_M.done = true;
+  ivwTimerUse('m'); ivwTimerStop('');
+  $('#ivwMRun').hidden = true;
+  const r = $('#ivwMRes');
+  r.innerHTML = ivwMockCard(IVW_M.qs, IVW_M.gs, IVW_M.lv); r.hidden = false;
+  $('#ivwMResH').focus();
+}
+// entering the mock view: show where the round is, never restart it
+function ivwMockView(){
+  if (!IVW_M.on || IVW_M.done){ $('#ivwMRun').hidden = true; $('#ivwMRes').hidden = !IVW_M.done; return; }
+  ivwMockShowQ(false);
+}
+function ivwRefresh(){
+  const m = IVW_S.mode;
+  $('#ivwP').hidden = m !== 'practice';
+  $('#ivwL').hidden = m !== 'list';
+  $('#ivwM').hidden = m !== 'mock';
+  ['#ivwLv', '#ivwTpL', '#ivwWeak'].forEach(s => { const el = $(s); if (el) el.hidden = m === 'mock'; });
+  if (m === 'list'){ ivwTimerStop(); ivwRenderList(); }
+  else if (m === 'mock'){ ivwTimerStop(); ivwMockView(); }
+  else ivwDraw();
+}
+function ivwInit(){
+  try { ivwGr = ivwLoad(localStorage.getItem(IVW_KEY)); } catch(e){ ivwGr = {}; }
+  seg($('#ivwLv'), v => { IVW_S.lv = v; ivwRefresh(); });
+  seg($('#ivwMd'), v => { IVW_S.mode = v; ivwRefresh(); });
+  seg($('#ivwMLv'), v => { if (IVW_ML[v]) IVW_M.lv = v; });
+  $('#ivwTp').addEventListener('change', e => { IVW_S.tp = e.target.value; ivwRefresh(); });
+  $('#ivwWeak').addEventListener('click', () => {
+    IVW_S.weak = !IVW_S.weak;
+    $('#ivwWeak').setAttribute('aria-pressed', String(IVW_S.weak));
+    ivwRenderSum(); ivwRefresh();
+  });
+  $('#ivwReset').addEventListener('click', () => {
+    if (!confirm('Clear all your interview self-grades? This cannot be undone.')) return;
+    ivwGr = {};
+    try { localStorage.removeItem(IVW_KEY); } catch(e){}
+    IVW_S.weak = false; $('#ivwWeak').setAttribute('aria-pressed', 'false');
+    ivwRenderSum(); ivwRefresh();
+  });
+  $('#ivwT').addEventListener('click', () => {
+    ivwTimerUse('p');
+    if (IVW_S.tId) ivwTimerStop('Stopped. ' + ivwElapsedMsg() + ' Open the model answer when ready.');
+    else ivwTimerStart();
+  });
+  $('#ivwShow').addEventListener('click', () => {
+    const q = IVW_S.cur; if (!q) return;
+    ivwTimerUse('p');
+    const ans = $('#ivwAns'), sb = $('#ivwShow'), open = ans.hidden;
+    if (open && IVW_S.tId) ivwTimerStop(ivwElapsedMsg());
+    if (open) ans.innerHTML = ivwBody(q, ivwGr[q.id]);
+    ans.hidden = !open;
+    sb.setAttribute('aria-expanded', String(open));
+    sb.textContent = open ? 'Hide model answer' : 'Show model answer';
+  });
+  $('#ivwNext').addEventListener('click', ivwDraw);
+  $('#ivwMGo').addEventListener('click', ivwMockStart);
+  $('#ivwMT').addEventListener('click', () => {
+    ivwTimerUse('m');
+    if (IVW_S.tId) ivwTimerStop('Stopped. ' + ivwElapsedMsg() + ' Open the model answer when ready.');
+    else ivwTimerStart();
+  });
+  $('#ivwMShow').addEventListener('click', () => {
+    const q = IVW_M.qs[IVW_M.i]; if (!q || IVW_M.done) return;
+    ivwTimerUse('m');
+    const ans = $('#ivwMAns'), sb = $('#ivwMShow'), open = ans.hidden;
+    if (open && IVW_S.tId) ivwTimerStop(ivwElapsedMsg() + ' Now grade yourself honestly.');
+    if (open) ans.innerHTML = ivwBody(q, IVW_M.gs[IVW_M.i]);
+    ans.hidden = !open;
+    sb.setAttribute('aria-expanded', String(open));
+    sb.textContent = open ? 'Hide model answer' : 'Show model answer';
+  });
+  $('#ivwMNext').addEventListener('click', () => {
+    if (!IVW_M.gs[IVW_M.i]) return;
+    if (IVW_M.i >= IVW_M.qs.length - 1){ ivwMockEnd(); return; }
+    IVW_M.i++;
+    ivwMockShowQ(true);
+    $('#ivwMQ').focus();
+  });
+  ivwB.addEventListener('click', e => {
+    if (e.target.closest('#ivwMAgain')){ ivwMockStart(); return; }
+    const b = e.target.closest('button[data-g]'); if (!b) return;
+    const id = b.dataset.id, g = b.dataset.g;
+    if (!IVW_G[g]) return;
+    ivwGr[id] = g; ivwSave();
+    $$('button[data-g]', ivwB).filter(x => x.dataset.id === id).forEach(x => x.setAttribute('aria-pressed', String(x.dataset.g === g)));
+    const gp = $('#ivwI-' + id + ' .ivw-gp'); if (gp) gp.innerHTML = ivwGPill(g);
+    if (IVW_S.cur && IVW_S.cur.id === id) $('#ivwMeta').innerHTML = ivwMetaHtml(IVW_S.cur) + ivwGPill(g);
+    // a grade given inside the mock answer also scores this round (and is saved above, same store)
+    const mq = IVW_M.qs[IVW_M.i];
+    if (b.closest('#ivwMAns') && IVW_M.on && !IVW_M.done && mq && mq.id === id){
+      IVW_M.gs[IVW_M.i] = g;
+      $('#ivwMNext').disabled = false; $('#ivwMHint').hidden = true;
+      ivwMockDots();
+    }
+    ivwRenderSum();
+  });
+  ivwRenderSum();
+  ivwRefresh();
+}
+if (ivwB) ivwInit();
+
+
+/* ---------- polish: progress, learning paths, print one lesson ---------- */
+const POL_DONE_KEY = 'sqlguide-done', POL_QZ_KEY = 'sqlguide-quiz', POL_PATH_KEY = 'sqlguide-path';
+const POL_PATHS = [
+  { v: 'beginner', name: 'Beginner (first 2 weeks)', desc: 'The words, the core query shapes and the habits that stop wrong results.', steps: [
+    ['start', 'Learn the handful of words every other lesson uses.'],
+    ['order', 'See the real order SQL Server runs each part of a query.'],
+    ['joins', 'Combine tables, the thing you will write most often.'],
+    ['nulls', 'NULL quietly breaks simple filters, so learn the traps early.'],
+    ['semijoins', 'Choose EXISTS, IN or JOIN without getting duplicate rows.'],
+    ['explore', 'Find your way around a database nobody explained to you.'],
+    ['types', 'Pick column types that never silently lose data.'],
+    ['dates', 'Date filters are where beginners most often get wrong rows.'],
+    ['sargable', 'Write filters that let SQL Server use its indexes.'],
+    ['indexing', 'Understand why one query takes milliseconds and another takes minutes.'],
+    ['transactions', 'Keep related changes all-or-nothing, like a bank transfer.'],
+    ['debugging', 'A calm routine for when the numbers come out wrong.'],
+    ['styleguide', 'Write SQL your teammates can read and review.'],
+    ['cheatsheet', 'Test yourself and see which lessons to read again.'],
+    ['habits', 'Five habits that pay off most, as a recap.']
+  ]},
+  { v: 'fullstack', name: 'Full-stack developer', desc: 'The app side: calling SQL safely, changing schemas, and keeping data correct.', steps: [
+    ['appcode', 'Call SQL from app code safely, with parameters and pooling.'],
+    ['orm', 'Spot ORM habits that cause slow, chatty queries.'],
+    ['sargable', 'Match parameter types to columns so indexes still work.'],
+    ['transactions', 'Group app writes so they succeed or fail together.'],
+    ['errors', 'Catch database errors without hiding them from the app.'],
+    ['lostupdates', 'Stop two users silently overwriting each other.'],
+    ['security', 'Give the app login only the rights it needs.'],
+    ['dynamic', 'Build flexible searches without opening a SQL injection hole.'],
+    ['json', 'Store and query the JSON your API already speaks.'],
+    ['dates', 'Time zones and date ranges that match what users expect.'],
+    ['contracts', 'Change tables without breaking the API that reads them.'],
+    ['outbox', 'Save data and send messages without losing either one.'],
+    ['deploy', 'Write deploy scripts that are safe to run twice.'],
+    ['schemachange', 'Change live tables without taking the app down.'],
+    ['testing', 'Prove your procedures work before your users find out.'],
+    ['capstone', 'Build a small loan system end to end with everything above.']
+  ]},
+  { v: 'perf', name: 'Performance tuner', desc: 'From one slow query to a whole slow server, with evidence instead of guesses.', steps: [
+    ['sargable', 'Most slow queries start with a filter that cannot use an index.'],
+    ['indexing', 'Seeks, scans and key lookups: the core vocabulary of speed.'],
+    ['plans', 'Read the plan to see what SQL Server actually did.'],
+    ['statistics', 'Statistics feed every row estimate in the plan.'],
+    ['cardinality', 'Find out why estimates go wrong and how to fix them.'],
+    ['rowgoals', 'Why TOP, EXISTS and FAST n can pick a plan that goes badly wrong.'],
+    ['sniffing', 'Fix queries that are fast for one value and slow for another.'],
+    ['ixstrategy', 'Design indexes for the whole workload, not one query.'],
+    ['joinalgo', 'Know when nested loops, hash or merge joins fit.'],
+    ['spills', 'Spot memory grants that are too small and spill to tempdb.'],
+    ['triage', 'Find which queries are actually slow right now.'],
+    ['xevents', 'Measure waits and events instead of guessing.'],
+    ['querystore', 'Track plan changes over time and pin a good plan.'],
+    ['perfcases', 'Practise on realistic slow-query stories.'],
+    ['challenges', 'Fix broken queries yourself to test what stuck.'],
+    ['speedlab', 'Apply fixes to slow queries and watch the numbers drop.'],
+    ['mysteries', 'Solve whole-server slowdowns from the clues.']
+  ]},
+  { v: 'dba', name: 'Database owner / DBA', desc: 'Keeping the server safe, available and tidy while everyone else uses it.', steps: [
+    ['backup', 'A backup only counts once you have restored it.'],
+    ['security', 'Logins, roles and least privilege for every user.'],
+    ['agentjobs', 'Schedule maintenance and get told when it fails.'],
+    ['ha', 'Keep the database up when a server dies.'],
+    ['locking', 'Understand who blocks whom, and why.'],
+    ['deadlocks', 'Read deadlock graphs and stop repeat offenders.'],
+    ['batching', 'Change millions of rows without blocking everyone else.'],
+    ['datafix', 'Fix production data with a way back if it goes wrong.'],
+    ['partitioning', 'Archive old data and manage very large tables.'],
+    ['retention', 'Decide what to delete, when, and how safely.'],
+    ['columnstore', 'Fast reports over big history tables.'],
+    ['schemachange', 'Change live tables without an outage.'],
+    ['deploy', 'Run release scripts safely, even when they run twice.'],
+    ['querystore', 'Catch plan regressions after upgrades and deploys.'],
+    ['upgrade', 'Move to a newer SQL Server or compat level without plan surprises.'],
+    ['plancontrol', 'Pin or steer a plan when the optimizer keeps choosing badly.'],
+    ['xevents', 'Lightweight tracing to see what the server is doing.'],
+    ['timeline', 'Know which features your SQL Server version has.']
+  ]}
+];
+/* pol-pure-start */
+function polParseDone(raw){
+  let o; try { o = JSON.parse(raw); } catch(e){ return {}; }
+  if (!o || typeof o !== 'object' || Array.isArray(o)) return {};
+  const r = {}; Object.keys(o).forEach(k => { if (o[k] === 1 || o[k] === true) r[k] = 1; });
+  return r;
+}
+function polParseQuiz(raw){
+  let o; try { o = JSON.parse(raw); } catch(e){ return {}; }
+  return o && typeof o === 'object' && !Array.isArray(o) ? o : {};
+}
+function polQuizPerfect(data, state, id){
+  const q = data && typeof data === 'object' && data[id] && data[id].quiz;
+  if (!Array.isArray(q) || !q.length) return false;
+  const st = state && typeof state === 'object' ? state[id] : null;
+  if (!st || typeof st !== 'object') return false;
+  return q.every((x, i) => { const a = st[i]; return (typeof a === 'number' || (typeof a === 'string' && a !== '')) && Number(a) === x.answer; });
+}
+function polCount(done, ids){ return ids.filter(id => done[id] === 1).length; }
+function polPct(n, total){ return total > 0 ? Math.round(Math.min(n, total) / total * 100) : 0; }
+function polPickPath(raw, paths){ return paths.some(p => p.v === raw) ? raw : paths[0].v; }
+function polNext(steps, done){ const s = steps.find(x => done[x[0]] !== 1); return s ? s[0] : null; }
+/* pol-pure-end */
+const polIds = $$('section.topic').map(s => s.id).filter(Boolean);
+let polDone = {};
+try { polDone = polParseDone(localStorage.getItem(POL_DONE_KEY) || '{}'); } catch(e){ polDone = {}; }
+function polSave(){ try { localStorage.setItem(POL_DONE_KEY, JSON.stringify(polDone)); } catch(e){} }
+function polQzState(){ try { return polParseQuiz(localStorage.getItem(POL_QZ_KEY) || '{}'); } catch(e){ return {}; } }
+function polQzData(){ try { return typeof QZ_DATA === 'object' && QZ_DATA ? QZ_DATA : {}; } catch(e){ return {}; } }
+function polTitle(id){ const a = $('.toc a[href="#' + id + '"]'); if (a) return a.textContent.trim(); const h = $('#' + id + ' > header h2'); return h ? h.textContent.trim() : id; }
+
+/* TOC progress area */
+const polToc = $('.toc'), polTocH = polToc ? $('.toc-h', polToc) : null;
+if (polTocH){
+  const box = document.createElement('div');
+  box.className = 'pol-prog'; box.id = 'polProg';
+  box.innerHTML = '<div class="pol-prog-txt" id="polProgTxt"></div>' +
+    '<div class="pol-bar" id="polBar" role="progressbar" aria-label="Topics marked as done" aria-valuemin="0" aria-valuemax="' + polIds.length + '" aria-valuenow="0"><i id="polBarFill"></i></div>' +
+    '<button type="button" class="pol-reset" id="polReset">Reset progress</button>';
+  polTocH.after(box);
+  $('#polReset').addEventListener('click', () => {
+    if (!window.confirm('Clear every \u201cdone\u201d tick on this page? Your quiz answers are kept.')) return;
+    polDone = {}; try { localStorage.removeItem(POL_DONE_KEY); } catch(e){}
+    polRefresh();
+  });
+}
+
+/* per-lesson Print button + Mark as done toggle */
+$$('section.topic').forEach(sec => {
+  const id = sec.id, hd = $(':scope > header', sec), h2 = hd ? $(':scope > h2', hd) : null;
+  const t = esc(h2 ? h2.textContent.trim() : polTitle(id));
+  if (h2){
+    hd.classList.add('pol-hd');
+    const p = document.createElement('button');
+    p.type = 'button'; p.className = 'pol-print';
+    p.innerHTML = 'Print<span class="pol-sr"> this lesson: ' + t + '</span>';
+    p.addEventListener('click', () => polPrint(sec));
+    h2.after(p);
+  }
+  const w = document.createElement('div');
+  w.className = 'pol-done-wrap';
+  w.innerHTML = '<button type="button" class="pol-done-btn" aria-pressed="false" data-pol="' + esc(id) + '"><span class="pol-done-l">Mark as done</span><span class="pol-sr">: ' + t + '</span></button><span class="pol-qzb" hidden>Quiz: all correct</span>';
+  $('.pol-done-btn', w).addEventListener('click', () => {
+    if (polDone[id] === 1) delete polDone[id]; else polDone[id] = 1;
+    polSave(); polRefresh();
+  });
+  sec.insertBefore(w, $(':scope > footer', sec));
 });
 
-// Keep the actual SVG in place so live highlights and event handlers survive zoom.
-$$('.svgwrap, .rdb-map, .sop-venn, .venn').forEach(frame => {
-  const diagram = $('svg', frame);
-  if (!diagram) return;
-  const button = document.createElement('button');
-  button.type = 'button';
-  button.className = 'diagram-scale';
-  button.textContent = 'Enlarge diagram';
-  button.onclick = () => {
-    const large = frame.classList.toggle('expanded-diagram');
-    button.textContent = large ? 'Restore size' : 'Enlarge diagram';
-    diagram.style.minWidth = large ? Math.max(frame.clientWidth * 1.4, diagram.viewBox.baseVal.width * 1.6) + 'px' : '';
-  };
-  frame.prepend(button);
-});
-if (!RM) {
-  const control = document.createElement('label');
-  control.className = 'pace';
-  control.innerHTML = 'Demo steps <select><option value="1">Normal</option><option value="2">Slow</option><option value="0">Instant</option></select>';
-  control.onchange = e => {
-    pace = Number(e.target.value);
-    document.body.classList.toggle('still', !pace);
-  };
-  $('.hero .lede').after(control);
+/* role paths (#polPaths, inserted in #start) */
+let polPath = POL_PATHS[0].v;
+try { polPath = polPickPath(localStorage.getItem(POL_PATH_KEY), POL_PATHS); } catch(e){}
+function polPathRender(){
+  if (!$('#polSteps')) return;
+  const p = POL_PATHS.find(x => x.v === polPath) || POL_PATHS[0];
+  const n = p.steps.filter(s => polDone[s[0]] === 1).length, nx = polNext(p.steps, polDone);
+  $('#polPathDesc').textContent = p.desc;
+  $('#polPathSum').textContent = n + ' of ' + p.steps.length + ' done';
+  $('#polPathNext').innerHTML = nx ? 'Next up: <a href="#' + esc(nx) + '">' + esc(polTitle(nx)) + '</a>' : '<b>Path complete.</b> Every step is marked as done.';
+  $('#polSteps').innerHTML = p.steps.map(s => {
+    const d = polDone[s[0]] === 1;
+    return '<li class="' + (d ? 'pol-s-done' : '') + (s[0] === nx ? ' pol-s-next' : '') + '"><a href="#' + esc(s[0]) + '">' + esc(polTitle(s[0])) + '</a>' +
+      (d ? ' <span class="pol-tick" aria-hidden="true">\u2713</span><span class="pol-sr"> (done)</span>' : '') + '<span class="pol-why">' + esc(s[1]) + '</span></li>';
+  }).join('');
 }
+if ($('#polSeg')){
+  $$('button[data-v]', $('#polSeg')).forEach(b => b.setAttribute('aria-pressed', b.dataset.v === polPath ? 'true' : 'false'));
+  seg($('#polSeg'), v => { polPath = polPickPath(v, POL_PATHS); try { localStorage.setItem(POL_PATH_KEY, polPath); } catch(e){} polPathRender(); });
+}
+
+function polQzRefresh(){
+  const data = polQzData(), st = polQzState();
+  polIds.forEach(id => {
+    const ok = polQuizPerfect(data, st, id);
+    $$('.toc a[href="#' + id + '"]').forEach(a => a.classList.toggle('pol-toc-qz', ok));
+    const sec = document.getElementById(id), b = sec ? $(':scope > .pol-done-wrap .pol-qzb', sec) : null;
+    if (b) b.hidden = !ok;
+  });
+}
+function polRefresh(){
+  const n = polCount(polDone, polIds), tot = polIds.length;
+  if ($('#polProgTxt')){
+    $('#polProgTxt').textContent = n + ' of ' + tot + ' done';
+    const bar = $('#polBar');
+    bar.setAttribute('aria-valuenow', String(n));
+    bar.setAttribute('aria-valuetext', n + ' of ' + tot + ' topics done');
+    $('#polBarFill').style.width = polPct(n, tot) + '%';
+    $('#polReset').hidden = n === 0;
+  }
+  polIds.forEach(id => {
+    const d = polDone[id] === 1;
+    $$('.toc a[href="#' + id + '"]').forEach(a => a.classList.toggle('pol-toc-done', d));
+    const sec = document.getElementById(id), b = sec ? $(':scope > .pol-done-wrap .pol-done-btn', sec) : null;
+    if (b){ b.setAttribute('aria-pressed', d ? 'true' : 'false'); $('.pol-done-l', b).textContent = d ? '\u2713 Done' : 'Mark as done'; }
+  });
+  polPathRender();
+  polQzRefresh();
+}
+document.addEventListener('click', e => { if (e.target.closest && e.target.closest('.qz, #qzReset')) setTimeout(polQzRefresh, 0); });
+window.addEventListener('storage', e => {
+  if (e.key === POL_DONE_KEY || e.key === null){ try { polDone = polParseDone(localStorage.getItem(POL_DONE_KEY) || '{}'); } catch(x){} }
+  polRefresh();
+});
+
+/* print one lesson: same pattern as qz-printing / crv-printing */
+let polPrGen = 0;
+function polPrintOff(){
+  document.body.classList.remove('pol-printing');
+  $$('.pol-print-me').forEach(s => { s.classList.remove('pol-print-me'); s.removeAttribute('data-pol-src'); });
+}
+function polPrint(sec){
+  polPrintOff();
+  const g = ++polPrGen;
+  const h = $(':scope > header h2', sec), url = String(location.href).replace(/#.*$/, '') + '#' + sec.id;
+  sec.classList.add('pol-print-me');
+  sec.setAttribute('data-pol-src', 'SQL Server Field Guide \u00b7 ' + (h ? h.textContent.trim() : sec.id) + '\n' + url);
+  document.body.classList.add('pol-printing');
+  window.addEventListener('afterprint', polPrintOff, { once: true });
+  try { window.print(); } catch(e){}
+  setTimeout(() => { if (g === polPrGen) polPrintOff(); }, 1500);
+}
+polRefresh();
+
+
+/* ---------- accessibility pass: runtime fixes (ally) ---------- */
+const ALLY_LIVE = '.verdict, .stepmsg, .bench p.note[id], .bench div.note[id]';
+const ALLY_CLICK = 'tr.wfn-click, [role="button"]:not(button):not(a)';
+const ALLY_FOC = 'a[href], button, input:not([type="hidden"]), select, textarea, summary, [tabindex]:not([tabindex="-1"])';
+const ALLY_SYM = { '+': 'plus', '-': 'minus', '\u2212': 'minus', '\u00d7': 'close', '\u2715': 'close', '\u2716': 'close',
+  '\u2190': 'back', '\u2192': 'next', '\u2191': 'up', '\u2193': 'down', '\u25b6': 'play', '\u25ba': 'play', '\u23f8': 'pause',
+  '\u25a0': 'stop', '\u21bb': 'reset', '\u27f2': 'reset', '?': 'help', '\u2713': 'done', '\u2026': 'more' };
+let allyLastEl = null, allyLastPath = null, allyAct = 0, allySayT = 0;
+function allyQ(sel, root){ try { return Array.from((root || document).querySelectorAll(sel)); } catch (e) { return []; } }
+function allyEach(root, sel, fn){
+  const list = allyQ(sel, root);
+  try { if (root && root.matches && root.matches(sel)) list.unshift(root); } catch (e) {}
+  list.forEach(el => { try { fn(el); } catch (e) {} });
+}
+function allySay(msg){
+  const r = document.getElementById('allySay'); if (!r || !msg) return;
+  r.textContent = ''; clearTimeout(allySayT);
+  allySayT = setTimeout(() => { r.textContent = msg; }, 80);
+}
+function allyNear(el){
+  const p = el.previousElementSibling;
+  const t = p && /^(SPAN|B|LABEL|STRONG|DIV)$/.test(p.tagName) ? (p.textContent || '').replace(/\s+/g, ' ').trim() : '';
+  return t && t.length <= 60 ? t : '';
+}
+function allyFix(root){
+  if (!root || !root.querySelectorAll) return;
+  // regions a click rewrites: announce politely (skip ones already inside a live region)
+  allyEach(root, ALLY_LIVE, el => {
+    if (el.hasAttribute('aria-live') || (el.parentElement && el.parentElement.closest('[aria-live]'))) return;
+    el.setAttribute('aria-live', 'polite');
+  });
+  // symbol-only buttons ("+", arrows) need a spoken name
+  allyEach(root, 'button:not([aria-label]):not([aria-labelledby])', b => {
+    const t = (b.textContent || '').replace(/\s+/g, ''), ti = b.getAttribute('title');
+    if (!t) { if (ti) b.setAttribute('aria-label', ti); return; }
+    if (/[A-Za-z0-9]/.test(t)) return;
+    const w = Array.from(t).map(c => ALLY_SYM[c]).filter(Boolean);
+    if (w.length) b.setAttribute('aria-label', w.join(' '));
+  });
+  // table headers: column headers in thead / all-th rows, row headers otherwise
+  allyEach(root, 'th:not([scope])', th => {
+    const tr = th.parentElement; if (!tr) return;
+    const col = !!th.closest('thead') || Array.from(tr.children).every(c => c.tagName === 'TH');
+    th.setAttribute('scope', col ? 'col' : 'row');
+  });
+  // form controls with no label at all
+  allyEach(root, 'input:not([type="hidden"]), select, textarea', el => {
+    if (el.getAttribute('aria-label') || el.getAttribute('aria-labelledby') || el.title || (el.labels && el.labels.length)) return;
+    const t = el.getAttribute('placeholder') || allyNear(el);
+    if (t) el.setAttribute('aria-label', t);
+  });
+  // SVG: role=img hides focusable parts from screen readers; unlabeled text-free art is decoration
+  allyEach(root, 'svg', s => {
+    const live = s.querySelector('[tabindex], a[href], [role="button"]');
+    if (live && s.getAttribute('role') === 'img') s.setAttribute('role', 'group');
+    if (live || s.hasAttribute('aria-hidden') || s.getAttribute('role')) return;
+    if (!s.childElementCount || s.getAttribute('aria-label') || s.getAttribute('aria-labelledby') || s.querySelector('title, text')) return;
+    s.setAttribute('aria-hidden', 'true'); s.setAttribute('focusable', 'false');
+  });
+  // nodes drawn into an existing role=img SVG (e.g. clickable plan operators)
+  try {
+    const os = root.parentElement && root.parentElement.closest('svg');
+    if (os && os.getAttribute('role') === 'img' && os.querySelector('[tabindex], a[href], [role="button"]')) os.setAttribute('role', 'group');
+  } catch (e) {}
+  // clickable rows / role=button elements must be reachable by keyboard
+  allyEach(root, ALLY_CLICK, el => { if (!el.hasAttribute('tabindex')) el.setAttribute('tabindex', '0'); });
+}
+function allySig(n){
+  let s = n.tagName;
+  if (n.attributes) Array.from(n.attributes).forEach(a => { if (a.name.indexOf('data-') === 0) s += '[' + a.name + '="' + a.value + '"]'; });
+  return s;
+}
+function allyPath(el){
+  const steps = []; let n = el;
+  while (n && n !== document.body && n.nodeType === 1){
+    if (n.id) return { root: n.id, steps: steps };
+    const p = n.parentElement; if (!p) return null;
+    const sig = allySig(n), sibs = Array.from(p.children).filter(c => allySig(c) === sig);
+    steps.unshift({ sig: sig, i: sibs.indexOf(n) });
+    n = p;
+  }
+  return null;
+}
+function allyCan(n){
+  try { return !!n && n.matches(ALLY_FOC) && !n.disabled && !n.closest('[hidden], [inert]') && n.getClientRects().length > 0; } catch (e) { return false; }
+}
+// a click that re-renders the focused control drops focus to <body>: put it back on its twin (or the next control)
+function allyRescue(){
+  const path = allyLastPath; allyLastEl = null; allyLastPath = null;
+  if (!path) return;
+  const top = document.getElementById(path.root); if (!top) return;
+  let n = top, full = true;
+  for (const st of path.steps){
+    const c = Array.from(n.children).filter(x => allySig(x) === st.sig), nx = c[Math.min(st.i, c.length - 1)];
+    if (!nx){ full = false; break; }
+    n = nx;
+  }
+  let t = full && allyCan(n) ? n : null;
+  if (!t){
+    const all = allyQ(ALLY_FOC, top).filter(allyCan);
+    t = all.find(c => c !== n && (n.compareDocumentPosition(c) & 4)) || all.reverse().find(c => n.compareDocumentPosition(c) & 2) || null;
+  }
+  if (t) try { t.focus({ preventScroll: true }); } catch (e) {}
+}
+(function allyInit(){
+  try {
+    const say = document.createElement('div');
+    say.id = 'allySay'; say.className = 'ally-sr'; say.setAttribute('role', 'status'); say.setAttribute('aria-live', 'polite');
+    document.body.appendChild(say);
+    // skip link target takes focus
+    const sk = document.querySelector('a.ally-skip[href^="#"]'), tg = sk && document.getElementById(sk.getAttribute('href').slice(1));
+    if (tg){
+      if (!tg.hasAttribute('tabindex')) tg.setAttribute('tabindex', '-1');
+      tg.setAttribute('data-ally-tgt', '');
+      sk.addEventListener('click', () => setTimeout(() => { try { tg.focus({ preventScroll: true }); } catch (e) {} }, 0));
+    }
+    allyFix(document.body);
+  } catch (e) {}
+  document.addEventListener('pointerdown', () => { allyAct = Date.now(); }, true);
+  document.addEventListener('keydown', e => {
+    allyAct = Date.now();
+    if ((e.key !== 'Enter' && e.key !== ' ') || e.defaultPrevented) return;
+    const t = e.target;
+    try { if (!t || !t.matches || !t.matches(ALLY_CLICK)) return; } catch (x) { return; }
+    e.preventDefault();
+    t.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: window }));
+  });
+  document.addEventListener('focusin', e => {
+    const t = e.target; if (!t || t === document.body || !t.nodeType) return;
+    allyLastEl = t; try { allyLastPath = allyPath(t); } catch (x) { allyLastPath = null; }
+    // ring would be cut off by an overflow:hidden parent: draw it inside instead
+    try {
+      if (t.classList && !t.classList.contains('ally-inset')){
+        let p = t.parentElement;
+        for (let k = 0; p && k < 3; k++, p = p.parentElement){
+          const cs = getComputedStyle(p);
+          if (cs.overflowX !== 'visible' || cs.overflowY !== 'visible'){
+            const a = t.getBoundingClientRect(), b = p.getBoundingClientRect();
+            if (a.left - b.left < 4 || b.right - a.right < 4 || a.top - b.top < 4 || b.bottom - a.bottom < 4) t.classList.add('ally-inset');
+            break;
+          }
+        }
+      }
+    } catch (x) {}
+  });
+  // quiz answers re-render the whole quiz: read the result out
+  document.addEventListener('click', e => {
+    try {
+      const o = e.target.closest && e.target.closest('.qz-opt'), q = o && o.closest('.qz-q'), box = q && q.closest('.qz');
+      if (q && box && box.id && !o.disabled){
+        const i = q.getAttribute('data-i');
+        setTimeout(() => {
+          const nq = document.querySelector('#' + box.id + ' .qz-q[data-i="' + i + '"]'), r = nq && nq.querySelector('.qz-res'), w = nq && nq.querySelector('.whyline');
+          if (r) allySay(r.textContent + (w ? ' ' + w.textContent : ''));
+        }, 30);
+      }
+      const c = e.target.closest && e.target.closest('.codewrap .copy');
+      if (c) setTimeout(() => { const s = c.textContent; if (s === 'Copied') allySay('Code copied'); else if (s === 'Selected') allySay('Code selected: press Ctrl+C to copy'); }, 300);
+    } catch (x) {}
+  }, true);
+  if ('MutationObserver' in window){
+    new MutationObserver(ms => {
+      try {
+        ms.forEach(m => m.addedNodes.forEach(n => { if (n.nodeType === 1) allyFix(n); }));
+        const a = document.activeElement;
+        if (allyLastEl && !allyLastEl.isConnected && (!a || a === document.body) && Date.now() - allyAct < 2000) allyRescue();
+      } catch (e) {}
+    }).observe(document.body, { childList: true, subtree: true });
+    // TOC: say which topic is current
+    const toc = document.querySelector('nav.toc');
+    if (toc) new MutationObserver(ms => ms.forEach(m => {
+      const a = m.target; if (!a || a.tagName !== 'A') return;
+      if (a.classList.contains('on')) a.setAttribute('aria-current', 'location'); else a.removeAttribute('aria-current');
+    })).observe(toc, { subtree: true, attributes: true, attributeFilter: ['class'] });
+  }
+})();
+
+
+/* ---------- search the whole guide ---------- */
+const SRH_MAX = 12, SRH_SUB_CAP = 5000, SRH_SNIP = 90;
+/* srh-pure-start */
+function srhFoldMap(s){
+  let f = ''; const map = [];
+  for (let i = 0; i < s.length; i++){
+    const c = s[i].normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    for (let j = 0; j < c.length; j++){ f += c[j]; map.push(i); }
+  }
+  map.push(s.length);
+  return { f, map };
+}
+function srhFold(s){ return srhFoldMap(String(s || '')).f; }
+function srhTokens(q){ return [...new Set(srhFold(q).split(/\s+/).filter(Boolean))]; }
+function srhClean(s){ return String(s || '').replace(/\s+/g, ' ').trim(); }
+function srhHits(text, w){ return text.split(w).length - 1; }
+// entry: {h2, h3, body}; h3 and body empty = the lesson itself
+function srhScore(e, words){
+  const a = srhFold(e.h2), b = srhFold(e.h3), c = srhFold(e.body);
+  if (!words.length || !words.every(w => a.includes(w) || b.includes(w) || c.includes(w))) return null;
+  const sub = !!(e.h3 || e.body);
+  if (sub && !words.some(w => b.includes(w) || c.includes(w))) return null;
+  let tier = 1;
+  if (!sub) tier = 3;
+  else if (words.every(w => a.includes(w) || b.includes(w)) && words.some(w => b.includes(w))) tier = 2;
+  return { tier, hits: words.reduce((n, w) => n + srhHits(a, w) + srhHits(b, w) + srhHits(c, w), 0) };
+}
+function srhRank(entries, words){
+  return entries.map((e, i) => ({ e, i, s: srhScore(e, words) })).filter(x => x.s)
+    .sort((x, y) => y.s.tier - x.s.tier || y.s.hits - x.s.hits || x.i - y.i)
+    .slice(0, SRH_MAX).map(x => x.e);
+}
+function srhSnippet(text, words){
+  const { f, map } = srhFoldMap(String(text || ''));
+  const at = words.map(w => f.indexOf(w)).filter(i => i >= 0);
+  const first = at.length ? map[Math.min(...at)] : 0;
+  const from = Math.max(0, Math.min(first - 30, text.length - SRH_SNIP)), to = Math.min(text.length, from + SRH_SNIP);
+  const hit = [];
+  words.forEach(w => {
+    for (let i = f.indexOf(w); i >= 0; i = f.indexOf(w, i + w.length)){
+      const a = Math.max(from, map[i]), b = Math.min(to, map[i + w.length - 1] + 1);
+      if (a < b) hit.push([a, b]);
+    }
+  });
+  hit.sort((x, y) => x[0] - y[0]);
+  let out = from > 0 ? '\u2026' : '', pos = from;
+  hit.forEach(([a, b]) => {
+    if (b <= pos) return;
+    a = Math.max(a, pos);
+    out += esc(text.slice(pos, a)) + '<mark>' + esc(text.slice(a, b)) + '</mark>';
+    pos = b;
+  });
+  return out + esc(text.slice(pos, to)) + (to < text.length ? '\u2026' : '');
+}
+/* srh-pure-end */
+const SRH_SKIP = 'button, input, select, textarea, script, style, .qz, [class^="pol-"], [class*=" pol-"], [class^="ally-"], [class*=" ally-"], [class^="srh-"], [class^="pxo-"]';
+let srhIndex = null, srhFound = [], srhAt = -1, srhTimer = 0, srhGen = 0;
+function srhText(el){
+  if (!el) return '';
+  const c = el.cloneNode(true);
+  $$(SRH_SKIP, c).forEach(x => x.remove());
+  $$('p, li, td, th, div, h3, h4, tr, br, pre, summary, dt, dd', c).forEach(x => x.after(' '));
+  return srhClean(c.textContent);
+}
+function srhBuild(){
+  const out = [];
+  $$('section.topic').forEach(sec => {
+    const h2 = $(':scope > header h2', sec), title = srhText(h2) || sec.id;
+    out.push({ h2: title, h3: '', body: '', el: sec, head: h2 || sec });
+    $$('div.sub', sec).forEach(sub => {
+      if (sub.closest('.qz')) return;
+      const h3 = $('h3', sub), c = sub.cloneNode(true), ch = $('h3', c);
+      if (ch) ch.remove();
+      out.push({ h2: title, h3: srhText(h3), body: srhText(c).slice(0, SRH_SUB_CAP), el: sub, head: h3 || sub });
+    });
+  });
+  return out;
+}
+
+const srhToc = $('.toc'), srhTocH = srhToc ? $('.toc-h', srhToc) : null;
+if (srhTocH){
+  const box = document.createElement('div');
+  box.className = 'srh-box';
+  box.innerHTML = '<label class="srh-sr" for="srhIn">Search the guide</label>' +
+    '<input type="search" class="srh-in" id="srhIn" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="srhList" autocomplete="off" spellcheck="false" placeholder="Search ' + $$('section.topic').length + ' lessons\u2026">' +
+    '<ul class="srh-list" id="srhList" role="listbox" aria-label="Search results" hidden></ul>' +
+    '<div class="srh-none" id="srhNone" role="status"></div>';
+  srhTocH.after(box);
+  const inp = $('#srhIn'), list = $('#srhList'), none = $('#srhNone');
+  const close = () => { list.hidden = true; none.textContent = ''; srhAt = -1; inp.setAttribute('aria-expanded', 'false'); inp.removeAttribute('aria-activedescendant'); };
+  const mark = i => {
+    srhAt = i;
+    $$('.srh-opt', list).forEach((o, k) => o.setAttribute('aria-selected', k === i ? 'true' : 'false'));
+    const o = $('#srhOpt' + i);
+    if (o){ inp.setAttribute('aria-activedescendant', o.id); o.scrollIntoView({ block: 'nearest' }); }
+  };
+  const run = () => {
+    clearTimeout(srhTimer);
+    const words = srhTokens(inp.value);
+    close();
+    if (!words.length) return;
+    if (!srhIndex) srhIndex = srhBuild();
+    srhFound = srhRank(srhIndex, words);
+    if (!srhFound.length){ none.textContent = 'No matches'; return; }
+    list.innerHTML = srhFound.map((e, i) =>
+      '<li class="srh-opt" role="option" aria-selected="false" id="srhOpt' + i + '" data-i="' + i + '">' +
+      '<span class="srh-t">' + esc(e.h2) + '</span>' +
+      (e.h3 ? '<span class="srh-h">' + esc(e.h3) + '</span>' : '') +
+      (e.body ? '<span class="srh-s">' + srhSnippet(e.body, words) + '</span>' : '') + '</li>').join('');
+    list.hidden = false;
+    inp.setAttribute('aria-expanded', 'true');
+    mark(0);
+  };
+  const jump = async i => {
+    const e = srhFound[i];
+    if (!e) return;
+    close();
+    const g = ++srhGen;
+    $$('.srh-hit').forEach(x => x.classList.remove('srh-hit'));
+    e.el.classList.add('srh-hit');
+    if (!e.head.hasAttribute('tabindex')) e.head.setAttribute('tabindex', '-1');
+    e.head.focus({ preventScroll: true });
+    e.el.scrollIntoView({ block: 'start' });
+    await new Promise(res => setTimeout(res, 2200)); // not wait(): highlight must last under reduced motion
+    if (g === srhGen) e.el.classList.remove('srh-hit');
+  };
+  inp.addEventListener('focus', () => { if (!srhIndex) srhIndex = srhBuild(); if (inp.value) run(); });
+  inp.addEventListener('input', () => { clearTimeout(srhTimer); srhTimer = setTimeout(run, 120); });
+  inp.addEventListener('keydown', ev => {
+    const k = ev.key;
+    if (k !== 'ArrowDown' && k !== 'ArrowUp' && k !== 'Enter' && k !== 'Escape') return;
+    ev.preventDefault(); ev.stopPropagation();
+    if (k === 'Escape'){ clearTimeout(srhTimer); inp.value = ''; close(); return; }
+    if (list.hidden){ run(); return; }
+    if (k === 'Enter') jump(srhAt);
+    else mark((srhAt + (k === 'ArrowDown' ? 1 : -1) + srhFound.length) % srhFound.length);
+  });
+  inp.addEventListener('blur', () => { clearTimeout(srhTimer); close(); });
+  list.addEventListener('mousedown', ev => ev.preventDefault());
+  list.addEventListener('click', ev => { const o = ev.target.closest('.srh-opt'); if (o) jump(Number(o.dataset.i)); });
+}
+
+
+/* ---------- export / import progress ---------- */
+const PXO_APP = 'sql-field-guide', PXO_PRE = 'sqlguide-', PXO_MAX = 200 * 1024;
+const PXO_PLAIN = ['sqlguide-path']; // saved as a bare word, not JSON
+const PXO_BAD = 'That file isn\u2019t a Field Guide progress file.';
+/* pxo-pure-start */
+function pxoPayload(pairs, date){
+  const data = {};
+  pairs.forEach(([k, v]) => { if (k.startsWith(PXO_PRE) && typeof v === 'string') data[k] = v; });
+  return { app: PXO_APP, v: 1, exported: date.toISOString(), data };
+}
+function pxoFileName(date){
+  const p = n => String(n).padStart(2, '0');
+  return 'sql-field-guide-progress-' + date.getFullYear() + '-' + p(date.getMonth() + 1) + '-' + p(date.getDate()) + '.json';
+}
+function pxoValueOk(k, v){
+  if (typeof v !== 'string' || v.length > PXO_MAX) return false;
+  if (PXO_PLAIN.includes(k)) return /^[a-z]{1,40}$/.test(v);
+  try { JSON.parse(v); return true; } catch(e){ return false; }
+}
+// returns [[key, value], ...] or null if the file is not acceptable
+function pxoParse(text){
+  let o; try { o = JSON.parse(text); } catch(e){ return null; }
+  if (!o || o.app !== PXO_APP || o.v !== 1 || !o.data || typeof o.data !== 'object' || Array.isArray(o.data)) return null;
+  const pairs = Object.entries(o.data);
+  return pairs.length && pairs.every(([k, v]) => k.startsWith(PXO_PRE) && pxoValueOk(k, v)) ? pairs : null;
+}
+/* pxo-pure-end */
+function pxoStored(){
+  const out = [];
+  try {
+    for (let i = 0; i < localStorage.length; i++){
+      const k = localStorage.key(i);
+      if (k && k.startsWith(PXO_PRE)) out.push([k, localStorage.getItem(k)]);
+    }
+  } catch(e){}
+  return out;
+}
+
+const pxoProg = $('#polProg'), pxoTocH = $('.toc .toc-h');
+if (pxoProg || pxoTocH){
+  const box = document.createElement('div');
+  box.className = 'pxo-box';
+  box.innerHTML = '<div class="pxo-row"><button type="button" class="pxo-btn" id="pxoExp">Export progress</button><button type="button" class="pxo-btn" id="pxoImp">Import progress</button></div>' +
+    '<input type="file" id="pxoFile" accept="application/json,.json" hidden><div class="pxo-msg" id="pxoMsg" aria-live="polite"></div>';
+  if (pxoProg) pxoProg.append(box); else pxoTocH.after(box);
+  const msg = $('#pxoMsg'), file = $('#pxoFile');
+  $('#pxoExp').addEventListener('click', () => {
+    const pairs = pxoStored(), now = new Date();
+    if (!pairs.length){ msg.textContent = 'No saved progress to export yet.'; return; }
+    msg.textContent = '';
+    const url = URL.createObjectURL(new Blob([JSON.stringify(pxoPayload(pairs, now), null, 2)], { type: 'application/json' }));
+    const a = document.createElement('a');
+    a.href = url; a.download = pxoFileName(now);
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  });
+  $('#pxoImp').addEventListener('click', () => { msg.textContent = ''; file.value = ''; file.click(); });
+  file.addEventListener('change', () => {
+    const f = file.files && file.files[0];
+    if (!f) return;
+    if (f.size > 5 * 1024 * 1024){ msg.textContent = PXO_BAD; return; }
+    const r = new FileReader();
+    r.onerror = () => { msg.textContent = 'Could not read that file.'; };
+    r.onload = () => {
+      const pairs = pxoParse(String(r.result));
+      if (!pairs){ msg.textContent = PXO_BAD; return; }
+      if (!window.confirm('Import progress? ' + pairs.length + ' saved item' + (pairs.length === 1 ? '' : 's') + ' in this browser will be replaced, and the page will reload.')) return;
+      try { pairs.forEach(([k, v]) => localStorage.setItem(k, v)); }
+      catch(e){ msg.textContent = 'This browser would not save the progress.'; return; }
+      location.reload();
+    };
+    r.readAsText(f);
+  });
+}
+
 })();
